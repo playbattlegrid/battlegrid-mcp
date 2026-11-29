@@ -2,10 +2,11 @@
   "digestVersion": 2,
   "server": {
     "name": "battlegrid",
-    "contractVersion": "185.4.0"
+    "contractVersion": "185.6.0"
   },
   "axes": {
     "create": [
+      "activation",
       "breakEvenEnabled",
       "breakEvenTriggerR",
       "conditions",
@@ -33,6 +34,18 @@
       "trailingEnabled",
       "trailingGivebackPct",
       "trailingTriggerR"
+    ],
+    "activation": [
+      "days",
+      "duringWarnings",
+      "enabled",
+      "hours",
+      "minConviction",
+      "regime",
+      "regimes",
+      "schedule",
+      "volatilities",
+      "windows"
     ],
     "entry": [
       "levelOffsetAtrMultiple",
