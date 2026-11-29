@@ -843,9 +843,32 @@ same windows staged in another order are the same policy and commit no revision.
 } } }
 ```
 
-**The policy is stored and not yet read by a deployment.** Every revision's rule set carries it, and
-`get_strategy` serves it, but deployments carry their own regime and time rules until their game type is
-switched over. Say so when you stage one: it changes nothing an agent does today.
+**Radar deployments and Trade Arena matches follow the policy; Market Grid deployments still carry their own
+rules.** Every revision's rule set carries the policy and `get_strategy` serves it. On a Radar coin, and in a
+Trade Arena match, an agent bound to the strategy is on duty only while both gates hold; a gate that is off is not
+judged and holds, and a regime gate that is on with no confirmed reading stands the agent down. The gates are the
+strategy's: they hold for every agent bound to it, on every coin that lists one. A committed revision reaches the
+next resolve of each of those coins. A match judges the rule set frozen at its bell.
+
+**A schedule is judged at the close of the agent's own strategy bar, in UTC.** An hour admits the bars of the
+strategy's timeframe that close in it. An agent joining duty decides nothing on the close it joins on, so a
+schedule admits the agent from the first close inside a window and that close is not decided: a close is
+decidable when the schedule holds at it and at the close before it. A daily strategy closes at 00:00 UTC only,
+so a schedule that omits hour 0 never admits it.
+
+- `get_strategy_market_hours` serves each market-hours preset converted to UTC `hours` now — New York, London and
+  Tokyo cash sessions, each session's first hour, the London–New York overlap and the Asia session — with the
+  `nextShift` at which a preset's hours change, and `weekends`, a served `{ hours, days }`. When the player names
+  a session, stage the served `hours` exactly, merged with any other session they name, and never work session
+  hours out yourself: New York and London shift with daylight saving on their own dates. The days stay the
+  player's choice; for weekends stage the served `hours` and `days` together. A window keeps the hours it was
+  given through a shift, so tell the player the `nextShift` date when a preset carries one. No session close is
+  served: a close is staged only as hours the player names.
+- `preview_strategy_close_coverage({ schedule, strategyTimeframe })` answers `{ strategyTimeframe, windowEndAt,
+  decidableCloses }` for a schedule not yet saved: how many closes of that timeframe the schedule lets an agent
+  decide through `windowEndAt`. It reads the schedule alone, so with the regime gate on it is an upper bound. Read
+  it before the player commits a schedule, and when `decidableCloses` is 0 say so with the timeframe and the
+  served `windowEndAt` — the strategy's agents would decide no close on Radar or in a match.
 
 ## Entry
 

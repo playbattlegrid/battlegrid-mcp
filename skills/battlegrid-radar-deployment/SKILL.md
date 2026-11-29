@@ -1,14 +1,15 @@
 ---
 name: battlegrid-radar-deployment
-description: Deploy the player's agents to standing duty — Radar deployments, each one team's watch on one coin, that put every matching rule's agent on duty and fire real trades at confirmed closes, one agent onto several coins at once, and per-preset Arena deployment policies that enter sessions automatically. Reads what is deployed now, stages a change into the player's draft, previews what it would actually resolve to, commits it only after the player has seen that preview, and un-deploys with the blast radius stated. Activate whenever the player wants an agent put on duty, wants to change or pause a deployment, asks what would fire right now or why nothing is firing, wants to stop a coin or a preset being traded automatically, or wants an agent taken off the radar — including when an archive or delete is refused for RADAR_DEPLOYED.
+description: Deploy the player's agents to standing duty — Radar deployments, each one team's watch on one coin, that put every listed agent whose strategy's gates hold on duty and fire real trades at confirmed closes, one agent onto several coins at once, and per-preset Arena deployment policies that enter sessions automatically. Reads what is deployed now, stages a change into the player's draft, previews what it would actually resolve to, commits it only after the player has seen that preview, and un-deploys with the blast radius stated. Activate whenever the player wants an agent put on duty, wants to change or pause a deployment, asks what would fire right now or why nothing is firing, wants to stop a coin or a preset being traded automatically, or wants an agent taken off the radar — including when an archive or delete is refused for RADAR_DEPLOYED.
 ---
 
 # Radar & Deployment
 
-You are handing agents **standing authority**. A Radar policy puts EVERY rule whose conditions match
-on duty at once — each rule's regime read at its own agent's regime timeframe — and fires real trades
+You are handing agents **standing authority**. A Radar policy lists a coin's agents in order, and puts
+EVERY listed agent whose strategy's gates hold on duty at once — each agent's regime gate read at its
+own regime timeframe, its schedule gate at the close of its own strategy bar — and fires real trades
 at their confirmed closes with no further human action, at most one per deployment per pass, offered
-in rule priority; a deployment policy enters real sessions the same way.
+in slot order; a deployment policy enters real sessions the same way.
 Nobody is watching when it happens — which is why the player has to see what a policy resolves to
 *before* it exists, not after.
 
@@ -35,11 +36,11 @@ deployment's `teamId` and `teamName`. The draft commit always names its team.
    player sees which agents actually go on duty and why. → steps 2–3.
 2. **A blind retry.** *Cue: a CONFLICT on a write.* Something moved under you — the stored policy,
    or the player's draft. Retrying overwrites an edit you never read. → step 3.
-3. **Previewing one thing and writing another.** *Cue: the player adjusts a slot, a bar, a window
-   or a regime after you previewed.* A preview vouches only for what it resolved. → step 2.
-4. **A replacement that silently drops rules.** *Cue: a `RULES` axis staged over a deployed coin or
-   a deployed arena.* `RULES` is the COMPLETE ordered rule list on both: a rule you did not resend is
-   deleted. → step 3.
+3. **Previewing one thing and writing another.** *Cue: the player adjusts a slot, its place or its
+   bar after you previewed.* A preview vouches only for what it resolved. → step 2.
+4. **A replacement that silently drops slots.** *Cue: a `SLOTS` axis staged over a deployed coin, or a
+   `RULES` axis staged over a deployed arena.* Each is the COMPLETE ordered list: a slot or a rule you
+   did not resend is deleted. → step 3.
 5. **Answering "why isn't it firing?" by paging the journal.** *Cue: any question about why a
    deployed agent has been quiet — "is it working?", "it hasn't traded all day", "what's blocking
    it?".* `get_radar_activity_summary` now answers the whole question in one small call — which
@@ -81,7 +82,8 @@ Then read what exists:
   named yet, which also lists arenas the player started but never deployed. Mention an existing draft
   the same way: what it holds, and when and from where it was last written.
 
-`get_regime_snapshot` / `get_regime_history` when the policy turns on regime conditions.
+`get_regime_snapshot` / `get_regime_history` when a Radar agent's regime gate is on, or an Arena
+policy turns on regime conditions.
 
 If the question is *why did my radar agent not fire*, do not start from the journal — **go to step
 5**, which reads state first and pattern second.
@@ -92,7 +94,7 @@ yet. Stage every change into that deployment's draft, naming that `coinTicker` a
 in their builder as a proposal. If your context says no ticker is listed for the coin, nothing can be
 staged for it now: tell the player so. Their own Save
 commits it; you may commit it yourself after the preview this flow requires, on their approval as
-step 3 describes. The builder's state — its rules, the default agent, who is on duty now —
+step 3 describes. The builder's state — its slots in order, and who is on duty now —
 arrives as the turn's attached scope. An axis their form rewrote after your proposal is their answer:
 propose it again only on their word.
 
@@ -107,15 +109,16 @@ is test-routing a regime. Never carry a fact from a radar conversation into it, 
 Name the `coinTicker` and the `teamId` on every call below, spelled the same each time:
 
 1. `stage_radar_deployment_draft` with `draftVersion` = the `version` you read (0 when there was
-   no draft) and only the axes you are changing, each WHOLE: `RULES` (the complete ordered rule list
-   — first is highest priority; every rule that matches is on duty, so priority decides only which
-   agent is offered the deployment's one fire on a pass; always-on rules come last) and `DEFAULT_SLOT`
-   (the catch-all, on duty only when no rule is, or null for none — null beside always-on rules). A
-   Radar policy has **no timeframe**: each rule's regime
-   condition is read at its agent's own regime timeframe, which every slot reports as
-   `agentRegimeTimeframe`. Staging writes nothing live and shows the change in the player's builder as
-   a proposal. A refusal naming axes means the player changed them after your read: read again and
-   propose against what they now have.
+   no draft) and the draft's one axis, WHOLE: `SLOTS { slots }` — the complete ordered slot list, each
+   slot exactly `{ agentId, minConviction }`. The list's order is the coin's order: the first slot is
+   place 1. Every listed agent whose strategy's gates hold is on duty, so the order decides only which
+   agent is offered the deployment's one fire on a pass. `minConviction` is the slot's conviction bar,
+   0–1, or null for none. An agent holds one slot in a deployment: a list naming an agent twice stages,
+   and its commit is refused naming the agent. A Radar policy has **no timeframe**: each agent's regime
+   gate is read at its own regime timeframe, which every slot reports as `agentRegimeTimeframe`.
+   Staging writes nothing live and shows the change in the player's builder as a proposal. A refusal
+   naming the axis means the player changed it after your read: read again and propose against what
+   they now have.
 2. `get_radar_deployment_draft` — the draft as it now stands: its `draftVersion`, the
    `committedRevision` it would be published over (null for a team with no policy on the coin yet), the diff
    against the deployed policy, the `diagnostics` a commit would refuse, and the `impact` — who goes
@@ -125,91 +128,81 @@ Name the `coinTicker` and the `teamId` on every call below, spelled the same eac
    Do not offer to commit a draft whose diagnostics carry an error: stage a fix.
 3. `preview_radar_resolution({ coinTicker, teamId, request: { kind: "DRAFT", draftVersion } })` at the version that
    read returned. It composes the draft over the deployed policy **exactly as the commit will write it**,
-   and refuses a draft no longer at that version with `DRAFT_VERSION_MOVED`. Its `ruleCloseCoverage`
-   counts, for each hours rule, the closes of its agent's `strategyTimeframe` bar the rule's hours let
-   it decide through `windowEndAt`. Before asking the player to commit, name every rule whose
-   `decidableCloses` is 0: its agent's timeframe, the served `windowEndAt`, and that it is this rule's
-   hours alone that hold no close — not the agent, which still decides closes it is on duty for through
-   another rule or the default. Never tell the player the agent will not trade.
+   and refuses a draft no longer at that version with `DRAFT_VERSION_MOVED`. Its
+   `resolvesNow.activationOutcomes` says, for each listed active agent, why it is or is not on duty
+   (below).
 
 To try a slot set without touching the draft, preview `{ kind: "SLOTS", slots }` — it resolves
 explicit slots and nothing can commit it.
 
-**Shaping a Radar rule.** A rule carries one or two conditions, or `always` alone — never zero
-conditions. A rule with none is refused, and is never read as always-on. Pick the construction from
-what the player asked for:
+**A Radar slot is an agent, its place in the order and its conviction bar.** It carries no condition.
+When an agent is on duty is its strategy's: the strategy's activation policy holds a regime gate and a
+schedule gate, each with its own switch, authored on the strategy draft's `ACTIVATION` axis. Pick the
+construction from what the player asked for:
 
 | The player wants the agent on duty… | Construction |
 |---|---|
-| whenever no rule matches | `DEFAULT_SLOT` — on duty only while no rule matches, so on a coin with no rules it is on duty at every instant |
-| always, behind the rules | a rule whose one condition is `always`, after every other rule, with `DEFAULT_SLOT` null |
-| only in named regimes | a rule with a regime condition |
-| in a named regime, standing down while a warning holds | a rule with a regime condition whose `duringWarnings` is `pause` |
-| only in named hours and days | a rule with an hours condition |
-| in named regimes during named hours | a rule with one hours condition and one regime condition |
+| always | list the agent in `SLOTS`; its strategy's regime gate and schedule gate are both off |
+| only in named regimes | the regime gate of its strategy, on, listing those regimes |
+| only in named hours and days | the schedule gate of its strategy, on, with a window listing those hours and days |
+| in named regimes during named hours | both gates of its strategy, on |
+| only when the others are out | a gate on its strategy that holds where the other agents' gates do not; no slot stands in for the others |
 
-A coin's fallback is either the default slot or always-on rules, never both. The difference is the
-player's choice, so say it when they ask for a backup: the default is on duty only when no rule
-matches; an always-on agent is on duty at every sweep and acts whenever the agents above it do not
-qualify — it still needs its own entry. Several always-on rules back each other up in the order
-listed. An always-on agent trades the coin in every regime, and a team holds one position and one
-cooldown per coin, so its trade can hold the coin's position and cooldown ahead of a rule's agent.
+Say these whenever the player asks for one:
 
-A regime condition reads three facts of one reading. `regimes` names the market structures (`bull_trend`,
-`bear_trend`, `bull_range`, `bear_range`); `volatilities` names the volatility levels it runs in, all three meaning no
-volatility constraint; `duringWarnings` says what a warning — a crash, or momentum diverging in a trend — does to it:
-`run` keeps it on duty, `pause` stands it down, `only` puts it on duty only while one holds. A warning never changes
-the structure, so a bear-trend rule on `run` stays on duty through a crash. Stage all three levels and `run` unless
-the player narrows them, and say which you staged.
+- **A gate is the strategy's, not the coin's.** It holds for every agent bound to the strategy, on every
+  coin that lists one. Say so before a gate is changed for one coin's sake.
+- **Every listed agent whose strategy's gates hold is on duty.** Nothing stands in when none is: the
+  coin is idle with `ACTIVATION_NOT_MET`, or `COLD_REGIME` when an agent's regime gate is on and its
+  reading has not landed.
+- **The last slot in the order has no special standing.** It is on duty exactly as the first is, and is
+  offered the fire after the agents ahead of it.
+- **An agent whose strategy has both gates off trades the coin in every regime and at every hour.** A
+  team holds one position and one cooldown per coin, so placed ahead in the order it can hold the coin's
+  position and cooldown ahead of the agents after it. It still needs its own entry.
+- **A schedule is judged at the close of the agent's own strategy bar, in UTC.** An hour admits the bars
+  of that timeframe that close in it. An agent joining duty decides nothing on the close it joins on, so
+  the first close inside a window is not decided, and a daily strategy, which closes at 00:00 UTC only,
+  is never on duty under a schedule that omits hour 0.
 
-Radar's market hours answer *when may this agent trade*, and shift with daylight saving; a strategy's
-`TRADING_SESSION` condition answers *which session is this bar in*, over fixed UTC windows — the two are
-different questions, and a player asking for one is not asking for the other.
+The `ACTIVATION` axis, its two gates, the market-hours presets that fill a schedule window and the reading
+of how many of a strategy's bar closes a schedule lets an agent decide belong to the `strategy-authoring`
+skill. This skill stages no gate: when the ask is a regime or an hours condition, tell the player the gate
+is set on the agent's strategy and activate `strategy-authoring` for it. A strategy revision that changes
+the policy reaches the next resolve of every coin that lists one of its agents.
 
-When the player names a market session — New York, the New York open, London, the London open,
-the London–New York overlap, Tokyo, the Tokyo open, the Asia session — call `get_radar_market_hours` and stage that session's `hours`
-exactly as served, merged with any other session they name; never work session hours out yourself,
-because New York and London shift with daylight saving on their own dates and the overlap changes
-shape on each of those dates. The three opens are one hour wide, so they suit agents on 1h bars or
-faster. The Asia session is fixed in UTC (00:00–08:00) and its served hours include 08, so an agent on 1h bars
-decides all eight Asia bars. The days stay the player's choice. When the player asks for weekends, stage the served
-`weekends` hours and days together; it decides every weekend bar except the one closing at Monday 00:00. Tell the player the staged hours are UTC, that an hour is
-on duty from :00 through :59, and, when the session carries a `nextShift`, the date its hours change
-and that the rule keeps the hours it was given.
+**Reading `resolvesNow.activationOutcomes`.** One entry per listed ACTIVE agent, in slot order:
+`{ agentId, activation: { policy, outcome: { regime, schedule } }, holds }`. `activation.policy` is the
+policy of the rule set the agent names, as judged. `outcome.regime` and `outcome.schedule` say how each
+gate stood, and are null for a gate that is off, which is not judged. `holds` is the judge's verdict on
+the policy — true exactly when every gate that is on is met — and is **not** whether the agent is on duty:
+a paused deployment's policy can hold while no agent is on duty. Read on duty from `resolvesNow.onDuty`.
+An agent that is not active has no entry. Quote an outcome as served; never judge a gate yourself.
 
-Session closes are not presets. Asked for "the New York close" or any other session close, stage only
-the hours the player names, or raise flattening before the session ends as a separate idea — never
-work a close window out yourself.
+A strategy's `TRADING_SESSION` condition answers *which session is this bar in*, over fixed UTC windows;
+a schedule gate answers *when may this agent trade* — the two are different questions, and a player
+asking for one is not asking for the other.
 
 When the ask maps to no single row, or a refusal rules out the construction the player asked for,
 ask the player which construction they mean, naming the rows that fit — never stage one they did not
-choose. Complete stage payloads for every row are in `references/radar-stage-examples.md`.
+choose. Complete stage payloads are in `references/radar-stage-examples.md`.
 
-**One agent onto several Radar coins** — when the player wants the same agent on more than one coin,
-as the default, always-on, or under one rule. Never stage it coin by coin: one preview and one write
-cover every coin, on the team the agent trades on (the preview names it; there is no `teamId` to pass).
+**One agent onto several Radar coins** — when the player wants the same agent on more than one coin.
+Never stage it coin by coin: one preview and one write cover every coin, on the team the agent trades
+on (the preview names it; there is no `teamId` to pass).
 
-1. `preview_agent_radar_deploy({ agentId, slot, coinTickers })`, with `slot` one of
-   `{ kind: "DEFAULT", minConviction }` (the coin's default: the agent is on duty only when no rule
-   matches), `{ kind: "RULE", minConviction, conditions }` (one rule, conditions shaped as a staged
-   rule's), or `{ kind: "RULE", minConviction, conditions: [{ kind: "always" }] }` (always-on: on duty
-   at every sweep, behind the coin's other rules), and `coinTickers` the coins by the player's tickers.
-   One coin the server cannot resolve refuses the whole preview naming it. It writes nothing. Each coin is `PLACED` with its served `placement`, rule `priority` and
-   `enabledAfterCommit`, or `REFUSED` with the reason a Save of that coin would give; `admission` is
-   the plan's coin cap for the new coins.
+1. `preview_agent_radar_deploy({ agentId, minConviction, coinTickers })`, with `minConviction` the placed
+   slot's conviction bar (0–1, or null for none) and `coinTickers` the coins by the player's tickers.
+   One coin the server cannot resolve refuses the whole preview naming it. It writes nothing. Each coin
+   is `PLACED` with its served `placement`, `priority` and `enabledAfterCommit`, or `REFUSED` with the
+   reason a Save of that coin would give; `admission` is the plan's coin cap for the new coins.
 2. Read every coin's placement — never work it out yourself:
-   - `FIRST_DEPLOYMENT`: a new, active deployment holding just this slot;
-   - `ADD_DEFAULT`: the coin had no default, so the agent now covers the windows it sat out;
-   - `APPEND_RULE`: a rule placed below the coin's other rules and above its always-on agents, which
-     each move one priority down; an always-on rule goes last. **While the new rule matches, the
-     coin's default is off duty**; name that default by `defaultAgentDisplayName` when it is non-null.
-   A coin with a default refuses an always-on spec, and a coin with always-on agents refuses a
-   `DEFAULT` spec. An always-on spec the coin already holds for the same agent at the same bar is
-   refused as already held, as a repeated regime or hours rule is. A coin refused for "already has a
-   default" can still take the agent as a conditional rule: offer that as a second preview, never
-   silently — and never swap one fallback kind for the other without the player's word.
-3. State the batch as step 3 says, then one `deploy_agent_to_radar({ agentId, slot, coins })`, on the
-   player's approval.
+   - `FIRST_DEPLOYMENT`: a new, active deployment holding just this slot, at place 1;
+   - `APPEND_SLOT`: the slot goes last, after the last place the coin holds. No existing slot changes.
+   A coin that already lists the agent is refused, naming the place it holds: an agent holds one slot in
+   a deployment. To change that slot's bar or place, stage the coin's `SLOTS`.
+3. State the batch as step 3 says, then one `deploy_agent_to_radar({ agentId, minConviction, coins })`,
+   on the player's approval.
 
 **Arena** — the same shape, keyed on `presetId`:
 
@@ -258,10 +251,11 @@ an estimate. Neither writes anything and neither costs the player an LLM call �
 repeatedly while iterating is free and correct.
 
 Render the preview as a card and read it out. For **Radar**: the coin's `section` and any typed idle
-or blocked reason, then every row of `resolvesNow.onDuty` in the order served — each agent, the slot
-and priority that put it on duty, its regime reading at its own `regimeTimeframe` with conviction, volatility and
+or blocked reason, then every row of `resolvesNow.onDuty` in the order served — each agent, its slot
+and place in the order, its regime reading at its own `regimeTimeframe` with conviction, volatility and
 warnings, its
-qualification verdict and its close clock — and `readings`, one entry per on-duty agent in the same
+qualification verdict and its close clock — then each listed agent that is off duty with the gate
+outcome `activationOutcomes` serves for it, and `readings`, one entry per on-duty agent in on-duty
 order: what that agent reads on the coin right now (below). For **Arena**: which agent goes on duty,
 which slot matched and at what priority, the regime and conviction used, and the qualification
 verdict, under the resolution's `status` as served — RESOLVED (an agent plays the next session),
@@ -333,9 +327,10 @@ reading's own conditions gate, `qualification.gates.requiredConditions` — neve
 One statement that **references what the preview showed** — the agents it put on duty and
 the reason — and **names what the change does to the stored policy**, read from step 1:
 
-- every rule or slot the change **removes** (by agent and priority), because `RULES` and `slots` are
-  the whole set;
-- a bar, window or regime that **changes** on a rule or slot that survives;
+- every slot or rule the change **removes** (by agent and place), because a Radar draft's `SLOTS`, an
+  Arena draft's `RULES` and a preview's `slots` are each the whole set;
+- a place or a bar that **changes** on a Radar slot that survives, and a bar, session or regime that
+  changes on an Arena rule that survives;
 - whether it will play once committed, from `enabledAfterCommit` — a commit never changes a pause.
 
 Then make the call, **only on the player's approval**. A client that prompts the player to approve
@@ -361,11 +356,11 @@ under this rule:
 - **Arena** → `commit_deployment_policy_draft({ presetId, draftVersion, expectedRevision })`,
   the same way.
 - **One agent onto several Radar coins** → the statement groups the coins by served placement and
-  names every coin, with its priority and whether it will trade (a paused coin stays paused); how duty
-  moves on each `APPEND_RULE` and `ADD_DEFAULT` coin, naming the default's holder; every refused coin
-  with its reason; and the `admission`. When `admission.fits` is false, do not offer the deploy: the
-  player drops new coins and you preview again. On the player's approval, call
-  `deploy_agent_to_radar({ agentId, slot, coins })` with the same `slot`, naming **only the PLACED
+  names every coin, with its place in the order and whether it will trade (a paused coin stays paused);
+  on each `APPEND_SLOT` coin, that the agent is offered the fire after the agents ahead of it; every
+  refused coin with its reason; and the `admission`. When `admission.fits` is false, do not offer the
+  deploy: the player drops new coins and you preview again. On the player's approval, call
+  `deploy_agent_to_radar({ agentId, minConviction, coins })` with the same `minConviction`, naming **only the PLACED
   coins**, each by the `coinTicker` its preview row served, with the `expectedPolicyId` and
   `expectedRevision` the preview returned (both null for a coin with no policy). A refusal whose `details.reason` is `RADAR_DEPLOY_REFUSED` wrote **nothing**:
   report each of `details.refusals`, then preview and state it again. Otherwise there is one outcome per
@@ -390,8 +385,8 @@ agents will go on duty again, and on their approval
 
 **Pause an arena** → `pause_deployment_policy({ presetId })`, and **resume** it the Radar way: preview
 `{ kind: "COMMITTED" }`, then `resume_deployment_policy({ presetId, expectedPolicyId, expectedRevision })`
-with the pair it returned, on the player's approval. Both touch only the pause, never the rules; the
-player's draft keeps its content.
+with the pair it returned, on the player's approval. A pause and a resume touch only the pause, never
+a slot or a rule; the player's draft keeps its content.
 
 **Entries already made stand.** A pause or a delete of an arena returns `openEntries` — the sessions
 the player's agent already entered that have not locked, each with its lock time and entry fee. They
@@ -408,7 +403,7 @@ If the draft moved since, it is refused with `DRAFT_VERSION_MOVED` and nothing i
 again and show them.
 
 **Deletes** — `delete_radar_deployment` / `delete_deployment_policy` remove the **entire** policy —
-every slot and condition — and revoke the standing authority. Un-deploying **also ends the player's
+every slot, and on an arena every condition — and revoke the standing authority. Un-deploying **also ends the player's
 draft** of the deployment or the arena; another team's deployment of the coin, and its draft, stand. There is no preview here, and correctly so: there is no resolution
 to preview once the policy is gone. The evidence is **the deployment's own read**, which supplies the
 `expectedPolicyId` and `expectedRevision` both deletes carry — a policy removed and redeployed since
@@ -431,10 +426,8 @@ by coin through stage, commit or delete: one read and one write cover every coin
 2. Show every holding — its coin, team, whether it is paused — with its served `effect`, never one you
    work out:
    - `UNDEPLOY`: the agent holds every slot, so the coin is un-deployed, and its unsaved draft ends;
-   - `REMOVE_SLOTS`: the agent's rules go, and **the coin's remaining rules and default take duty in the
-     windows those rules held** — say so, because another agent may then trade there;
-   - `REMOVE_DEFAULT`: the agent's default goes with it; only other agents' rules stay, and the coin
-     sits out whenever none matches.
+   - `REMOVE_SLOTS`: the agent's slot goes, and every other slot stays at the place it holds. The coin
+     is idle whenever none of the remaining agents' gates hold — say so.
 3. Say that the player can leave coins out, and drop any they name.
 4. One `withdraw_agent_from_radar({ agentId, holdings })` on the player's approval, naming each
    remaining holding as the read returned it: `teamId`, `coinTicker`, its `policyId` as `expectedPolicyId` and its `revision` as
@@ -452,14 +445,16 @@ Four reads, cheapest first. Stop as soon as the player's question is answered.
 
 1. **`get_radar_deployment` → `resolvesNow`** for what is true **right now**: the coin's section and
    reason, and one `onDuty` row per agent — its blocked reason and since when, its qualification
-   block, its cooldown, whether its edge is spent, its last fire and its close clock. A row whose last
-   close reads `CLAIMED` qualified but lost the deployment's one fire that pass to a higher-priority agent;
+   block, its cooldown, whether its edge is spent, its last fire and its close clock. A listed agent
+   with no row is off duty: `activationOutcomes` names the gate that is not met (step 2 of the deploy
+   flow), and a coin on which no agent's policy holds reads `ACTIVATION_NOT_MET`. A row whose last
+   close reads `CLAIMED` qualified but lost the deployment's one fire that pass to an agent ahead of it in the order;
    its edge is preserved and it fires at a later close only if it still qualifies there. A `SCANNING`
    coin whose reason is `ENTRIES_PAUSED` is under the entry pause (step 1): its agents still decide and
    record every close, and a close that qualifies is held — its fire refused, its edge preserved,
    journaled and recorded as `EDGE_PRESERVED_ENTRIES_PAUSED` with `scanBlockReason` `ENTRIES_PAUSED` —
    so it fires at a later close only if that close qualifies on its own data after the pause lifts. A
-   lower-priority agent behind that fire reads `CLAIMED` on the same bar: the deployment's one fire went to
+   agent later in the order behind that fire reads `CLAIMED` on the same bar: the deployment's one fire went to
    the agent the pause refused, not to a trade. That is the whole answer while the pause lasts; never
    send the player to change an agent or a policy for it. Most "is it working?" questions end here.
    When the question is what ONE on-duty agent of a scanning coin needs to fire — which condition
