@@ -157,6 +157,11 @@ question you would otherwise guess — and a refusal you would otherwise earn:
   carries for each section you keep — from `get_strategy`, or from the draft's REPORT when it holds
   one — and omit it on a section you add. This is the one composition field whose right answer is
   "leave it out".
+- **The `ACTIVATION` axis says when the strategy runs.** `{ "activation": { "regime": …, "schedule": … } }`, two
+  gates with a switch each, staged whole; a CREATE that stages none opens with both off. Its shape and every
+  refusal are under `## Activation` in the `strategy-examples` skill. The policy is stored and not yet read
+  by a deployment: deployments carry their own regime and time rules until their game type is switched over, so
+  tell the player it changes nothing an agent does today.
 - **The `entry` axis is a union keyed by its trigger.** `ON_CANDLE_CLOSE` is sent alone —
   `{ "entry": { "trigger": "ON_CANDLE_CLOSE" } }` — and a `levelOffsetAtrMultiple`,
   `validForBars` or `levels` beside it is refused as an unrecognized key. A level trigger (`STOP_THROUGH_LEVEL`,
