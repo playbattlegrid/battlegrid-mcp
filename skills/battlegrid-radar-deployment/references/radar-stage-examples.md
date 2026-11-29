@@ -1,8 +1,8 @@
 # Radar stage examples
 
-Complete `stage_radar_deployment_draft` inputs, one per construction in **Shaping a Radar rule**. Each is
-checked in CI against the live stage schema and composed into a policy the aggregate accepts, so its
-shape is current.
+Complete `stage_radar_deployment_draft` inputs, one per slot construction in **A Radar slot is an agent, its
+place in the order and its conviction bar**. Each is checked in CI against the live stage schema and composed
+into a policy the aggregate accepts, so its shape is current.
 
 Every `<UPPER_SNAKE>` value is a placeholder. Replace it with the value it names:
 
@@ -15,235 +15,102 @@ Every example addresses the player's Main team's deployment of the coin. For ano
 add its `teamId` (from `list_radar_deployments` or `get_account_state.teams`) beside `coinTicker`.
 
 Never send a placeholder as written, and never invent an id. `draftVersion` is the version
-`get_radar_deployment_draft` returned: 0 when the deployment has no draft. Each axis you send is written whole, and an axis
-you omit keeps the value the draft already has.
+`get_radar_deployment_draft` returned: 0 when the deployment has no draft.
 
-## On duty whenever no rule matches — the default slot
+The draft has one axis, `SLOTS`, and it is written whole: `slots` is the coin's complete ordered slot list, and a
+slot you do not resend is deleted. A slot is exactly `{ "agentId", "minConviction" }` — no other key. The list's
+order is the coin's order: the first slot is place 1. An agent holds one slot in a deployment.
 
-On a coin with no rules, the default slot is on duty at every instant. This is the construction for "put this agent
-on this coin" with no condition named.
+No example carries a regime or an hours condition, because a Radar slot has none. When an agent runs is its
+strategy's regime gate and schedule gate, staged on the strategy draft's `ACTIVATION` axis through the
+`strategy-authoring` skill.
+
+## One agent on the coin
+
+This is the construction for "put this agent on this coin". The agent is on duty whenever its strategy's gates
+hold, and at every close when both gates are off. `minConviction` is the slot's conviction bar: null is no bar.
 
 ```json stage_radar_deployment_draft
 {
   "coinTicker": "<COIN_TICKER>",
   "draftVersion": 0,
   "axes": {
-    "DEFAULT_SLOT": { "defaultSlot": { "agentId": "<AGENT_ID>", "minConviction": null } }
+    "SLOTS": { "slots": [{ "agentId": "<AGENT_ID>", "minConviction": null }] }
   }
 }
 ```
 
-## On duty only in named regimes
+## One agent with a conviction bar
 
-A regime condition names the market structures its rule is on duty in — `bull_trend`, `bear_trend`, `bull_range`,
-`bear_range` — and two more settings, both required:
-
-- `volatilities` — the volatility levels (`contracting`, `normal`, `expanding`) the rule runs in, each listed once.
-  All three place no volatility constraint; that is the setting to send unless the player narrows it.
-- `duringWarnings` — what the rule does while the reading carries a warning (a crash, or momentum diverging in a
-  trend): `run` keeps it on duty, `pause` stands it down until the warning clears, `only` puts it on duty only while
-  a warning holds. `run` is the setting to send unless the player says otherwise.
-
-`minConviction` on the rule is the trade bar (0–1, or null to inherit the agent's). `minConviction` inside the
-regime condition is the regime-reading floor, and must be a level one of the selected regimes can emit at one of the
-selected volatilities.
+`minConviction` is the minimum probability, 0–1, that the chosen setup pays before it stops, which the agent must
+report to enter on this coin.
 
 ```json stage_radar_deployment_draft
 {
   "coinTicker": "<COIN_TICKER>",
   "draftVersion": 0,
   "axes": {
-    "RULES": {
-      "rules": [
-        {
-          "agentId": "<AGENT_ID>",
-          "minConviction": null,
-          "conditions": [
-            {
-              "kind": "regime",
-              "regimes": ["bull_trend", "bull_range"],
-              "minConviction": "high",
-              "volatilities": ["contracting", "normal", "expanding"],
-              "duringWarnings": "run"
-            }
-          ]
-        }
+    "SLOTS": { "slots": [{ "agentId": "<AGENT_ID>", "minConviction": 0.6 }] }
+  }
+}
+```
+
+## Two agents in order
+
+Every listed agent whose strategy's gates hold is on duty, and the first slot listed is offered the coin's fire
+first. With both gates off on each strategy, the two agents back each other up in the order listed: the second
+is offered the fire whenever the first does not take it. The last slot has no special standing.
+
+```json stage_radar_deployment_draft
+{
+  "coinTicker": "<COIN_TICKER>",
+  "draftVersion": 0,
+  "axes": {
+    "SLOTS": {
+      "slots": [
+        { "agentId": "<AGENT_ID>", "minConviction": null },
+        { "agentId": "<OTHER_AGENT_ID>", "minConviction": 0.55 }
       ]
     }
   }
 }
 ```
 
-## In a bear trend, standing down during warnings
+## Reorder a deployed coin
 
-A crash continues a bear trend as often as it ends one, so whether a warning stops the rule is the player's call.
-Here the agent works the bear trend and stands down while a crash or a momentum divergence holds.
-
-```json stage_radar_deployment_draft
-{
-  "coinTicker": "<COIN_TICKER>",
-  "draftVersion": 0,
-  "axes": {
-    "RULES": {
-      "rules": [
-        {
-          "agentId": "<AGENT_ID>",
-          "minConviction": null,
-          "conditions": [
-            {
-              "kind": "regime",
-              "regimes": ["bear_trend"],
-              "volatilities": ["contracting", "normal", "expanding"],
-              "duringWarnings": "pause"
-            }
-          ]
-        }
-      ]
-    }
-  }
-}
-```
-
-## On duty only in named hours and days
-
-Hours are UTC, 0–23. Days run 0 (Sunday) to 6. Each is listed once. For a named exchange session —
-including the London and Tokyo opens, the London–New York overlap and the Asia trading session — stage the
-`hours` `get_radar_market_hours` serves for it rather than a set of your own; the example below is a shape, not a
-session. For weekends, stage the served `weekends` `hours` and `days` together. No session close is served: a close
-is staged only as hours the player names.
-
-```json stage_radar_deployment_draft
-{
-  "coinTicker": "<COIN_TICKER>",
-  "draftVersion": 0,
-  "axes": {
-    "RULES": {
-      "rules": [
-        {
-          "agentId": "<AGENT_ID>",
-          "minConviction": null,
-          "conditions": [
-            { "kind": "hours", "hours": [13, 14, 15, 16, 17, 18, 19, 20], "days": [1, 2, 3, 4, 5] }
-          ]
-        }
-      ]
-    }
-  }
-}
-```
-
-## In named regimes during named hours — one condition of each kind
-
-This rule trades either trend, but only while volatility is expanding, and only in the US session hours.
-
-```json stage_radar_deployment_draft
-{
-  "coinTicker": "<COIN_TICKER>",
-  "draftVersion": 0,
-  "axes": {
-    "RULES": {
-      "rules": [
-        {
-          "agentId": "<AGENT_ID>",
-          "minConviction": 0.6,
-          "conditions": [
-            { "kind": "hours", "hours": [13, 14, 15, 16], "days": [1, 2, 3, 4, 5] },
-            {
-              "kind": "regime",
-              "regimes": ["bull_trend", "bear_trend"],
-              "volatilities": ["expanding"],
-              "duringWarnings": "run"
-            }
-          ]
-        }
-      ]
-    }
-  }
-}
-```
-
-## Rules plus a default slot
-
-Every rule that matches is on duty, and the first rule listed is offered the coin's fire first. The default slot is
-on duty only while no rule matches, so here the second agent is on duty whenever the coin is in neither of the
-first agent's regimes.
-
-```json stage_radar_deployment_draft
-{
-  "coinTicker": "<COIN_TICKER>",
-  "draftVersion": 0,
-  "axes": {
-    "RULES": {
-      "rules": [
-        {
-          "agentId": "<AGENT_ID>",
-          "minConviction": null,
-          "conditions": [
-            {
-              "kind": "regime",
-              "regimes": ["bear_trend", "bear_range"],
-              "volatilities": ["contracting", "normal", "expanding"],
-              "duringWarnings": "run"
-            }
-          ]
-        }
-      ]
-    },
-    "DEFAULT_SLOT": { "defaultSlot": { "agentId": "<OTHER_AGENT_ID>", "minConviction": null } }
-  }
-}
-```
-
-## Rules plus an always-on agent
-
-An always-on rule's one condition is `always`, and it comes after every other rule. It is on duty at every sweep and
-is offered the coin's fire whenever the agents above it do not take it, so here the second agent trades the coin in
-every regime, behind the first. A coin's fallback is the default slot or always-on rules, never both, so this example
-also clears `DEFAULT_SLOT`. Several always-on rules back each other up in the order listed.
-
-```json stage_radar_deployment_draft
-{
-  "coinTicker": "<COIN_TICKER>",
-  "draftVersion": 0,
-  "axes": {
-    "RULES": {
-      "rules": [
-        {
-          "agentId": "<AGENT_ID>",
-          "minConviction": null,
-          "conditions": [
-            {
-              "kind": "regime",
-              "regimes": ["bull_trend", "bull_range"],
-              "volatilities": ["contracting", "normal", "expanding"],
-              "duringWarnings": "run"
-            }
-          ]
-        },
-        {
-          "agentId": "<OTHER_AGENT_ID>",
-          "minConviction": null,
-          "conditions": [{ "kind": "always" }]
-        }
-      ]
-    },
-    "DEFAULT_SLOT": { "defaultSlot": null }
-  }
-}
-```
-
-## Clear the default slot on a deployed coin
-
-This stages only `DEFAULT_SLOT`, so the deployed rules stay as they are. Send `RULES` only when the rules change, and
-then send the complete list: a rule you do not resend is deleted. `draftVersion` here is the version your read
-returned.
+The same two agents, the other one first. `SLOTS` is the complete list, so both slots are resent in the new
+order, each with the bar it keeps. `draftVersion` here is the version your read returned.
 
 ```json stage_radar_deployment_draft
 {
   "coinTicker": "<COIN_TICKER>",
   "draftVersion": 3,
   "axes": {
-    "DEFAULT_SLOT": { "defaultSlot": null }
+    "SLOTS": {
+      "slots": [
+        { "agentId": "<OTHER_AGENT_ID>", "minConviction": 0.55 },
+        { "agentId": "<AGENT_ID>", "minConviction": null }
+      ]
+    }
+  }
+}
+```
+
+## Change one slot's bar on a deployed coin
+
+Only the first agent's bar changes. The other slot is resent as it stands, in its place.
+
+```json stage_radar_deployment_draft
+{
+  "coinTicker": "<COIN_TICKER>",
+  "draftVersion": 3,
+  "axes": {
+    "SLOTS": {
+      "slots": [
+        { "agentId": "<AGENT_ID>", "minConviction": 0.7 },
+        { "agentId": "<OTHER_AGENT_ID>", "minConviction": 0.55 }
+      ]
+    }
   }
 }
 ```
