@@ -38,6 +38,28 @@ Seeing package `31.x` alongside handshake `battlegrid@33.x` — the package **be
 
 **What this changes for you:** nothing about how you call anything. Upgrading the package no longer waits on a server deploy, and a server deploy no longer strands you on a package that names the wrong contract — reconnect and the announcement follows. **Contract breaking-change notes are no longer keyed to package versions**, since a contract move is no longer a release here; the v11-and-earlier notes below are kept as history, and the live vocabulary is always discovery.
 
+## Contract history — v187.1 (a Strategy Officer can propose a strategy's activation policy)
+
+**v187.1 is MINOR: one value is added to the officer's proposal vocabulary, and the served review widens to carry
+it.** Nothing v187.0 accepted is refused, and no served field is removed or retyped.
+
+### Widened input
+
+- **A Strategy Officer's proposal may carry `ACTIVATION`** — `{ activation }`, the strategy's whole activation policy,
+  both gates, in `stage_strategy_draft`'s own axis shape — beside `CONDITIONS`, `ENTRY`, `TRADE_LEVEL_POLICY`,
+  `POSITION_MANAGEMENT` and `REPORT`. A proposal still carries exactly one axis. It is the lever of a regime, an hour
+  or a weekday finding, which had none before. The officer submits on its own channel, not through a tool this proxy
+  lists; the submit judges the policy with the strategy's own assessment, so a policy the strategy would refuse (a
+  schedule gate switched on with no window) is refused `PROPOSAL_INVALID` and nothing is recorded.
+
+### Widened output
+
+- **`list_officer_reviews`**: a review's `proposal.axes` may carry `ACTIVATION`. A strict client validating the
+  review must admit the key; `assessment.diff[].axis` has named every strategy draft axis since v185.5.
+- **`push_officer_proposal` and `apply_officer_proposal`** stage and commit an `ACTIVATION` proposal as they do every
+  strategy axis. The policy decides when every agent bound to the strategy is on duty, in Radar, Market Grid and Trade
+  Arena alike; the stored assessment's `impact.boundAgentCount` says how many.
+
 ## Contract history — v185 (a strategy holds one bracket per direction)
 
 **v185 is MAJOR: an input v184 accepted is refused, and served fields are removed.** A strategy no longer lists stops
