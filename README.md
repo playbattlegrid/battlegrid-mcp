@@ -60,6 +60,98 @@ it.** Nothing v187.0 accepted is refused, and no served field is removed or rety
   strategy axis. The policy decides when every agent bound to the strategy is on duty, in Radar, Market Grid and Trade
   Arena alike; the stored assessment's `impact.boundAgentCount` says how many.
 
+## Contract history — v187.0 (an Arena slot is an agent; its strategy decides when it plays)
+
+**v187.0 is MAJOR: inputs v186 accepted are refused, and served fields are removed or renamed.** An Arena (Market Grid)
+deployment lists agents in order, each with its grid-confidence bar. A listed agent is on duty for a session while it
+is active and its strategy's activation policy holds at the session's start: the regime gate on the arena's reference
+coin at the strategy's own regime timeframe, and the schedule gate at the session's UTC hour and weekday. A slot
+carries no condition, and no slot is a default. No tool is added or retired.
+
+### Rejected input — the reason v187.0 is MAJOR
+
+- **`stage_deployment_policy_draft`** accepts one axis, `SLOTS: { slots }`, each slot `{ agentId, minConfidence }`. A
+  draft still sending `RULES`, `DEFAULT_SLOT` or `REGIME_ANCHOR` is refused as an unrecognised key.
+- **`preview_deployment_resolution`**'s `SLOTS` subject and **`test_generate_deployment_grid`** take slots
+  `{ agentId, minConfidence, priority }`. A slot still naming `conditions` or `isDefault` is refused, as is a slot list
+  naming an agent twice. Both tools refuse `regimeReferenceCoinId` and `regimeTimeframe`. A `simulatedRegime` stands in
+  for the reading of every listed agent whose regime gate is on.
+
+### Reshaped output
+
+- **A served Arena slot** loses `isDefault`, `conditions` and `sessionAvailability`, and its `priority` is never null.
+- **Every resolution** loses `regimeUsed`. An on-duty member loses `matchedIsDefault`, and its `matchedSlotPriority` is
+  never null. A `RESOLVED`, `IDLE` or `WARMING` resolution gains `duty`: one row per listed active agent, `{ agentId,
+  onDuty, activation: { policy, outcome } | null, regimeTimeframe, reading, awaitingReading }`, with `activation` null
+  when that agent's strategy's policy could not be read. `WARMING` is served only while a listed agent's regime gate
+  awaits a reading that may still land.
+- **`get_deployment_policy` and `list_deployment_policies`**: a policy loses `regimeReferenceCoinId`,
+  `regimeTimeframe`, `liveRegime`, `anchorTf` and `changePct`, and `anchorTicker` is renamed `regimeReferenceTicker`.
+  `get_deployment_policy`'s `authoringContext` loses `sessionOptions`, `regimeReferenceCoinId` and `regimeTimeframe`.
+- **`get_deployment_policy_draft` and `list_deployment_policy_drafts`** serve the one `SLOTS` axis.
+
+### Unchanged doors
+
+- **`generate_agent_grid`, `submit_agent_grid` and the Market Grid entry draft's commit** are a person's act: each
+  resolves the agent's one slot for its bar, is not judged by the activation policy, and no longer refuses while a
+  regime reading lands.
+
+### v187.0.1 — a Radar close-decision record is kept 30 days
+
+- **`get_radar_close_decisions`** keeps a record 30 days after its bar, where it kept 90, so a page ends at the oldest
+  bar inside 30 days; its description says so. Nothing is added, removed or retyped.
+
+## Contract history — v186 (a Radar slot is an agent; its strategy decides when it runs)
+
+**v186 is MAJOR: inputs v185 accepted are refused, one tool is retired, and served fields are removed or renamed.** A
+Radar deployment lists agents in order, each with its conviction bar. A listed agent is on duty while it is active and
+its strategy's activation policy holds: a regime gate and a schedule gate, authored on the strategy's `ACTIVATION` axis
+(`stage_strategy_draft`, since v185.5). A slot carries no condition, and no slot is a default.
+
+### Rejected input — the reason v186 is MAJOR
+
+- **`stage_radar_deployment_draft`** accepts one axis, `SLOTS: { slots }`, each slot `{ agentId, minConviction }`. A
+  draft still sending `RULES` or `DEFAULT_SLOT` is refused as an unrecognised key.
+- **`preview_radar_resolution`**'s `SLOTS` subject takes slots `{ agentId, priority, minConviction }`. A slot still
+  naming `conditions` or `isDefault` is refused, as is a slot list naming an agent twice or holding more than ten slots.
+- **`preview_agent_radar_deploy` and `deploy_agent_to_radar`** take `minConviction` in place of `slot`; a call still
+  sending `slot` is refused.
+
+### Retired tool
+
+- **`get_radar_market_hours`.** The market-hours presets moved to the strategy, with `get_strategy_market_hours`.
+
+### New tools (`mcp:read`)
+
+- **`get_strategy_market_hours`** serves the market-hours presets as UTC hours, for a schedule window of a strategy's
+  `ACTIVATION` axis.
+- **`preview_strategy_close_coverage`** takes `{ schedule, strategyTimeframe }` and serves how many of that
+  timeframe's bar closes over the next 168 hours the schedule lets a deployed agent decide.
+
+### Reshaped output
+
+- **A served Radar slot** loses `isDefault` and `conditions`, and its `priority` is never null. An on-duty row loses
+  `isDefault`, and its `slotPriority` is never null.
+- **`resolvesNow`** (`get_radar_deployment`, `list_radar_deployments`, `preview_radar_resolution`): `ruleOutcomes` is
+  replaced by `activationOutcomes`, one entry per listed active agent, `{ agentId, activation: { policy, outcome },
+  holds }`.
+- **`preview_radar_resolution`** and the impact of `get_radar_deployment_draft` lose `ruleReadings`, and the preview
+  loses `ruleCloseCoverage`.
+- **`preview_agent_radar_deploy`**: a coin loses `defaultAgentDisplayName`, and a placed coin's `priority` is never
+  null.
+- **`list_officer_reviews`**: `proposalSubject` loses the `DEFAULT_AGENT` kind, and a review recorded on a retired
+  Radar axis is served with `proposal`, `assessment` and `proposalSubject` null.
+
+### Renamed and removed values
+
+- The idle reason served when every eligible agent's policy was judged and none holds is `ACTIVATION_NOT_MET`, where it
+  was `NO_RULE_MATCH`.
+- A regime reading's `transition.effect` reads `POLICY_WOULD_HOLD` / `POLICY_WOULD_STOP_HOLDING`, where it read
+  `RULES_WOULD_MATCH` / `RULES_WOULD_STOP_MATCHING`.
+- A batch deploy's placement `ADD_DEFAULT` and `APPEND_RULE` are replaced by `APPEND_SLOT`.
+- A withdraw's `effect` (`get_agent_radar_holdings`, `withdraw_agent_from_radar`) no longer reads `REMOVE_DEFAULT`.
+- A `get_radar_activity` journal row written from v186 on serves `slotIsDefault: null`.
+
 ## Contract history — v185 (a strategy holds one bracket per direction)
 
 **v185 is MAJOR: an input v184 accepted is refused, and served fields are removed.** A strategy no longer lists stops
