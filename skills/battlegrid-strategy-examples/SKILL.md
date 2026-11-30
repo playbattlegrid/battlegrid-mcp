@@ -843,10 +843,13 @@ same windows staged in another order are the same policy and commit no revision.
 } } }
 ```
 
-**Radar deployments and Trade Arena matches follow the policy; Market Grid deployments still carry their own
-rules.** Every revision's rule set carries the policy and `get_strategy` serves it. On a Radar coin, and in a
-Trade Arena match, an agent bound to the strategy is on duty only while both gates hold; a gate that is off is not
-judged and holds, and a regime gate that is on with no confirmed reading stands the agent down. The gates are the
+**Radar deployments, Trade Arena matches and Market Grid deployments follow the policy.** Every revision's rule
+set carries the policy and `get_strategy` serves it. On a Radar coin, in a Trade Arena match and in a Market Grid
+arena, an agent bound to the strategy is on duty only while both gates hold; a gate that is off is not
+judged and holds, and a regime gate that is on with no confirmed reading stands the agent down. A Market Grid
+deployment judges the policy at each session's start: the regime gate on the arena's reference coin at the
+strategy's regime timeframe, and the schedule gate at the session's UTC hour and weekday, where an hour admits every
+session that starts inside it. An entry the player makes by hand is not judged by the policy. The gates are the
 strategy's: they hold for every agent bound to it, on every coin that lists one. A committed revision reaches the
 next resolve of each of those coins. A match judges the rule set frozen at its bell.
 

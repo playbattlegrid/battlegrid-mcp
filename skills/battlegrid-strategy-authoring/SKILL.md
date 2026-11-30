@@ -159,9 +159,10 @@ question you would otherwise guess — and a refusal you would otherwise earn:
   "leave it out".
 - **The `ACTIVATION` axis says when the strategy runs.** `{ "activation": { "regime": …, "schedule": … } }`, two
   gates with a switch each, staged whole; a CREATE that stages none opens with both off. Its shape and every
-  refusal are under `## Activation` in the `strategy-examples` skill. Radar deployments and Trade Arena matches
-  follow the policy: an agent bound to the strategy is on duty on a coin only while both gates hold. Market Grid
-  deployments still carry their own rules and do not read it. `get_strategy_market_hours` serves the market-hours
+  refusal are under `## Activation` in the `strategy-examples` skill. Radar deployments, Trade Arena matches and
+  Market Grid deployments follow the policy: an agent bound to the strategy is on duty only while both gates hold.
+  Market Grid judges the policy at each session's start, and an hour of the schedule admits every session that
+  starts inside it. `get_strategy_market_hours` serves the market-hours
   presets a schedule window is filled from, and `preview_strategy_close_coverage` states how many of the strategy's
   bar closes a schedule lets an agent decide: read it before the player commits a schedule.
 - **The `entry` axis is a union keyed by its trigger.** `ON_CANDLE_CLOSE` is sent alone —
