@@ -14,7 +14,7 @@ Nobody is watching when it happens — which is why the player has to see what a
 *before* it exists, not after.
 
 Radar (per team and coin) and Arena deployment (per preset) are **separate bounded contexts**. They share
-no slot shape, no condition union and no resolution type. Never carry a fact from one to the other,
+no slot shape and no resolution type. Never carry a fact from one to the other,
 and never describe them as one thing with two modes.
 
 **Deployments are the autonomous trading switches.** An agent has no trading mode of its own: it
@@ -38,8 +38,8 @@ deployment's `teamId` and `teamName`. The draft commit always names its team.
    or the player's draft. Retrying overwrites an edit you never read. → step 3.
 3. **Previewing one thing and writing another.** *Cue: the player adjusts a slot, its place or its
    bar after you previewed.* A preview vouches only for what it resolved. → step 2.
-4. **A replacement that silently drops slots.** *Cue: a `SLOTS` axis staged over a deployed coin, or a
-   `RULES` axis staged over a deployed arena.* Each is the COMPLETE ordered list: a slot or a rule you
+4. **A replacement that silently drops slots.** *Cue: a `SLOTS` axis staged over a deployed coin or a
+   deployed arena.* Each is the COMPLETE ordered list: a slot you
    did not resend is deleted. → step 3.
 5. **Answering "why isn't it firing?" by paging the journal.** *Cue: any question about why a
    deployed agent has been quiet — "is it working?", "it hasn't traded all day", "what's blocking
@@ -82,8 +82,8 @@ Then read what exists:
   named yet, which also lists arenas the player started but never deployed. Mention an existing draft
   the same way: what it holds, and when and from where it was last written.
 
-`get_regime_snapshot` / `get_regime_history` when a Radar agent's regime gate is on, or an Arena
-policy turns on regime conditions.
+`get_regime_snapshot` / `get_regime_history` when a listed agent's regime gate is on, on Radar or in
+an arena.
 
 If the question is *why did my radar agent not fire*, do not start from the journal — **go to step
 5**, which reads state first and pattern second.
@@ -100,7 +100,7 @@ propose it again only on their word.
 
 **In a conversation the Arena deploy editor hosts** — your context names the Arena deploy editor and a
 preset id — the same, for that arena's deployment draft, naming that `presetId`. Its scope carries the
-rules, the default agent and what the next session resolves to, marked `simulated` while the player
+slots in order and what the next session resolves to, marked `simulated` while the player
 is test-routing a regime. Never carry a fact from a radar conversation into it, or the reverse.
 
 ### 2. Stage the change, then preview exactly what would be written
@@ -207,44 +207,41 @@ on (the preview names it; there is no `teamId` to pass).
 **Arena** — the same shape, keyed on `presetId`:
 
 1. `stage_deployment_policy_draft` with `draftVersion` = the `version` you read (0 when there was no
-   draft) and only the axes you are changing, each WHOLE: `RULES` (the complete ordered rule list —
-   first is highest priority; a rule's regime condition names a set; always-on rules come last),
-   `DEFAULT_SLOT` (the catch-all, or null for none — null beside always-on rules) and
-   `REGIME_ANCHOR` (the anchor override, or null to inherit the arena's). Its `regimeReferenceCoinId` is
-   a `coinPoolPreview[].coinId` from `get_deployment_policy` — a coin of this arena's pool, never its
-   ticker; a coin outside the pool is refused, and the refusal lists the pool. Pausing is never staged.
+   draft) and the one axis, WHOLE: `SLOTS` — the complete ordered list of agents, first is first in
+   the order, each `{ agentId, minConfidence }` (the grid-confidence bar, or null for none). An agent
+   holds one slot. Pausing is never staged.
 2. `get_deployment_policy_draft` — its `draftVersion`, `committedRevision`, diff, `diagnostics` and
    `impact` (the next session's resolution and whether it will play), exactly as for Radar.
 3. `preview_deployment_resolution({ presetId, request: { kind: "DRAFT", draftVersion } })` at the
    version that read returned.
 
-A draft that would hold no rule and no catch-all is a withdrawal, which a commit never does — that is
+A draft that would hold no slot is a withdrawal, which a commit never does — that is
 `delete_deployment_policy` (step 4).
 
-**Shaping an Arena rule.** A rule needs at least one condition by the time it is committed — a draft
-may hold a rule with none while the player is still choosing, and the draft read's diagnostics flag
-it. A rule never carries zero conditions once committed, and a rule with none is never read as
-always-on: `always` is spelled out, and is its rule's only condition. Pick the construction from what
-the player asked for:
+**An Arena slot states no rule about when its agent runs.** A listed agent is on duty for a session
+exactly while it is active and its strategy's activation policy holds, judged at the session's start:
+the regime gate on the arena's reference coin at the strategy's own regime timeframe, and the
+schedule gate at the session's UTC hour and weekday. An hour admits every session that starts inside
+it, so on a 15-minute arena hour 14 admits the 14:00, 14:15, 14:30 and 14:45 sessions. Nothing stands
+in when no listed agent's policy holds: the deployment is idle for that session. Pick the
+construction from what the player asked for:
 
 | The player wants the agent to play… | Construction |
 |---|---|
-| whenever no rule matches | `DEFAULT_SLOT` — plays only when no rule wins the session |
-| always, behind the rules | a rule whose one condition is `always`, after every other rule, with `DEFAULT_SLOT` null |
-| only in named regimes | a rule with a regime condition |
-| in a named regime, sitting out while a warning holds | a rule with a regime condition whose `duringWarnings` is `pause` |
-| only at named session starts, or one scheduled occurrence | a rule with one session condition — a start or an occurrence |
-| in named regimes at those sessions | a rule with a regime condition and one session condition |
+| at every session | list it in `SLOTS`; its strategy's two gates are off |
+| as a backup behind another agent | list it after that agent in `SLOTS`; it plays when the agents above it are off duty or do not qualify |
+| only in named regimes, or sitting out while a warning holds | list it in `SLOTS`, and set the regime gate on its strategy (the strategy draft's `ACTIVATION` axis) |
+| only at named hours or weekdays | list it in `SLOTS`, and set the schedule gate on its strategy (`ACTIVATION` axis) |
+| in named regimes at those hours | list it in `SLOTS`, and turn both gates on, on its strategy |
 
-An arena's fallback is either the default slot or always-on rules, never both. The difference is the
-player's choice, so say it when they ask for a backup: the default is on duty only when no rule
-matches; an always-on agent is on duty at every session and plays whenever the agents above it do
-not qualify — it still needs a full admitted grid. Several always-on rules back each other up in the
-order listed.
+A gate is the strategy's, so it applies wherever an agent on that strategy is deployed — on Radar and
+in every arena. Say so before staging one, and activate `strategy-authoring` for it. The player's own
+entries are not judged by the policy: generating a grid for an agent on demand, or submitting or
+updating an entry by hand, plays the agent whatever its gates say.
 
-When the ask maps to no single row, or a refusal rules out the construction the player asked for,
-ask the player which construction they mean, naming the rows that fit — never stage one they did not
-choose. Complete stage payloads for every row are in `references/arena-stage-examples.md`.
+When the ask maps to no single row, ask the player which construction they mean, naming the rows
+that fit — never stage one they did not choose. Complete stage payloads are in
+`references/arena-stage-examples.md`.
 
 Both previews run the **same resolver the live sweep runs**, so the preview is the real outcome, not
 an estimate. Neither writes anything and neither costs the player an LLM call — so previewing
@@ -256,10 +253,12 @@ and place in the order, its regime reading at its own `regimeTimeframe` with con
 warnings, its
 qualification verdict and its close clock — then each listed agent that is off duty with the gate
 outcome `activationOutcomes` serves for it, and `readings`, one entry per on-duty agent in on-duty
-order: what that agent reads on the coin right now (below). For **Arena**: which agent goes on duty,
-which slot matched and at what priority, the regime and conviction used, and the qualification
-verdict, under the resolution's `status` as served — RESOLVED (an agent plays the next session),
-IDLE (the rules ran and none matched), WARMING, NO_SESSION or PAUSED. **Render `section` as the server sends it — never re-derive it, and never pick, rank or drop
+order: what that agent reads on the coin right now (below). For **Arena**: every agent on duty in
+slot order with its bar, then each `duty` row as served — the agent, whether it is on duty, how each
+gate of its strategy's policy stood, the reading its regime gate was judged on and whether it awaits
+one — under the resolution's `status` as served — RESOLVED (an on-duty agent plays the next session),
+IDLE (no listed agent's policy holds), WARMING (a gated agent's reading has not landed, and the whole
+deployment waits for it), NO_SESSION or PAUSED. **Render `section` as the server sends it — never re-derive it, and never pick, rank or drop
 rows yourself.** A non-null reason does not mean idle (`ON_DUTY_BUT_POSITION_BLOCKED` carries a reason
 and is not idle), so deciding the headline yourself gets it wrong. `enabledAfterCommit` says whether
 the policy will play once committed — a paused policy stays paused, and a first Arena deployment
@@ -327,10 +326,9 @@ reading's own conditions gate, `qualification.gates.requiredConditions` — neve
 One statement that **references what the preview showed** — the agents it put on duty and
 the reason — and **names what the change does to the stored policy**, read from step 1:
 
-- every slot or rule the change **removes** (by agent and place), because a Radar draft's `SLOTS`, an
-  Arena draft's `RULES` and a preview's `slots` are each the whole set;
-- a place or a bar that **changes** on a Radar slot that survives, and a bar, session or regime that
-  changes on an Arena rule that survives;
+- every slot the change **removes** (by agent and place), because a draft's `SLOTS` and a preview's
+  `slots` are each the whole set;
+- a place or a bar that **changes** on a slot that survives;
 - whether it will play once committed, from `enabledAfterCommit` — a commit never changes a pause.
 
 Then make the call, **only on the player's approval**. A client that prompts the player to approve
@@ -403,7 +401,7 @@ If the draft moved since, it is refused with `DRAFT_VERSION_MOVED` and nothing i
 again and show them.
 
 **Deletes** — `delete_radar_deployment` / `delete_deployment_policy` remove the **entire** policy —
-every slot, and on an arena every condition — and revoke the standing authority. Un-deploying **also ends the player's
+every slot — and revoke the standing authority. Un-deploying **also ends the player's
 draft** of the deployment or the arena; another team's deployment of the coin, and its draft, stand. There is no preview here, and correctly so: there is no resolution
 to preview once the policy is gone. The evidence is **the deployment's own read**, which supplies the
 `expectedPolicyId` and `expectedRevision` both deletes carry — a policy removed and redeployed since
@@ -504,7 +502,7 @@ Four reads, cheapest first. Stop as soon as the player's question is answered.
    the response's `nextCursor` as `cursor`, and stop when `nextCursor` is null — that is the end of
    the history. A bar still
    waiting inside its window has no record yet (`resolvesNow` shows its `closeDecision.state` as
-   `DEFERRED`), and records are kept 90 days.
+   `DEFERRED`), and records are kept 30 days.
 4. **`get_radar_activity`** only for what steps 2 and 3 cannot do: more rows than its ten, a
    FIRES-only view, paging back through history, or ONE occurrence's full margins. Its scope is step
    2's: pass `agentId` for one agent's rows, and omit it for the coin feed, which carries no agent's
