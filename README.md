@@ -38,6 +38,98 @@ Seeing package `31.x` alongside handshake `battlegrid@33.x` — the package **be
 
 **What this changes for you:** nothing about how you call anything. Upgrading the package no longer waits on a server deploy, and a server deploy no longer strands you on a package that names the wrong contract — reconnect and the announcement follows. **Contract breaking-change notes are no longer keyed to package versions**, since a contract move is no longer a release here; the v11-and-earlier notes below are kept as history, and the live vocabulary is always discovery.
 
+## Contract history — v189 (every trading row names its account; what cannot be marked is absent)
+
+**v189 is MAJOR: three served figures may now be `null`.** BattleGrid gains paper wallets: a wallet of simulated money
+an agent can trade on. No tool serves a paper wallet's trade, signal, order, position, block or halt. Every row a
+trading tool serves is a real one and says so, and every breakdown tool answers a paper wallet's `teamId` as it
+answers an unknown id. No tool is added or retired.
+
+### Retyped output — the reason v189 is MAJOR
+
+- **`netAfterLlmUsd`** is `number | null` in the LLM spend figures of `get_agent_llm_spend` and
+  `get_llm_spend_breakdown`, and in `get_account_review_analytics`' rows and totals. It is `null` where a scope nets
+  nothing; every scope a tool reads today still serves a number.
+- **`openUnrealizedPnl`** in `get_agent_profile` and **`unrealizedPnlUsd`** in `get_public_agent_open_positions` are
+  `number | null`: `null` when at least one position is open and none has a usable mark. A book of only unpriced
+  positions served `0` before.
+
+A client typed on `number` for any of the three must admit `null`.
+
+### Widened output
+
+- **`list_agent_trades`, `list_signal_logs` and `list_agent_open_orders`**: every row gains `accountKind`
+  (`REAL` | `SIMULATED`) and `teamId`, the kind and the wallet of the account the row was made on. Every row served is
+  `REAL`.
+- **`list_user_active_positions`**: every position gains `accountKind`, and a position's `pricingStatus` admits
+  `NOT_MARKED`.
+- **The LLM spend figures** gain `offWallet` (`{ ... } | null`, the shape of `agentSpend`): the scope's agents' model
+  spend that was recorded on no account, which is a Trade Arena match's decisions. It is served for the account, for
+  an agent and for a strategy cohort not narrowed to a team, so `agentSpend` plus `offWallet` is all of their spend.
+  It is never subtracted from `netAfterLlmUsd`. It is `null` on a team's scope and on a member row.
+
+### Widened input
+
+- **`list_officer_reviews`**: `teamId` accepts a paper wallet's id. A review is of an agent, not of a trade.
+
+### Changed values — the same schemas serve a different value
+
+- **A Trade Arena match's model spend leaves every `agentSpend` and `netAfterLlmUsd`** and is served as `offWallet`.
+  A wallet's net after model spend is its trading result less the model spend of its own trading.
+- **A breakdown fact is counted on the team whose account it was made on.** It was counted on the team its agent is
+  on now, so an agent's history moved with the agent. `get_cost_economics_breakdown` and `get_llm_spend_breakdown` say
+  so in their descriptions.
+- **`list_signal_logs` narrowed to a team** lists the signals made on that team's account, for any of the caller's
+  agents, including an agent that has since moved to another team.
+- **`get_agent_profile`'s `runStatus`** reads the owner's halt on the real venues only: an agent halted on a paper
+  wallet reads `active`.
+
+## Contract history — v188 (an agent on a paper wallet trades; its account's open result may be absent)
+
+**v188 is MAJOR: one served figure may now be `null`.** An agent placed on a paper wallet is scanned, decided and
+traded on the simulated venue under its own risk settings. No tool is added or retired, and no input changes.
+
+### Retyped output — the reason v188 is MAJOR
+
+- **`openUnrealizedPnlUsd`** on an agent's account risk budget is `number | null` in `get_agent_budget`,
+  `reset_agent_drawdown_baseline` and `get_agents_hub`. It is `null` on a paper wallet's account, whose open trades
+  carry no venue-marked unrealized result. A client typed on `number` must admit `null`.
+
+### Widened output
+
+- **`get_account_state`**: each of `paperWallets` gains `funds`, `{ asOfMinute, equityUsd, closedResultUsd,
+  marginInUseUsd, freeMarginUsd } | null`, read from the wallet's ledger as of its last settled minute and `null`
+  before it has settled one. None of the figures counts an open trade's running result.
+
+### Removed refusal
+
+- **Market Grid's agent doors no longer refuse an agent on a paper wallet.** v187.2 answered `AGENT_ON_PAPER_WALLET`;
+  the entry is now admitted, paid from the arena wallet, with the agent's game spend held on its own account's budget.
+  No schema names the code.
+
+### Changed text
+
+- **`commit_radar_deployment_draft`**'s consequence says a deployment on a paper wallet fires simulated trades on the
+  wallet's account. It said the deployment fires nothing until paper wallets trade.
+
+## Contract history — v187.2 (paper wallets are listed and named where a team is)
+
+**v187.2 is MINOR: one served object widens by one key and one input widens by one optional key.** Nothing v187.1
+accepted is refused, and no served field is removed or retyped.
+
+### Widened output
+
+- **`get_account_state`** serves `paperWallets` beside `teams`: the caller's paper wallets, each with its id, name,
+  revision, status, opening balance and closing time. `teams` stays the teams with a wallet.
+
+### Widened input
+
+- **`list_radar_deployments`** takes an optional `teamId`. A team of the caller's, of either kind, narrows the list to
+  its deployments; with none it lists what it listed before.
+- **Every Radar tool's `teamId`** accepts a paper wallet's id, and **`commit_agent_draft`**'s `teamId` an open paper
+  wallet's. Their descriptions say so. An agent on a paper wallet and a deployment on one are placed, and until v188
+  nothing trades them.
+
 ## Contract history — v187.1 (a Strategy Officer can propose a strategy's activation policy)
 
 **v187.1 is MINOR: one value is added to the officer's proposal vocabulary, and the served review widens to carry
