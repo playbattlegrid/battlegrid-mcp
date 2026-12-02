@@ -38,6 +38,52 @@ Seeing package `31.x` alongside handshake `battlegrid@33.x` — the package **be
 
 **What this changes for you:** nothing about how you call anything. Upgrading the package no longer waits on a server deploy, and a server deploy no longer strands you on a package that names the wrong contract — reconnect and the announcement follows. **Contract breaking-change notes are no longer keyed to package versions**, since a contract move is no longer a release here; the v11-and-earlier notes below are kept as history, and the live vocabulary is always discovery.
 
+## Contract history — v190 (closed paper wallets leave the account state for a list of their own)
+
+**v190 is MAJOR: one published list narrows.** `get_account_state.paperWallets` lists the caller's open paper wallets
+only. A paper wallet that is closing or closed is served by a new tool, ten at a time. No input is refused and no field
+is retyped.
+
+### Narrowed output — the reason v190 is MAJOR
+
+- **`get_account_state`**: `paperWallets` no longer returns a paper wallet whose close is requested (`CLOSING`) or that
+  is closed (`CLOSED`). Every wallet it lists is open. Its input and output schemas are unchanged; its description says
+  so and names the new tool.
+
+A client that read a closed wallet from `get_account_state` reads it from `list_closed_paper_wallets`.
+
+### Added tool
+
+- **`list_closed_paper_wallets`** (scope `READ`): every paper wallet of the caller that is not open, which is a closing
+  one, and a closed one whether its owner requested the close or an operator closed it.
+  - Input: `{ cursor?: string }`. The first page sends none; the next page sends the served `nextCursor`.
+  - Output: `{ wallets, nextCursor }`. Each wallet has the `paperWallets` shape: id, name, revision, status, opening
+    balance, closing time, and funds as of its last settled minute, which are final for a closed wallet. `nextCursor`
+    is `null` on the last page.
+  - Ten a page, newest first by when each wallet left `paperWallets`.
+  - Its ids are team ids: a tool that accepts a paper wallet's `teamId` accepts these.
+
+Together the two tools list every paper wallet exactly once, with one exception: `get_account_state` is cached for 10
+seconds per user, so for that long after a close it can still list the wallet as `OPEN`.
+
+### Changed values — the same schemas serve a different value
+
+- **`get_agents_hub`**: `summary.teamAccounts` holds one reading per team with a wallet and per open paper wallet. A
+  closed paper wallet has no reading there.
+
+### Since v189, without a break (v189.1 and v189.2 are MINOR)
+
+- **v189.1, widened input and output**: every tool that takes a metric key accepts twelve order-block keys
+  (`INTERNAL_BULL_OB_TOP`, `INTERNAL_BULL_OB_BOTTOM`, `INTERNAL_BULL_OB_AGE`, their `INTERNAL_BEAR_` twins and the six
+  `SWING_` keys), and every served metric vocabulary carries them. `get_metric_construction_hints` serves two lookup
+  parameter groups, `internalOrderBlocks` and `swingOrderBlocks`. `get_agent_coin_qualification`'s chart `zones` gain
+  an `orderBlock` arm.
+- **v189.2, widened output and a changed value**: the account reading served by `get_agent_budget`,
+  `reset_agent_drawdown_baseline` and each `get_agents_hub` `summary.teamAccounts[].account` gains
+  `agentMarginClaimUsd`: the margin the team's open trades hold plus the headroom of each agent armed on the team.
+  `budgetOverSubscribed` is true when that claim exceeds the team's equity above zero; an agent armed on no deployment,
+  and an archived one, now add only the margin their trades hold.
+
 ## Contract history — v189 (every trading row names its account; what cannot be marked is absent)
 
 **v189 is MAJOR: three served figures may now be `null`.** BattleGrid gains paper wallets: a wallet of simulated money
