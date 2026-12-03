@@ -71,6 +71,16 @@ seconds per user, so for that long after a close it can still list the wallet as
 - **`get_agents_hub`**: `summary.teamAccounts` holds one reading per team with a wallet and per open paper wallet. A
   closed paper wallet has no reading there.
 
+### Since v190, without a break (v190.1 is MINOR)
+
+- **v190.1, widened output**: a paper wallet's `funds`, in `get_account_state.paperWallets[].funds` and
+  `list_closed_paper_wallets.wallets[].funds`, gains `standing`:
+  - `UP_TO_DATE`: the wallet has no work (no open trade, no waiting order, no new proposal, no close request), so its
+    figures cannot have moved since `asOfMinute`.
+  - `AS_OF_MINUTE`: the figures are as of that minute. A closing wallet and a closed one read this way.
+
+  Nothing is refused, removed or retyped.
+
 ### Since v189, without a break (v189.1 and v189.2 are MINOR)
 
 - **v189.1, widened input and output**: every tool that takes a metric key accepts twelve order-block keys
