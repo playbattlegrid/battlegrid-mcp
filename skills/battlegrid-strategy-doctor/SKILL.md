@@ -36,8 +36,13 @@ Three reads, and they are not interchangeable:
   while its own `AGENT_HALTED` block stands), `haltReason` (why it stopped, if it did),
   `haltResumeEligibility` (whether a resume would now succeed, and what still blocks it),
   `blockedReason` + `blockedSince` (the typed pipeline block currently standing, and since when),
-  and `gauges` — four guardrail meters (dailyTrades, exposure, drawdown, dailyLoss), each with a
-  server-computed `breached` flag. **Read `breached`; never compare fill against limit yourself.**
+  `gauges` — the two capacity meters (`dailyTrades`, `exposure`) — and `stops`, the two loss stops'
+  reading. Both loss stops count closed and open results. `stops.kind` `MEASURED` carries `openPnlUsd`,
+  `drawdownUsd` and `dailyPnlUsd` with the `drawdownGauge` and `dailyLossGauge` meters; `UNMEASURED`
+  carries only its `gap` (`POSITION_CLOSING`, `PRICE_NOT_READY` or `DAY_START_PENDING`) and no figure —
+  say the stops cannot be measured right now and why, never that a loss is zero. Every meter has a
+  server-computed `breached` flag (`gauges.<name>.breached`, `stops.drawdownGauge.breached`,
+  `stops.dailyLossGauge.breached`). **Read `breached`; never compare fill against limit yourself.**
 - **`list_gate_blocks`** — its `summary[]` groups every rejection by (stage, reason) with a `count`
   and a `latestAt`. **That `count` spans all of the agent's rows, not the requested page** — never
   sum counts across pages.
@@ -114,14 +119,16 @@ Name the recovery from the verdict alone:
   against `limitUsd`, and exactly the exits the verdict marks open: raising that stop above the
   figure (`canRaiseTriggeringStop`), the drawdown baseline reset (`canResetBaseline`), and, when
   `breachedStop` is `DAILY_LOSS`, the UTC-day rollover. Then resuming. An exit it does not mark
-  open is never offered.
+  open is never offered. A `DRAWDOWN_BREACH` verdict can read `canResetBaseline: false` because an
+  open loss alone breaches the stop: a reset restarts only the closed curve, so the exit is to close
+  the open positions, then reset.
 
 Say that a resume attempted while a stop is still breached is **refused by the server**, naming the
 same stop, figure and exits. A resume the server accepts is followed by a re-check of every stop, so
 read the resume response's `haltedAt`: set means a loss settled, or a stop was lowered, while the
 resume ran and the agent was halted again at once; `get_agent_budget`'s `haltReason` names the stop.
 
-**If the reads are clean, say so.** An agent whose gauges are unbreached, whose blocks are ordinary
+**If the reads are clean, say so.** An agent whose gauges and stops are unbreached, whose blocks are ordinary
 no-trade verdicts, and whose deployment covers what the player expected, is working — report the
 healthy status and the ordinary reasons and stop. Do not manufacture a finding to have something to
 recommend.

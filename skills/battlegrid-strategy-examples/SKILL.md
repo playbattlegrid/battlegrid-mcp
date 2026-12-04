@@ -739,6 +739,12 @@ Recipes — the five structure reads are at the default pair; off it, read them 
   `fractalLoAgo_l21r21 between 21 21` AND `pin_o21 is "lower_wick"`; mirror with `fractalHiAgo_l21r21`
   and `upper_wick` at a swing high, and `engulf_o21` for an engulfing. The whole conditions are
   `references/recipes.md`, *Candle at a swing and liquidity-pool sweeps*.
+- **Pullback into the order block after a break of structure** — `obBullHi_lvl is "touch_from_above"` over
+  `SWING_BULL_OB_TOP × levelInteraction`, after `structEvt is "BOS↑"` inside an **In order**: the bar's low
+  trades back down into the newest bullish swing block and its close holds above the block's top. A close
+  into the block is `dist_obBullHi lt 0` AND `dist_obBullLo gt 0`. The whole condition is
+  `references/recipes.md`, *Order-block pullback*. A bar whose low goes below the block's bottom uses it up,
+  and from the next bar `obBullLo` reads the next newest bullish block, or nothing.
 
 ## Market structure levels (SMC)
 
@@ -770,6 +776,10 @@ Every reading in this section is therefore a state.
 | `LIQUIDITY_POOL_ABOVE_AGE` / `LIQUIDITY_POOL_BELOW_AGE` | `poolAboveAge` / `poolBelowAge` | the bars that pool has stood: 0 on the bar that confirms it (`equalBars` bars after the newer pivot), restarting with whichever pool is nearest |
 | `LIQUIDITY_POOL_ABOVE_RETIRED` / `LIQUIDITY_POOL_BELOW_RETIRED` | `poolAboveRetired` / `poolBelowRetired` | the pool the previous bar's close retired, read on the next bar only — a level the level verbs take |
 | `LIQUIDITY_POOL_ABOVE_RECLAIMED` / `LIQUIDITY_POOL_BELOW_RECLAIMED` | `poolAboveRecl` / `poolBelowRecl` | true when this bar's close is back at or inside the pool the previous bar's close retired |
+| `SWING_BULL_OB_TOP` / `_BOTTOM` | `obBullHi` / `obBullLo` | the top / bottom of the newest active bullish swing order block — the newest, not the nearest — read on the bar that uses it up too |
+| `SWING_BEAR_OB_TOP` / `_BOTTOM` | `obBearHi` / `obBearLo` | the same for the newest active bearish swing order block |
+| `SWING_BULL_OB_AGE` / `SWING_BEAR_OB_AGE` | `obBullAge` / `obBearAge` | the bars since the break that formed that block, 0 on the break bar |
+| `INTERNAL_BULL_OB_TOP` … `INTERNAL_BEAR_OB_AGE` | `iObBullHi` … `iObBearAge` | the same six on the internal structure (length 5) |
 
 - **A pending level reads on the bar whose close crosses it**, and nothing from the next bar until a new
   pivot is recorded. So `dist_structHi gt 0` is true on that bar alone: every close through the pending swing
@@ -795,6 +805,7 @@ Every reading in this section is therefore a state.
 | Sweep of the equal highs | `{ "metric": "EQH_LEVEL", "transformId": "levelInteraction", "timeframe": { "rel": "anchor" } }` | `eqhLvl_lvl` |
 | Sweep of the buyside liquidity pool | `{ "metric": "LIQUIDITY_POOL_ABOVE", "transformId": "levelInteraction", "timeframe": { "rel": "anchor" } }` | `poolAbove_lvl` |
 | Close back under the buyside pool the last bar retired | `{ "metric": "LIQUIDITY_POOL_ABOVE_RECLAIMED", "transformId": "value", "timeframe": { "rel": "anchor" } }` | `poolAboveRecl` |
+| Pullback into the newest bullish swing order block | `{ "metric": "SWING_BULL_OB_TOP", "transformId": "levelInteraction", "timeframe": { "rel": "anchor" } }` | `obBullHi_lvl` |
 | Distance to the pending internal low | `{ "metric": "INTERNAL_PENDING_LOW", "transformId": "distance", "timeframe": { "rel": "anchor" } }` | `dist_iStructLo` |
 | A swing length of 20 | `{ "metric": "SWING_PENDING_HIGH", "transformId": "distance", "timeframe": { "rel": "anchor" }, "swingLength": 20 }` | `dist_structHi_s20` |
 

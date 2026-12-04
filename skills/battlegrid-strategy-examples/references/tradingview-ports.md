@@ -12,6 +12,7 @@ engine) and names its substitutions where the catalog lacks a primitive.
 - VWAP reversion
 - Donchian / Turtle breakout
 - ICT / SMC (FVG + order blocks)
+- Smart Money Concepts [LuxAlgo] order blocks and the BOS pullback to an order block
 - Pivot highs / lows, HH-HL structure and break of structure
 - Any pivot length (`leftBars` / `rightBars`)
 - Swing Highs/Lows & Candle Patterns [LuxAlgo]
@@ -103,8 +104,16 @@ rules about the columns themselves, not about porting — they live in the skill
   levelInteraction` reads TOUCH / REJECT. Monday's first hour has no level in force, so a verb there is unreadable,
   and a crossing is unreadable on the second hour too. Last week's high is `PWH`. `HIGH @1d` / `@1w` Developing is a
   different read: the forming candle at its own rung, not a level met per strategy bar.
+- **Smart Money Concepts [LuxAlgo] order blocks / BOS pullback to an order block** → the order-block columns are
+  native: `SWING_BULL_OB_TOP` / `_BOTTOM` / `_AGE` (`obBullHi` / `obBullLo` / `obBullAge`), the bearish and internal
+  twins beside them, at LuxAlgo's settings (`swingLength` 50, `confluenceFilter`, `usedUpOnClose` for "Order Block
+  Mitigation: Close"). Each reads the NEWEST active block of its bias, as LuxAlgo draws them newest first; the pullback
+  is `obBullHi_lvl is "touch_from_above"` after `structEvt is "BOS↑"` (`references/recipes.md`, *Order-block
+  pullback*). The ATR(200) behind the high-volatility swap is windowed over 800 bars, so a candle whose range sits at
+  2 × ATR can be read otherwise than on a whole-history chart.
 - **ICT / SMC (FVG + order blocks)** → `STRUCT_ZONES` is the native zone engine:
-  `zones_htf_support_type` (`bullish FVG`/`bullish order block`), `zones_htf_support_dist
+  `zones_htf_support_type` (`bullish FVG`/`bullish order block` — the platform's own quiet-candle order block, not
+  LuxAlgo's structure-break block above), `zones_htf_support_dist
   between 0 1.5`, `_age_bars gte 3`, HTF bias required via `MAalign_htf`. A killzone is a session window
   (`TRADING_SESSION`, `UTC_HOUR`) and a sweep of a previous session's extreme is `PRIOR_<S>_HIGH_SWEPT` /
   `_LOW_SWEPT`. Event *sequencing* is an entry condition's root **In order** (`op: "SEQUENCE"`,
