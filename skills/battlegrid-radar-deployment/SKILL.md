@@ -29,6 +29,13 @@ deployment with the coin's `coinTicker` **and** `teamId`; a `teamId` you omit ad
 on a coin deployed for another team always pass that team. `list_radar_deployments` rows carry each
 deployment's `teamId` and `teamName`. The draft commit always names its team.
 
+**A paper wallet is a team for Radar too.** Name its id from `get_account_state`'s `paperWallets` as `teamId` and
+every Radar tool reads and writes that paper wallet's deployment; an agent on a paper wallet is deployed, listed and
+withdrawn on it. `list_radar_deployments` with no `teamId` lists the player's wallets only; pass the paper wallet's id
+to list its deployments. The player's paper wallets share one coin cap count, apart from their wallets'. A paper
+wallet's deployment is scanned and fires as a wallet's does, and its trades are simulated on the wallet's account —
+say so when you deploy one.
+
 ## The five failures this flow exists to prevent
 
 1. **A write with no fresh preview.** *Cue: any `commit_radar_deployment_draft`,

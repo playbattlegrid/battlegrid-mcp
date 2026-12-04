@@ -104,8 +104,15 @@ the floor — and, on the player's approval as step 4 describes, call `commit_ag
 agent is created on.
 **The team is the commit's, never the draft's**: read `get_account_state`, which lists the player's
 `teams`, name the team in the statement — the agent trades on that team's wallet and spends its
-balance — and default to the Main team unless the player names another. A create commit without a
-team is refused. A reading with `feasible: false` is a create the
+balance — and default to the Main team unless the player names another. An open paper wallet from
+`get_account_state`'s `paperWallets` (every one listed there is open; `list_closed_paper_wallets` lists the closing and
+closed ones, with their final funds) is a team too: the agent is placed on it with no wallet, key or
+approval and trades simulated money there under its own risk settings. Its trades, its budget, its loss
+stops and its Market Grid spend are held on the wallet's account, whose `funds` `get_account_state`
+serves once the wallet has settled a minute; its budget's `openUnrealizedPnlUsd` is `null` there. No tool serves its
+trades, signals, orders, positions or breakdown — those rows all state `REAL`, and a breakdown tool answers the wallet's
+id not found — so point the player to the wallet on My Agents for them. The
+arena wallet holds no agent. A create commit without a team is refused. A reading with `feasible: false` is a create the
 commit will refuse: say so, and stage a larger ceiling or a looser configuration first. Where the player has the create screen open, their own Create is the
 other way to commit it.
 
@@ -243,8 +250,12 @@ server's resume verdict. **The verdict decides the recovery**; the reason only e
     `maxCumulativeDrawdownUsd` for the drawdown stop, `maxDailyLossUsd` for the daily loss limit).
     The commit's receipt carries the new `haltResumeEligibility` when it moved a stop the resume
     reads;
-  - `canResetBaseline` — `reset_agent_drawdown_baseline`, which acknowledges the loss and re-arms
-    the drawdown stop from today (it erases no history and journals the acknowledgement);
+  - `canResetBaseline` — `reset_agent_drawdown_baseline`, which acknowledges the closed loss and
+    re-arms the drawdown stop from today (it erases no history and journals the acknowledgement).
+    The drawdown stop counts open P&L too, and a reset restarts only the closed curve, so a
+    `DRAWDOWN_BREACH` verdict reads `canResetBaseline: false` when an open loss alone breaches it.
+    Its exit is then to close the open positions (`close_agent_position`), then reset — offer that,
+    never a reset on its own;
   - a `breachedStop` of `DAILY_LOSS` also clears at the UTC-day rollover.
 
   A `REPEATED_VENUE_REFUSAL` halt names no stop: the venue refused the agent's entry the same way three times in 24

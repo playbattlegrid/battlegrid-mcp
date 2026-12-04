@@ -154,6 +154,9 @@ and keep its shape.
 | Bars the sellside pool has been touched or swept | `{ "metric": "LIQUIDITY_POOL_BELOW_TOUCHES", "transformId": "value", "timeframe": { "rel": "anchor" } }` | `poolBelowTouch` |
 | Bars the sellside pool has stood | `{ "metric": "LIQUIDITY_POOL_BELOW_AGE", "transformId": "value", "timeframe": { "rel": "anchor" } }` | `poolBelowAge` |
 | Internal structure break | `{ "metric": "INTERNAL_STRUCTURE_EVENT", "transformId": "value", "timeframe": { "rel": "anchor" } }` | `iStructEvt` |
+| Swing structure break | `{ "metric": "SWING_STRUCTURE_EVENT", "transformId": "value", "timeframe": { "rel": "anchor" } }` | `structEvt` |
+| Pullback into the newest bullish swing order block | `{ "metric": "SWING_BULL_OB_TOP", "transformId": "levelInteraction", "timeframe": { "rel": "anchor" } }` | `obBullHi_lvl` |
+| Bars since that block's break | `{ "metric": "SWING_BULL_OB_AGE", "transformId": "value", "timeframe": { "rel": "anchor" } }` | `obBullAge` |
 
 **Candle at a swing** — LuxAlgo's *Swing Highs/Lows & Candle Patterns* at its length 21: a swing pivot of
 21 bars each side, and the candle pattern of the pivot bar itself, Pine's `[21]`. A pivot is decided on
@@ -279,6 +282,27 @@ inside the last 12 closes. The buyside mirror reads `reject_from_below` over `po
       { "kind": "clause", "column": { "sectionKey": null, "header": "poolBelowRecl" }, "op": "is", "label": "true", "hold": { "atLeast": 1, "of": 1 } } ] },
     { "kind": "clause", "column": { "sectionKey": null, "header": "iStructEvt" }, "op": "is", "label": "CHoCH↑", "hold": { "atLeast": 1, "of": 1 } } ] } }
 ```
+
+**Order-block pullback.** The Smart Money Concepts continuation entry — a break of structure, then price pulls back into
+the order block that break formed — is an In order group: `structEvt` reading `BOS↑` on an older close, then the
+bar's low trading back into the newest bullish swing block while its close holds above the block's top, inside the last
+24 closes. The order-block columns read the NEWEST block of their bias, which the break itself formed, so the second
+step tests that block. `obBullAge lte 24` keeps the step on a block no older than the window. The bearish mirror reads
+`BOS↓`, `obBearLo_lvl is "touch_from_below"` and `obBearAge`. A close that goes on through the block's far edge uses it
+up, and from the next bar the columns read the next newest block of the bias, or nothing.
+
+```json
+{ "conditionKey": "BOS_UP_THEN_PULLBACK_INTO_ORDER_BLOCK", "name": "Broke structure up, then pulled back into the order block it formed, within 24 closes", "verdict": "UP", "required": false, "exitSide": null,
+  "definition": { "kind": "group", "op": "SEQUENCE", "within": 24, "hold": { "atLeast": 1, "of": 1 }, "members": [
+    { "kind": "clause", "column": { "sectionKey": null, "header": "structEvt" }, "op": "is", "label": "BOS↑", "hold": { "atLeast": 1, "of": 1 } },
+    { "kind": "group", "op": "ALL", "hold": { "atLeast": 1, "of": 1 }, "members": [
+      { "kind": "clause", "column": { "sectionKey": null, "header": "obBullHi_lvl" }, "op": "is", "label": "touch_from_above", "hold": { "atLeast": 1, "of": 1 } },
+      { "kind": "clause", "column": { "sectionKey": null, "header": "obBullAge" }, "op": "lte", "value": 24, "hold": { "atLeast": 1, "of": 1 } } ] } ] } }
+```
+
+These are the structure-break order blocks. `STRUCT_ZONES`'s `bullish order block` is the platform's own quiet-candle
+rule, mixed with fair value gaps in the structure-zone set; a strategy porting LuxAlgo's Smart Money Concepts reads
+the columns above.
 
 ## Board-relative rank recipes
 

@@ -269,6 +269,19 @@ question you would otherwise guess — and a refusal you would otherwise earn:
   default 3) and `equalThreshold` (`range`: stage exactly one of the served steps, 0 to 0.5 by 0.1).
   Leave a knob off at its default. They read `null` until the column's bars prove a value, so a
   short history reads more `null`. A trend reads `bullish` or `bearish`. A pending level is the active, not-yet-crossed high or low (`null` from the bar after a close crosses it); an equal-pivot level is the newer pivot of the latest pair that read equal, held until the side's next equal-length pivot (`EQH`/`EQL` reads true only on the deciding bar), and takes `equalBars` and `equalThreshold`. A liquidity pool is the nearest equal-high (above) or equal-low (below) pivot no close has gone beyond yet, several kept at once: `_INTACT` reads false on the bar whose close retires it, `_TOUCHES` counts the later bars whose `levelInteraction` against it is a touch or reject (at exact contact, in practice the wick sweeps it survived, so `poolBelowTouch lte 1` on a sweeping bar is its first sweep), `_AGE` counts the bars since it formed (0 on the bar that confirms it, `equalBars` bars after the newer pivot; it restarts with the nearest pool and is never below `_TOUCHES`), `_RETIRED` is the pool the previous bar's close retired (on the next bar only, a level the level verbs take) and `_RECLAIMED` reads true when this bar's close is back at or inside it; they take `equalBars` and `equalThreshold`. They never take `rank`, `relativeTo` or a depth-bounded window (an average or a statistic), and the server computes them over the column's own bars at every setting. A condition over one still holds, runs an In order sequence or reads a prior bar inside the 200-bar look-back reserve: its `conditionHold.maxWindow` serves 199 for a value and 198 for a `levelInteraction` at the defaults, less at a deeper knob set, where an authored swing pair holds Once.
+- The order blocks (`INTERNAL_BULL_OB_TOP`/`_BOTTOM`/`_AGE`, `INTERNAL_BEAR_OB_*`, `SWING_BULL_OB_*`,
+  `SWING_BEAR_OB_*`) are the Smart Money Concepts structure-break order blocks: every break of a structure forms a
+  block on the candle with the lowest low (bullish) or highest high (bearish) from the broken pivot to the bar before
+  the break, its high and low swapped first on a candle whose range reaches 2 × ATR(200); a block is used up by a wick
+  below a bullish block or above a bearish one. Each column reads the NEWEST active block of its structure and bias —
+  not the nearest to price — and still reads it on the bar that uses it up. The top and bottom are levels (the level
+  verbs take them: `obBullHi_lvl is "touch_from_above"` is a pullback into the newest bullish swing block); the age is
+  the bars since its break, a count that never takes `rank` or a trade level. They take `swingLength`, `confluenceFilter`
+  (internal only) and `usedUpOnClose` (on, a close past the far edge uses a block up; the header carries `_close`). They
+  read `null` until the column's bars hold the ATR's 800-bar window behind the block and prove the structure, so a
+  weekly column reads none. They are not the structure-zone set's quiet-candle `order block` (`STRUCT_ZONES`), which
+  is the platform's own rule. A chart draws an order-block top or bottom column as its structure's newest five active
+  blocks.
 - The structure-zone columns (`STRUCT_ZONES` under its zone transforms, the edges `ZONE_SUPPORT_HIGH`/`_LOW`,
   `ZONE_RESIST_HIGH`/`_LOW`, and the midpoints `ZONE_SUPPORT_MID`/`ZONE_RESIST_MID`) declare one knob, `usedUpOnClose` (`flag`, default false). Off, a zone is used up by a
   wick past its far edge (a low below a support zone, a high above a resistance zone), as the stored sets are; on, by
