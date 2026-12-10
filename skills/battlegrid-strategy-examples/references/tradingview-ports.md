@@ -113,14 +113,22 @@ rules about the columns themselves, not about porting — they live in the skill
   2 × ATR can be read otherwise than on a whole-history chart.
 - **ICT / SMC (fair value gaps, order blocks)** → `STRUCT_ZONES` is the native fair value gap engine:
   `zones_htf_support_type` (`bullish FVG`), `zones_htf_support_dist between 0 1.5`, `_age_bars gte 3`, HTF bias
-  required via `MAalign_htf`. Its order block is the structure-break one above. A killzone is a session window
-  (`TRADING_SESSION`, `UTC_HOUR`) and a sweep of a previous session's extreme is `PRIOR_<S>_HIGH_SWEPT` /
-  `_LOW_SWEPT`. Event *sequencing* is an entry condition's root **In order** (`op: "SEQUENCE"`,
+  required via `MAalign_htf`. Its order block is the structure-break one above. A killzone is native in New York time,
+  daylight saving followed: `KZ_<W>_ACTIVE` (`inside` / `outside`), its running `KZ_<W>_HIGH` / `_LOW`, the
+  previous instance's `KZ_<W>_PRIOR_HIGH` / `_PRIOR_LOW` and their `_SWEPT` flags, for `ASIA`, `LONDON`, `NY_AM`,
+  `SILVER_BULLET_AM`, `NY_LUNCH` and `NY_PM` (`kzLonPLoSwept is "swept"`). A sweep of a previous UTC trading
+  session's extreme is `PRIOR_<S>_HIGH_SWEPT` / `_LOW_SWEPT`. Event *sequencing* is an entry condition's root **In order** (`op: "SEQUENCE"`,
   `within` bars — see `## Conditions` in the skill body): sweep → displacement → return to the zone is
   `In order within 12 [ PRIOR_ASIA_LOW_SWEPT step, the displacement step, the zone-touch step ]`, each
   step one bar's reading. What it cannot state is still a grammar limit, not a missing metric: an exit
   that waits on an ordering, an ordering inside another, or a step that counts its own closes — name
   it as one.
+- **New York opening range (09:30–10:00 ET)** → `NY_CASH_OPEN_PRIOR_HIGH` / `_PRIOR_LOW` (`nyCashPHi` /
+  `nyCashPLo`) are the most recent cash open's high and low (every day, as on a TradingView chart, the last one
+  that held a bar: on BTC a Monday pre-open read gives Sunday's; filter on `DAY_OF_WEEK` for weekdays), read from
+  10:00 ET, with
+  `NY_CASH_OPEN_PRIOR_HIGH_SWEPT` / `_LOW_SWEPT` and `NY_CASH_OPEN_ACTIVE`. The windows read finished 30m bars,
+  so a range moves at each 30m close; a breakout is `CLOSE` `spread` against `NY_CASH_OPEN_PRIOR_HIGH` at the anchor.
 - **Pivot highs / lows, HH-HL structure and break of structure** (`ta.pivothigh(left, right)` /
   `ta.pivotlow(left, right)`) → `SWING_FRACTAL_HIGH` / `SWING_FRACTAL_LOW` are the native swing levels and
   `SWING_FRACTAL_LABEL` the structure label (`HH`/`HL`/`LH`/`LL`/`none`) — see `## Swing structure` in

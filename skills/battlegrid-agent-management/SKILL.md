@@ -148,7 +148,7 @@ mid-edit in their form**, and every change you make joins it. Then:
   `agentId` and exactly the `draftVersion` and, as `expectedRevision`, the `committedRevision` that
   read returned, and `teamId: null`: a commit never moves an agent to another team, and an edit
   commit naming a team is refused. Moving an agent between teams is the player's step in the web
-  app, allowed once it holds no open position or live session. The move takes the
+  app, allowed once it holds no open position. The move takes the
   agent's Radar coins with it, each slot keeping its bar, and is refused when one of them cannot be
   carried. The commit publishes every axis the draft holds — the player's own unsaved edits
   included — so the statement reads out the whole diff, not only your proposal. Where their form

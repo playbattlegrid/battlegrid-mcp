@@ -290,6 +290,14 @@ question you would otherwise guess — and a refusal you would otherwise earn:
   default. Off the default threshold the header carries `_vt<p>`, off the default resolution `res<n>`
   (`pdSupEdge_vt20res100`); a resolution off its default is rebuilt from the server's 1m bars and reads `null` for a
   window older than two UTC days. A level reads `null` until its window closes.
+- The New York windows (`NY_CASH_OPEN_*` for the 09:30–10:00 ET cash open, `KZ_ASIA_*`, `KZ_LONDON_*`, `KZ_NY_AM_*`,
+  `KZ_SILVER_BULLET_AM_*`, `KZ_NY_LUNCH_*` and `KZ_NY_PM_*` for the killzones) open every day, as on a TradingView
+  chart, and read America/New_York time with daylight saving, off finished 30m bars whatever the strategy's timeframe,
+  at the anchor only. Each window has `_ACTIVE` (`inside` / `outside`), the previous instance's `_PRIOR_HIGH` /
+  `_PRIOR_LOW` and their `_SWEPT` flags (`swept` / `intact`, strict: a touch is not a sweep); each killzone also has its
+  running `_HIGH` / `_LOW`, absent until its first 30m bar finishes. "Previous" is the last instance that held a bar,
+  so on BTC a Monday pre-open read gives Sunday's range; for weekdays only, add a `DAY_OF_WEEK` condition. They declare
+  no knob.
 - `MFI14`, `WILLR14`, `CMF20`, `ATR`, `ADX`, `DI_PLUS`, `DI_MINUS` and `VWMA20` declare one knob, `period` (`depth`,
   minimum 2): its served `defaultValue` is each metric's own registered length (14, 14, 20, 14, 14, 14, 14, 20), and
   its `maximum` the largest that fits the readable depth (2,435 for MFI, 2,436 for %R, CMF and VWMA, 308 for the
