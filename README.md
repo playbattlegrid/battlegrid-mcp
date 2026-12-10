@@ -146,6 +146,32 @@ v204.1 and v204.2 are MINOR and not Market Grid's; they are not listed here.
 - **v206**: `get_agent_activity_feed`'s description names what the feed carries: funds committed to a trade,
   trading-balance notices, halts and admission blocks, model moves, and lifecycle events.
 
+## Contract history — v194 (structure zones are fair value gaps; an order block is the market structure's)
+
+**v194 is MAJOR: one published enum and one served label vocabulary narrow.** The structure-zone set (`STRUCT_ZONES`)
+held fair value gaps and the platform's own quiet-candle order blocks. It now holds fair value gaps only. An order
+block is the market structure's Smart Money Concepts block, served since v189.1.
+
+### Rejected input — a call v193 accepted is refused
+
+- **`stage_strategy_draft`** and every tool that stages a condition: a clause over a nearest-zone type column
+  (`zones_<side>_type`, or a `nearestZoneType` column over `STRUCT_ZONES`) no longer accepts the labels
+  `bullish order block` or `bearish order block`. It is refused with `CONDITION_LITERAL_UNSUPPORTED`, naming the
+  labels that remain (`bullish FVG`, `bearish FVG`).
+- **`restore_strategy`** and **`fork_strategy`**: a revision whose conditions name either label is refused, naming the
+  label.
+
+### Narrowed enums — a decoder must tolerate fewer members
+
+- **`ZoneType`** loses `OB_BULLISH` and `OB_BEARISH`. No served zone, zone box or nearest-zone reading names either,
+  and `get_agent_coin_qualification`'s structure-zone boxes are fair value gaps alone.
+
+### Where an order block is read now
+
+- Strategy columns read `INTERNAL_BULL_OB_TOP` / `_BOTTOM` / `_AGE`, their `INTERNAL_BEAR_` twins and the six
+  `SWING_` keys (v189.1). Four strategies that selected the retired labels were moved to the internal blocks on the
+  server, with no action from their owners.
+
 ## Contract history — v190 (closed paper wallets leave the account state for a list of their own)
 
 **v190 is MAJOR: one published list narrows.** `get_account_state.paperWallets` lists the caller's open paper wallets
