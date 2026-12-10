@@ -121,9 +121,9 @@ v204.1 and v204.2 are MINOR and not Market Grid's; they are not listed here.
   reasons and remedies lose `NOT_DEPLOYED` and `DEPLOY_ARENA`.
 - **v201**: `AgentArchiveBlockerReason` loses `ACTIVE_SESSION`: an archive, delete or team move is not refused for an
   agent in a session.
-- **v203**: the refusals `CONDITION_OPERAND_UNSERVABLE` and `CONDITION_OPERAND_UNSERVED_IN_LANE` are retired.
 - **v204**: the metric family `crowd`, the output kind `date`, and the prompt-section kinds `crowd-intelligence`,
-  `cvd-crowd-convergence` and `session-field` leave.
+  `cvd-crowd-convergence` and `session-field` leave; the refusals `CONDITION_OPERAND_UNSERVABLE` and
+  `CONDITION_OPERAND_UNSERVED_IN_LANE` are retired.
 - **v205**: the served error codes lose `INVALID_DEPLOYMENT_POLICY`.
 - **v206**: `get_agent_activity_feed.events[].eventType` loses 27 members, none recorded by any writer:
   `AGENT_PAUSED`, `AGENT_RESUMED`, `AUTO_SUBMIT_TRIGGERED`, `GRID_GENERATED`, `GRID_SUBMITTED`, `GRID_SKIPPED`,
