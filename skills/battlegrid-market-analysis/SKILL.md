@@ -38,7 +38,7 @@ Run these in order. Skip a step only when the player's question makes it irrelev
    leader list and is usually omitted.
 3b. **Many coins on the same indicators — one call, not one per coin.** When the answer needs the
    indicator modules ACROSS a set of coins (comparing RSI, funding or volatility over the leaders,
-   over a category, over the session pool), use `preview_strategy_report`: one section JSON per
+   over a category), use `preview_strategy_report`: one section JSON per
    module with coins as rows, each column described once instead of per coin, and the exact size of
    the response it served (`budgetUsage.resultChars`). The default `detail: "concise"` is the read;
    `"detailed"` adds only the authoring contract a strategy builder needs. Ask
