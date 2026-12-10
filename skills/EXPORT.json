@@ -1,6 +1,6 @@
 {
   "generator": "battlegrid-app/server/scripts/export-mcp-skills.mjs",
-  "contractVersion": "206.3.0",
+  "contractVersion": "206.4.0",
   "files": {
     "battlegrid-agent-management/SKILL.md": "f5c1a5434b5484c28f2fbe4a385909bb69cfef36abd0c57e2554f9ffd376391c",
     "battlegrid-agent-management/references/agent-stage-examples.md": "dffcc353d61dfc7b5bb6a2b3077fc6bf8c760a34c287cafb3b59b99306f24195",
@@ -8,7 +8,7 @@
     "battlegrid-officers/SKILL.md": "3bffc8f37e517a84e436141b8ee19bc6109573effdd6710a6675cf96fe72dc32",
     "battlegrid-officers/references/officer-stage-examples.md": "ef46ba26f4b36c9964b5bde95fdf98e5952c3786b77be5f136056cac792f0aec",
     "battlegrid-onboarding/SKILL.md": "19c5d06485f665b30a871ec98e375359ff44469965ef33e5af994fe4a15b3e08",
-    "battlegrid-radar-deployment/SKILL.md": "b47c90065b29d9c6053f798b3405a088a16dd6c7898b164980608c99ff25062c",
+    "battlegrid-radar-deployment/SKILL.md": "21cf9d3883ea8a27342835cab1c29360a07b37e6d34da025162e721085d901b4",
     "battlegrid-radar-deployment/references/radar-stage-examples.md": "9cae27707fe8c7ec45f3bf2b4bd06baf0b5b9b2dab9ec3597f69fc1917cbeca4",
     "battlegrid-strategy-authoring/SKILL.md": "fdf1d3156eb9ba1956a28736628972b81a67b0c6611fff029f272ea7a2f1baf1",
     "battlegrid-strategy-authoring/references/strategy-stage-examples.md": "c9a67390a92666e01158dcc57ef8f507ad68d6a4c7bebfec5379ad8ef9721a54",
