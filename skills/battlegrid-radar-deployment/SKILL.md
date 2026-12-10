@@ -349,7 +349,8 @@ archive or delete is refused with a `RADAR_DEPLOYED` blocker. Never do it coin
 by coin through stage, commit or delete: one read and one write cover every coin.
 
 1. `get_agent_radar_holdings({ agentId })` — every deployment holding the agent, **paused ones
-   included**: exactly what the archive refusal counts.
+   included**: exactly what the archive refusal counts. Each holding also serves the agent's `place` in
+   the coin's order and the order's `slotCount` (*2 of 4*): quote them, never a stored priority.
 2. Show every holding — its coin, team, whether it is paused — with its served `effect`, never one you
    work out:
    - `UNDEPLOY`: the agent holds every slot, so the coin is un-deployed, and its unsaved draft ends;
