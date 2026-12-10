@@ -594,6 +594,16 @@ the hold's job; a run column shows the streak.
 | `CLOSE_RUN` | `closeRun` | consecutive closes above (+) or below (−) the close before |
 | `CANDLE_RUN` | `candleRun` | consecutive candles of the newest bar's colour, white (+) or black (−) |
 
+**Displacement** — the bar's body against its own ATR and its own range. The ATR length is the ATR's `period`
+(`dsp_p21`); another multiple or body share is a condition on the two numbers.
+
+| Key | Header | Reads |
+|---|---|---|
+| `DISPLACEMENT` | `dsp` | `up`, `down`, `none` — a body more than 1.5 ATR and at least 0.6 of the range |
+| `DISPLACEMENT_FVG` | `dspFvg` | `up`, `down`, `none` — read on the next bar, once it confirms a fair value gap the same way |
+| `DISPLACEMENT_BODY_ATR` | `bodyAtr` | the signed body in ATRs (`bodyAtr gt 2` is a 2.0 multiple) |
+| `CANDLE_BODY_RANGE` | `bodyRng` | the body as a share of the range, 0 to 1 |
+
 **Price sources** — per-bar price facts that take every transform a close takes: `HL2` (`hl2`,
 median), `HLC3` (`hlc3`, typical), `OHLC4` (`ohlc4`, average).
 

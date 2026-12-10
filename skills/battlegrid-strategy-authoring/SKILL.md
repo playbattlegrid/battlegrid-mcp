@@ -297,7 +297,12 @@ question you would otherwise guess — and a refusal you would otherwise earn:
   `_PRIOR_LOW` and their `_SWEPT` flags (`swept` / `intact`, strict: a touch is not a sweep); each killzone also has its
   running `_HIGH` / `_LOW`, absent until its first 30m bar finishes. "Previous" is the last instance that held a bar,
   so on BTC a Monday pre-open read gives Sunday's range; for weekdays only, add a `DAY_OF_WEEK` condition. They declare
-  no knob.
+  no knob, except the cash open's five range metrics: `NY_CASH_OPEN_RANGE_VS_AVG` / `_RANGE_VS_MEDIAN` (the previous
+  cash open's range as a % gap from the mean or median range of the N before it, so a narrow opening range is
+  `nyCashRngVsAvg < -50`) and `NY_CASH_OPEN_AVG_RANGE` / `_MEDIAN_RANGE` / `_AVG_RANGE_PCT` (the average itself, in price
+  or as a percent of the low) declare `windowInstances` (N, `range`, default 20, 2 to 30; header `_n<N>`). The previous
+  cash open is never in its own sample, a cash open the coin did not trade is not counted, and each reads `null` until
+  N earlier cash opens are in the bars read.
 - `MFI14`, `WILLR14`, `CMF20`, `ATR`, `ADX`, `DI_PLUS`, `DI_MINUS` and `VWMA20` declare one knob, `period` (`depth`,
   minimum 2): its served `defaultValue` is each metric's own registered length (14, 14, 20, 14, 14, 14, 14, 20), and
   its `maximum` the largest that fits the readable depth (2,435 for MFI, 2,436 for %R, CMF and VWMA, 308 for the

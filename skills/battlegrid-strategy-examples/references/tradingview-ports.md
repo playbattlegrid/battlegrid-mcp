@@ -119,8 +119,12 @@ rules about the columns themselves, not about porting — they live in the skill
   `SILVER_BULLET_AM`, `NY_LUNCH` and `NY_PM` (`kzLonPLoSwept is "swept"`). A sweep of a previous UTC trading
   session's extreme is `PRIOR_<S>_HIGH_SWEPT` / `_LOW_SWEPT`. Event *sequencing* is an entry condition's root **In order** (`op: "SEQUENCE"`,
   `within` bars — see `## Conditions` in the skill body): sweep → displacement → return to the zone is
-  `In order within 12 [ PRIOR_ASIA_LOW_SWEPT step, the displacement step, the zone-touch step ]`, each
-  step one bar's reading. What it cannot state is still a grammar limit, not a missing metric: an exit
+  `In order within 12 [ PRIOR_ASIA_LOW_SWEPT step, DISPLACEMENT is "up" step, the zone-touch step ]`, each
+  step one bar's reading. `DISPLACEMENT` (`dsp`) reads `up` when the bar's body is more than 1.5 × its own ATR and at
+  least 60% of its range; `DISPLACEMENT_FVG` (`dspFvg`) is the stricter step, published on the next bar once that bar
+  confirms a fair value gap the same way. Another multiple or body share is a condition on `bodyAtr` (the signed body in
+  ATRs) and `bodyRng` (the body share): a multiple of 2.0 is `bodyAtr gt 2` with `bodyRng gte 0.6`. The ATR length is the
+  `period` setting (`dsp_p21`). What it cannot state is still a grammar limit, not a missing metric: an exit
   that waits on an ordering, an ordering inside another, or a step that counts its own closes — name
   it as one.
 - **New York opening range (09:30–10:00 ET)** → `NY_CASH_OPEN_PRIOR_HIGH` / `_PRIOR_LOW` (`nyCashPHi` /
@@ -129,6 +133,14 @@ rules about the columns themselves, not about porting — they live in the skill
   10:00 ET, with
   `NY_CASH_OPEN_PRIOR_HIGH_SWEPT` / `_LOW_SWEPT` and `NY_CASH_OPEN_ACTIVE`. The windows read finished 30m bars,
   so a range moves at each 30m close; a breakout is `CLOSE` `spread` against `NY_CASH_OPEN_PRIOR_HIGH` at the anchor.
+- **Opening range versus its average** (an IVB-style narrow or wide day: `ta.sma(range, N)` over each session's stored
+  09:30–10:00 ET range, today left out) → `NY_CASH_OPEN_RANGE_VS_AVG` (`nyCashRngVsAvg`) is the most recent cash
+  open's range as a % gap from the mean range of the N cash opens before it; a narrow day is
+  `nyCashRngVsAvg < -50`, a wide one `> 50`. Set N with `windowInstances` (default 20, 2 to 30; the header gains
+  `_n<N>`, e.g. `nyCashRngVsAvg_n10`). `NY_CASH_OPEN_RANGE_VS_MEDIAN` compares with the median instead, and
+  `NY_CASH_OPEN_AVG_RANGE` / `_MEDIAN_RANGE` / `_AVG_RANGE_PCT` read the average itself in price or as a percent of
+  the low. A cash open the coin did not trade is not counted; each reads `null` until N earlier cash opens are in the
+  bars read.
 - **Pivot highs / lows, HH-HL structure and break of structure** (`ta.pivothigh(left, right)` /
   `ta.pivotlow(left, right)`) → `SWING_FRACTAL_HIGH` / `SWING_FRACTAL_LOW` are the native swing levels and
   `SWING_FRACTAL_LABEL` the structure label (`HH`/`HL`/`LH`/`LL`/`none`) — see `## Swing structure` in
