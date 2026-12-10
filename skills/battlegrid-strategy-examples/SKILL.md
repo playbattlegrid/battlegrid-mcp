@@ -217,10 +217,8 @@ declares no verdict-carrying condition resolves `null` and constrains no side.
 `required: true` or carries a verdict (`UP`, `DOWN` or `NEITHER`); a building block not marked
 `required` gates nothing, and an exit rule never counts. A strategy whose conditions include neither
 never trades: every coin fails first with `NO_ENTRY_CONDITION`, before the trade levels, the ATR
-floor or any condition is read, and its draft carries the `NO_ENTRY_CONDITION` warning. It never
-enters the arena either: an arena grid may hold only the coins its required conditions pass, in the
-directions its verdict admits, so an agent bound to a strategy with no entry condition sits out every
-session. It stays a valid strategy, so this is a choice to state, never an accident. When the agent decides a
+floor or any condition is read, and its draft carries the `NO_ENTRY_CONDITION` warning. It stays a
+valid strategy, so this is a choice to state, never an accident. When the agent decides a
 routed trade, its `decide_trade` call cites 1–8 of the evaluated entry conditions in
 `conditionChecklist`, and only a condition that read TRUE may be cited as `CONFIRM`.
 
@@ -304,15 +302,13 @@ decide it (TRUE once `atLeast` bars read TRUE, FALSE once the rest can no longer
 UNRESOLVED.
 
 What a header admits is SERVED, never guessed: every column in the strategy's report catalog
-(`preview_strategy_report` at `detail: "detailed"` → `authoring.conditionColumns[].outputs[].conditionHold`, and each scalar metric in
-the vocabulary) carries `{ timeframe, maxWindow, maxAtLeast, refusal }` — the timeframe it counts,
+(`preview_strategy_report` at `detail: "detailed"` → `authoring.conditionColumns[].outputs[].conditionHold`) carries `{ timeframe, maxWindow, maxAtLeast, refusal }` — the timeframe it counts,
 the largest `of`, the largest `atLeast`, and, when it admits only Once, why. `maxWindow` is the
 history the store keeps for that column, less the column's own lookback and warm-up. A hold past
 the served domain is refused (`CONDITION_HOLD_ILLEGAL`, the domain in `allowedDomain`). The reasons
 a header admits only Once:
 
-- `NOT_REWINDABLE` — the value is stored for the current bar only (the session-field scalars,
-  ranks, enrichment metrics, a change at or below the strategy timeframe). **Worked liquidity floor:**
+- `NOT_REWINDABLE` — the value is stored for the current bar only (ranks, enrichment metrics, a change at or below the strategy timeframe). **Worked liquidity floor:**
   `LIQUID_FLOOR` holds Once because `vol24hUsd` is a bundle scalar. A structure-zone column is not one of
   these: it holds on its own timeframe up to the window its `conditionHold` serves, each counted bar
   reading the zone set stored for that bar.
@@ -410,8 +406,8 @@ strategy timeframe a Developing choice sets only what the live lane shows — no
 anchor's own close — so there it is legal and changes no decision taken at that close. A condition
 reading a developing bar holds one close: its clause holds Once (a Developing column cannot be held)
 and steps no sequence. It may be required, carry a verdict or take the exit role: a decision reads the
-bar as it stood at the decided bar's close, and a read with no decided bar (the arena's entry
-admission, a live preview) reads the bar as it stands now. A Developing read of a spot-tape, market-breadth or
+bar as it stood at the decided bar's close, and a read with no decided bar (a live preview) reads the
+bar as it stands now. A Developing read of a spot-tape, market-breadth or
 stablecoin-pair column reads no bar in progress at a decision, so a clause over one is UNRESOLVED there
 — a required condition over it blocks. One exception overrides both the stored value and the default: a column reading a metric with
 no live value (itself, or a `spread` operand) reads completed bars at every rung, because the forming
@@ -430,16 +426,8 @@ to a period level from that bar's close against the level its own bar opened wit
 (`rollingMax(n, offset 1) × distance`) reads each bar's own close against the rolling extreme, as the
 distance to the catalogued `DONCHIAN_UPPER_PRIOR` does.
 
-**The lane a strategy is deployed to.** The one report-level scalar family is the **session field**:
-five scalars (`fieldPlayers`, `fieldUpBias`, `fieldBiasDir`, `captConc`, `picksSpread`, each headed
-`<key>_session` under the `session-field` section) that describe a game session the agent is playing
-in. **Radar runs outside one**, so a radar deployment whose strategy reads one is refused outright
-(`CONDITION_OPERAND_UNSERVED_IN_LANE`): no report-level scalar is readable in that lane, so remove the
-clause or bind the strategy to an agent in a lane that reads a session. Market breadth and the
-stablecoin pegs are not scalars — they are columns of market- and pair-bound sections, read per bar in
-every lane like any other column.
-
-**What the radar scan can read on a coin.** Beyond the lane, a condition the radar acts on — a
+**What the radar scan can read on a coin.** Market breadth and the stablecoin pegs are columns of
+market- and pair-bound sections, read per bar in every lane like any other column. A condition the radar acts on — a
 required one, one carrying a verdict, an exit rule, and every condition they reference — must be
 readable by the radar scan on each coin the radar acts on for the agent, or it would be decided unread.
 What a coin can be read for is its market-data profile: the kinds of data the market-data service
@@ -448,8 +436,8 @@ publishes that it serves for that coin, never the coin's asset class. A refusal 
 or of a benchmark section's own instrument — carries no such data, or the service publishes no profile
 for it at all (spot-tape columns on a coin no spot venue lists, TradFi or crypto alike; any market-data
 column on a ticker with no catalog row), `AGENT_TIMEFRAME` when the agent has no such rung on the
-enabled ladder, and `FEED` when the radar scan never reads that data for the agent (crowd reads:
-compose reads them, but only for a coin the scan has already admitted). An `INSTRUMENT` refusal names
+enabled ladder, and `FEED` when the radar scan never reads that data for the agent (a rank over the
+report's own coins: compose ranks them, but only for a coin the scan has already admitted). An `INSTRUMENT` refusal names
 the kind of data the profile lacks, or says the coin has no profile. The fixes it names: take the
 condition's radar role away (neither required nor a verdict, or, for an exit rule, its exit role), read a column the radar
 scan has on that coin, or free the coin.
@@ -459,8 +447,7 @@ Save and the draft commit); at a manual entry request, as `CONDITION_UNREADABLE_
 and, for an agent already deployed or holding a pending manual request, at a
 strategy commit (`commit_strategy_draft`, the builder's Save, `restore_strategy`) or a rebind (the
 agent draft's STRATEGY_BINDING commit). A commit is checked only on behalf of those agents: a
-strategy carries no lane of its own, so one with no agent the radar acts on is never checked, and
-the same strategy is legal, and reads session-field scalars correctly, on an arena agent. A draft
+strategy carries no lane of its own, so one with no agent the radar acts on is never checked. A draft
 may hold such content — staging never refuses a draft for being invalid — but its commit is
 refused, so it never reaches the agents.
 
@@ -854,13 +841,10 @@ same windows staged in another order are the same policy and commit no revision.
 } } }
 ```
 
-**Radar deployments, Trade Arena matches and Market Grid deployments follow the policy.** Every revision's rule
-set carries the policy and `get_strategy` serves it. On a Radar coin, in a Trade Arena match and in a Market Grid
-arena, an agent bound to the strategy is on duty only while both gates hold; a gate that is off is not
-judged and holds, and a regime gate that is on with no confirmed reading stands the agent down. A Market Grid
-deployment judges the policy at each session's start: the regime gate on the arena's reference coin at the
-strategy's regime timeframe, and the schedule gate at the session's UTC hour and weekday, where an hour admits every
-session that starts inside it. An entry the player makes by hand is not judged by the policy. The gates are the
+**Radar deployments and Trade Arena matches follow the policy.** Every revision's rule set carries the policy and
+`get_strategy` serves it. On a Radar coin and in a Trade Arena match, an agent bound to the strategy is on duty only
+while both gates hold; a gate that is off is not judged and holds, and a regime gate that is on with no confirmed
+reading stands the agent down. An entry the player makes by hand is not judged by the policy. The gates are the
 strategy's: they hold for every agent bound to it, on every coin that lists one. A committed revision reaches the
 next resolve of each of those coins. A match judges the rule set frozen at its bell.
 
@@ -1065,6 +1049,9 @@ a direction carrying `stops` or `exitPlans` — is refused as an unrecognised ke
 with the seed: per direction, an ATR stop at 1.5× held inside the strategy's own band (its Floor when the Floor is
 above 1.5, its Hard stop when the Hard stop is below it), and one target closing 100% at 3R, which clears the default
 minimum risk-reward of 1.5; a strategy that requires more stages a plan that pays it. The seed names no level.
+Trailing first locks profit at its lock point, `max(1 ÷ stop ATR multiple, giveback × last-target R)` before costs — on
+the seed, `max(0.67, 0.35 × 3) = 1.05R`, inside the default 1.25R trigger, so the default trail locks profit as it
+engages; a trigger below its lock point saves with the warning `TRAILING_ENGAGES_BEFORE_LOCK`.
 
 ## Position management
 
@@ -1089,7 +1076,8 @@ Persona presets: scalper (5m/15m) stops 0.5–1.2 ATR, RR 1.5, BE 0.7R, trail 0.
 timeDecay ON (45/15, tighten 15→60, stale 30) · intraday mean-revert (1h) 1.0–2.5 ATR, RR 1.5,
 BE 0.8R, no trail, timeDecay ON (120/60, 10→40, stale 25) · swing breakout (4h) 0.75–1.75 ATR,
 RR 2, BE 1R, trail 1.2R/giveback 35 · swing trend (4h) 1.0–2.5 ATR, RR 2, BE 1R, trail
-1.5R/giveback 45–55, no timeDecay.
+1.5R/giveback 35–50, no timeDecay. Each trail locks profit as it engages, on its persona's RR and on the seed's 3R
+target, with the seed's stop held inside the persona's band.
 
 ## Not expressible — the catalog keys this needs
 
@@ -1110,7 +1098,7 @@ you ask for it. Read a reference with `read_skill_reference` when you reach the 
 
 - **`references/recipes.md`** — copy-adaptable column objects and condition fragments: cross
   detection, recency and structure, a candle pattern at a swing and the sweep of a liquidity pool on one or two candles,
-  board-relative ranks, cross-venue basis, crowd positioning, the market-regime and
+  board-relative ranks, cross-venue basis, the market-regime and
   stablecoin-peg sections, coin selection, and the discovery fields worth reading before you
   compose.
 - **`references/playbooks.md`** — five validated desk-grade compositions end to end, and how to

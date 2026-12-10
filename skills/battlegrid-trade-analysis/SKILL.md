@@ -58,9 +58,7 @@ Not "what were its returns" — whether it did *the thing it was told to do*.
   moves themselves, and a follow that cancelled the entry, are `ENTRY_REPRICED` events in
   `get_position_audit_history`. An entry that expired `LEVEL_FOLLOW_REFUSED` was cancelled while
   following its level, and its audit event's `refusalStage` names the step that refused it.
-- The record around the trades: `list_agent_market_grid_decisions` (an agent's arena decisions),
-  `get_signal_log` (a trade's pipeline, its thesis as `thesisReasoning`), `list_my_market_grid_entries` / `get_my_market_grid_entry` (an
-  arena entry's reasoning — `agentId` for one agent's entries, none for every entry),
+- The record around the trades: `get_signal_log` (a trade's pipeline, its thesis as `thesisReasoning`),
   `get_agent_activity_feed` (what happened), and `get_agent_explorer` for where the agent stands
   among public agents.
 - `list_signal_logs` narrowed by `agentId` when the question is whether the agent's signals are
@@ -92,7 +90,9 @@ the platform's recorded forward marks, never from today's price.
   `get_decision_quality_breakdown`.
 - **Never mark a past decision against a current price.** A market-context read, a live mark or any
   price read now answers a different question. The debrief's marks are anchored at the decision
-  (`decisionAnchor`) and, for a closed trade, at the exit (`exitAnchor`).
+  (`decisionAnchor`) and, for a closed trade, at the exit (`exitAnchor`). A setup taken at a level is
+  measured from its entry's fill — an ENTER's real fill, a SKIP or GATED setup's simulated fill at its
+  level — so its `planOutcome` describes the window after that fill, not after the decision.
 - SKIP and UNFILLED figures (`grossOfCosts: true`) are counterfactual and gross of fees, slippage and
   funding. Quote them as recorded marks — what the market did — never as money the agent made, lost
   or left on the table.
@@ -102,6 +102,9 @@ the platform's recorded forward marks, never from today's price.
 - While the verdict is pending, whether the staged stop or target was reached is read from
   `planOutcome` on that decision's `list_signal_logs` row, and from nothing else. Never turn a
   return or an excursion in the debrief into a stop-out or a target hit.
+- A level setup's `planOutcome` of `NOT_FILLED`, and its verdict `NO_FILL_SKIP`, mean its entry would
+  not have filled before it expired: no plan ran. Report it as neither a good nor a bad skip, and never
+  as a move the agent missed.
 - A non-null verdict is reported by its label in words, beside the server's `verdictDetail`.
 - A `{ debrief: null }` result is **UNDETERMINED** for that decision: say the read gave none, and
   never estimate it another way.
@@ -114,8 +117,8 @@ reading a clean report about a messy account learns nothing.
 
 - `list_user_active_positions` for everything at once: it carries the live mark and P&L
   (`markPrice`, `unrealizedPnlUsd`, `roePct`) — check `pricingStatus` and `generatedAtMs` before
-  calling a mark current. Every position is served once, in `positions`, naming its `agentId`,
-  `marketGridSessionId` and `teamId` — the team whose wallet it trades on; `agents` carries each
+  calling a mark current. Every position is served once, in `positions`, naming its `agentId` and
+  `teamId` — the team whose wallet it trades on; `agents` carries each
   agent's group figures.
 - For each open position, report its protections **and how far the live mark sits from each
   trigger** — a stop is a number the player cannot act on; "3.1% from the stop" is one they can.
@@ -129,15 +132,14 @@ reading a clean report about a messy account learns nothing.
   pass a `teamId` — every agent's and every manual order's alike, attributed to no agent or decision.
   One trade's fills are `get_trade_outcome_by_decision`'s, on the trade's `decisionId` from
   `list_agent_trades`; never assign an account fill to an agent by its coin and time.
-- `get_deployment_policy` / `get_radar_deployment` when the protection state comes from standing
-  policy rather than the position itself — `get_radar_deployment` with the position's `teamId`, since
-  each team's deployment of a coin is its own. `list_gate_blocks` when something looks like it should
+- `get_radar_deployment` when the protection state comes from standing policy rather than the
+  position itself — with the position's `teamId`, since each team's deployment of a coin is its own. `list_gate_blocks` when something looks like it should
   have fired and did not.
 
 ## 4. Automation health — unprompted
 
-Call `get_agent_automation_status` and surface anything degraded **even when the player did not
-ask about automation**. A player asking "how's my portfolio?" while an agent has silently stopped
+Call `get_agents_hub` and surface every agent whose `runState` says it may not open a trade now **even
+when the player did not ask about automation**. A player asking "how's my portfolio?" while an agent has silently stopped
 trading is being answered wrongly if you only answer what they asked.
 
 Flag it plainly and **offer to diagnose**. The offer is yours; the diagnosis is

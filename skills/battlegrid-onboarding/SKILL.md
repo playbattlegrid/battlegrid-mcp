@@ -28,7 +28,7 @@ chose it, and the app's setup bar names the same step from the same read.
      player says yes; then turn to the skill that owns the act and follow that skill's own
      procedure to the end: the `strategy-authoring` skill builds a strategy; the `agent-management`
      skill creates an agent or resumes a paused one; the `radar-deployment` skill puts an agent on
-     Radar or Arena duty. A resume is the act to try, not a promise: if the owning skill reports
+     Radar duty. A resume is the act to try, not a promise: if the owning skill reports
      the stop is still breached, offer its exits and do not repeat the resume.
    - **`PLAYER` — only the player can do it, in the app.** It is a deposit, a signature, a
      payment or an API key. Say what it is and why it is next. On the web, the control that does

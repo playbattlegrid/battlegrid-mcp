@@ -58,7 +58,7 @@ every row reads BTC. Conditions: `BTC_RISK_ON` building block (`MAalign is "bull
 (`MAalign is "bearish"`); `LEADER` (`roc12_rank_hi lte 5` + `RVOL20_rank_hi lte 10` +
 `vol24hUsd gte 100000000`); `ROTATE_IN` verdict UP (`ALL[ref BTC_RISK_ON, ref LEADER]`);
 `ROTATE_OUT` verdict DOWN (`ALL[ref BTC_RISK_OFF, roc12_rank_lo lte 5]`). Levels 1–2 ATR, RR 1.8,
-ATR floor 0.6%. PM: BE 1R; trail 1R giveback 45. Ranked cohort ≥ 40 —
+ATR floor 0.6%. PM: BE 1R; trail 1.25R giveback 35. Ranked cohort ≥ 40 —
 rank conditions need a cohort wider than their thresholds.
 
 ### 4 · HTF Trend Pullback — 1h, higher-timeframe context
@@ -83,8 +83,7 @@ perp_led_fragile / spot_led_accumulation / neutral), `includeStructureZones`
 UP — refs plus an `N_OF(2)` quorum over `buyPres gte 0.55` / `RVOL20 gte 1.2` / `closeChg gt 0`
 (quorum beats a brittle ALL); `FRAGILE_POP` verdict DOWN (`perp_led_fragile` +
 `zones_htf_resist_dist between -2 0` + `RVOL20 gte 1.3`). Levels 0.5–1.2 ATR, RR 1.5, ATR floor
-0.4%. PM: BE 0.7R; trail 0.9R
-giveback 30 buffer 0.15; timeDecay ON aggressive (45/15, 15→60, stale 30).
+0.4%. PM: BE 0.7R; trail 0.9R giveback 30 buffer 0.15; timeDecay ON aggressive (45/15, 15→60, stale 30).
 
 ## Using a playbook
 

@@ -19,7 +19,6 @@ rather than events all live there. This document assumes them.
 - Candle at a swing and liquidity-pool sweeps
 - Board-relative rank recipes
 - Cross-venue and perp/spot basis
-- Crowd positioning
 - Market and stablecoin subjects
 - Coin selection
 - Discovery fields worth reading
@@ -300,9 +299,9 @@ up, and from the next bar the columns read the next newest block of the bias, or
       { "kind": "clause", "column": { "sectionKey": null, "header": "obBullAge" }, "op": "lte", "value": 24, "hold": { "atLeast": 1, "of": 1 } } ] } ] } }
 ```
 
-These are the structure-break order blocks. `STRUCT_ZONES`'s `bullish order block` is the platform's own quiet-candle
-rule, mixed with fair value gaps in the structure-zone set; a strategy porting LuxAlgo's Smart Money Concepts reads
-the columns above.
+These are the platform's order blocks, LuxAlgo Smart Money Concepts' structure-break blocks. The structure-zone set
+(`STRUCT_ZONES`) holds fair value gaps alone, so an order-block setup reads the columns above, and a fair value gap
+setup reads `STRUCT_ZONES`.
 
 ## Board-relative rank recipes
 
@@ -330,26 +329,6 @@ the offered set; never derive one from the metric's native output.
 
 A positive basis that is widening while price stalls is perp-led; the flow playbooks use it as the
 fragility read.
-
-## Crowd positioning
-
-The crowd's raw read is `CROWD_UPBIAS`, header `upBias`: the share of this coin's picks that are UP
-across recent settled sessions, as a percentage. A share carries no sample size and no baseline, so
-on its own it reads one pick at 100% as strongly as twenty, and on a board where everyone leans the
-same way it calls every coin crowded.
-
-The crowding read is its two significance scores, each a binomial z in standard errors:
-
-```json
-{ "metric": "CROWD_UP_LEAN_Z", "transformId": "value", "timeframe": { "rel": "anchor" } }
-{ "metric": "CROWD_UP_EXCESS_Z", "transformId": "value", "timeframe": { "rel": "anchor" } }
-```
-
-Headers `upLeanZ` (how one-sided the crowd is on the coin, against 50%) and `upExcessZ` (how far
-beyond the rest of the field). A coin is crowded long when both clear the significance threshold their
-glosses state, and crowded short on the mirror. Read them as a fade input, not a trend input: they say
-what the board expects, which is the thing a crowded-positioning playbook trades against. When the
-whole field leans one way, `upExcessZ` is null and no coin stands out.
 
 ## Market and stablecoin subjects
 

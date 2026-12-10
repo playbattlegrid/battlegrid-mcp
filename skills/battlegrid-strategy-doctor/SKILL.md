@@ -12,7 +12,7 @@ terms of levers that exist.
 Everything you do here is a **read**. You have no write path, and you do not acquire one by finding
 a problem: the fix runs through the flow that owns it, under that flow's own approval.
 
-## The five failures this flow exists to prevent
+## The four failures this flow exists to prevent
 
 1. **Diagnosing from prose.** *Cue: reaching for a journal entry's wording, or the agent's
    overlay text, to explain a block.* The typed reason codes exist; use them. → step 2.
@@ -22,8 +22,6 @@ a problem: the fix runs through the flow that owns it, under that flow's own app
    thing.* Six overlapping vocabularies describe why an evaluation ended. You read exactly one. →
    step 2.
 4. **A private write path.** *Cue: "shall I just fix it?" once you know the answer.* → step 5.
-5. **Running the billed deployment test.** *Cue: wanting to see what the agent "would have
-   picked".* → the negatives below.
 
 ## Sequence
 
@@ -46,10 +44,6 @@ Three reads, and they are not interchangeable:
 - **`list_gate_blocks`** — its `summary[]` groups every rejection by (stage, reason) with a `count`
   and a `latestAt`. **That `count` spans all of the agent's rows, not the requested page** — never
   sum counts across pages.
-- **`get_agent_automation_status`** — **deployment coverage only.** Its payload is assignments and
-  assignable presets; it carries **no health verdict**. Use it to answer "is this agent deployed
-  anywhere at all" — an agent with no assignment cannot trade in Arena no matter how healthy the
-  rest reads — and never as evidence that automation is or is not "fine".
 
 ### 2. Diagnose from typed sources
 
@@ -94,9 +88,8 @@ Three reads, and they are not interchangeable:
   when the block's reason needs the evaluation behind it; there is no id to follow to another read.
 - `list_signal_logs` narrowed by `agentId` when the question is whether the signals fired, as
   distinct from whether the trades made money: its `summary` counts the evaluations and entries, and a
-  failed row's `rejection` names why its order was refused. `list_agent_trades` narrowed by `agentId`,
-  `list_agent_market_grid_decisions` and `get_agent_activity_feed` for what did happen, and
-  `get_signal_log`'s `thesisReasoning` for why a trade was taken.
+  failed row's `rejection` names why its order was refused. `list_agent_trades` narrowed by `agentId`
+  and `get_agent_activity_feed` for what did happen, and `get_signal_log`'s `thesisReasoning` for why a trade was taken.
 - **`get_agent_conviction_calibration` honours `readiness`.** It serves one row per model the
   agent's closed trades were decided by, under `calibration.rows`; read the row whose `isCurrentModel`
   is true and name its model. An `INSUFFICIENT_DATA` group carries no win rate — report that there is not
@@ -171,11 +164,6 @@ it is undetermined.
 
 ## Negatives
 
-- **Never run a sample arena entry for a deployment preset.** That is the deployment test
-  generation, the `radar-deployment` skill's composition aid for tuning a draft. It runs a billed LLM
-  generation against the player's intelligence credits and writes decision and activity records — it
-  is not a diagnostic read, and running it as one charges the player to answer a question the
-  journals already answer.
 - **Never name a write tool, even to forbid it.** Reading is not authority to change: route every
   change by naming the skill that owns it, as step 4 does. This skill declares no family that writes,
   and a skill body that names an unreachable tool — including in a negative — fails the registry's
