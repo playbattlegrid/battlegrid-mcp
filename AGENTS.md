@@ -53,7 +53,7 @@ BATTLEGRID_API_KEYS=bg_live_aaa,bg_live_bbb npx @battlegrid/mcp-server
 
 Tools, prompts, and resources are **discovered live** from the connected server via `tools/list`, `prompts/list`, and `resources/list`. This package does not hardcode the catalog, formulas, or defaults. After a server deployment, restart/reconnect the proxy and re-run discovery — a cached snapshot is not authoritative.
 
-Capability areas exposed by the server include: Market Grid game play, market context, account state, leaderboards, intelligence agents + automation, strategy discovery/authoring, and trading signals/decisions.
+Capability areas exposed by the server include: market context, account state, intelligence agents and their Radar deployments, Strategy Officers, strategy discovery/authoring, and trading signals/decisions.
 
 ## Multi-account `account` argument
 
@@ -61,7 +61,7 @@ When multiple keys resolve, the proxy injects a required `account` enum into eve
 
 ## Strategy and agent authoring
 
-Strategies, intelligence agents, Arena and radar deployments, and a player's Market Grid picks change only through their drafts, with one tool family per kind: `stage_<kind>_draft` → `get_<kind>_draft` → `commit_<kind>_draft`. Their arguments are what live discovery publishes; the exported skills carry each workflow's calls.
+Strategies, intelligence agents, Radar deployments and Strategy Officers change only through their drafts, with one tool family per kind: `stage_<kind>_draft` → `get_<kind>_draft` → `commit_<kind>_draft`. Their arguments are what live discovery publishes; the exported skills carry each workflow's calls.
 
 **Stage reports; commit enforces.** A stage writes the proposed axes into the player's unsaved draft, commits nothing, and returns the composed draft's `diagnostics`; omit the id to open a new create draft, whose minted id the response carries. The read returns the draft, its `draftVersion` (0 when none is held), the live `committedRevision` (null for an entity not created yet), a per-axis `diff` against live, `diagnostics` and `impact`. Show the player the diff and impact, and on their explicit word commit exactly the `draftVersion` and `committedRevision` that read returned — `expectedRevision: null` creates the entity at revision 1. `discard_<kind>_draft` takes the same fence on the `draftVersion`.
 
@@ -81,10 +81,9 @@ The skills ship from this repo (and inside the npm tarball, under `SKILL.md` + `
 |---|---|
 | `battlegrid` (repo root) | Connection, the multi-account `account` argument, scopes, and where the rest lives — authored here |
 | `battlegrid-agent-management` | Commission and govern intelligence agents: interview and create one against a committed strategy and an approved model, change configuration and risk limits, rebind, halt, resume, archive, and act on live positions |
-| `battlegrid-arena-play` | Enter Market Grid sessions: find an open session, read its coin pool and live market context, compose a grid with real per-coin reasoning or have an agent generate it, submit, then read results and the reasoning journal |
 | `battlegrid-officers` | Set up and govern Strategy Officers: create or change one through its draft, run one now, read when each runs and what is waiting, and apply, push or dismiss the proposals its reviews carry — never writing a review |
 | `battlegrid-market-analysis` | Read the current crypto market — regime, funding and open interest, leaders and laggards, a deep-dive on any named coin — and close with the levels worth watching |
-| `battlegrid-radar-deployment` | Put agents on standing duty: a team's Radar deployment of a coin, firing on confirmed regime flips, and per-preset Arena deployment policies, previewed before they are written and un-deployed with the blast radius stated |
+| `battlegrid-radar-deployment` | Put agents on standing duty: a team's Radar deployment of a coin, firing on confirmed regime flips, previewed before it is written and un-deployed with the blast radius stated |
 | `battlegrid-strategy-authoring` | Build a strategy from a plain-English idea: gather evidence, lock the spec, stage it into the strategy's draft, review the diff, diagnostics and impact, commit only on confirmation. Also fork, tune, restore, archive, preview |
 | `battlegrid-strategy-doctor` | Diagnose an agent that is not doing what was expected — why it has not traded, why it stopped, whether it is healthy — from typed fields, then rank the fixes with the exact lever each needs |
 | `battlegrid-strategy-examples` | Full-surface composition patterns: custom report sections and header grammar, benchmark sections, condition trees with verdicts and required conditions as the entry gate, ATR trade levels and the ATR floor, position management, plus validated desk-grade playbooks and TradingView process ports |
@@ -97,8 +96,5 @@ repository, and `skill-provenance.test.ts` fails CI on a hand edit.
 
 ## Rate limits
 
-Wagers are bounded by a daily operation count and a daily wager volume that the server configures,
-with per-user overrides. A refused wager names the limit it hit; no number is restated here, because
-a copy of a configured limit is eventually wrong where being wrong costs money. Every request also
-spends from a request budget the server announces in its handshake instructions and in the
+Every request spends from a request budget the server announces in its handshake instructions and in the
 `RateLimit-*` headers of each response.

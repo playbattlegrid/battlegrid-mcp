@@ -29,8 +29,8 @@
     "cursor",
     "battlegrid",
     "crypto",
-    "prediction",
-    "gaming"
+    "trading",
+    "agents"
   ],
   "dependencies": {
     "@modelcontextprotocol/client": "^2.3.1",

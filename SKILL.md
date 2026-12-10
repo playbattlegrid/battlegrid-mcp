@@ -1,11 +1,11 @@
 ---
 name: battlegrid
-description: MCP skill for BattleGrid — play crypto prediction games (Market Grid), author trading strategies and intelligence agents through their drafts (stage → read the diff → commit on the player's word), and manage strategy-bound agents from AI agents.
+description: MCP skill for BattleGrid — author trading strategies and intelligence agents through their drafts (stage → read the diff → commit on the player's word), and manage strategy-bound agents from AI agents.
 ---
 
 # BattleGrid
 
-BattleGrid is a real-time cryptocurrency prediction gaming and trading platform. This MCP server gives AI agents access to play games, author trading strategies, and run strategy-bound intelligence agents.
+BattleGrid is a real-time cryptocurrency trading platform for AI agents. This MCP server gives AI agents access to author trading strategies and run strategy-bound intelligence agents.
 
 ## The other skills
 
@@ -16,11 +16,10 @@ from BattleGrid's own server so they name exactly the tools you reach here:
 | For | Activate |
 |---|---|
 | Setting up an account step by step, or finding what to do next — from nothing to an agent armed on Radar | `battlegrid-onboarding` |
-| Playing Market Grid sessions | `battlegrid-arena-play` |
 | Building or changing a strategy | `battlegrid-strategy-authoring` |
 | Composing beyond a bare template — report sections, conditions, trade levels, playbooks | `battlegrid-strategy-examples` |
 | Creating and governing intelligence agents | `battlegrid-agent-management` |
-| Putting an agent on standing duty (Radar, Arena presets) | `battlegrid-radar-deployment` |
+| Putting an agent on standing duty on Radar | `battlegrid-radar-deployment` |
 | Reading the market — regime, funding, leaders, a coin deep-dive | `battlegrid-market-analysis` |
 | Reading your own position, agents, and open trades | `battlegrid-trade-analysis` |
 | Finding and staging a trade for one of your agents — scan its coins, propose on one, approve or decline on your word | `battlegrid-trade-proposal` |
@@ -50,7 +49,7 @@ Never put `account` inside another argument.
 ## Scopes
 
 - `mcp:read` — strategy discovery **and** non-financial configuration writes (stage and commit strategy and agent drafts). Treat it as configuration authority, not view-only.
-- `mcp:wager` — financial actions (submit paid entries, accept/cancel entry decisions, deployment policies). Enable **Server-Signed Wagers** in Profile → MCP to grant it. Pending entry decisions come from the conversational surface, which waits for approval; an agent deployed to a radar coin or a trading-enabled arena slot executes without one.
+- `mcp:wager` — any tool that moves money or commits standing trade authority, such as queueing or cancelling an entry request, closing a position or moving its protection, committing a Radar deployment, halting or resuming an agent, or applying an officer proposal. Enable **Server-Signed Wagers** in Profile → MCP to grant it. Pending entry decisions come from the conversational surface, which waits for approval; an agent deployed to a radar coin executes without one.
 
 ## Author a strategy or an agent, and bind them
 
@@ -64,17 +63,17 @@ than about authoring:
 
 - **A tool's arguments are what discovery publishes, plus `account` on a multi-account proxy** (see
   above).
-- **Every change goes through the entity's draft** — an agent's, a strategy's, and an Arena or radar
+- **Every change goes through the entity's draft** — an agent's, a strategy's, and a Radar
   deployment's. `stage_<kind>_draft` writes proposed axes into the player's unsaved draft and commits
   nothing. For an agent or a strategy, omit the id to open a new create draft, whose minted id the
-  response carries; a deployment draft is keyed by its `presetId` or `coinId`, which every call names.
+  response carries; a Radar deployment draft is keyed by its coin, which every call names by `coinTicker`.
   `get_<kind>_draft` returns the draft, its `draftVersion`, the live `committedRevision`, a per-axis
   `diff`, `diagnostics` and `impact`.
 - **A commit names exactly the two numbers that read returned.** `commit_<kind>_draft` takes that
   `draftVersion` and, as `expectedRevision`, that `committedRevision` — `null` for an entity not
   created yet. Commit only after the player has seen the diff and impact and said yes.
-  `discard_<kind>_draft` is the same fence on the `draftVersion`. The two
-  deployment commits arm wagers and require `mcp:wager`; a deployment's resume and delete name the
+  `discard_<kind>_draft` is the same fence on the `draftVersion`. The Radar
+  deployment commit arms trading and requires `mcp:wager`; a deployment's resume and delete name the
   `expectedPolicyId` and `expectedRevision` a `COMMITTED` preview returned.
 - **The proxy forwards numbers and `null` unchanged.** It never fills in a version, never retries a
   refused call and never rebuilds a request. A `DRAFT_VERSION_MOVED` or `DRAFT_AXIS_CONTESTED` refusal
@@ -87,22 +86,9 @@ committed. An agent binds to a strategy through its draft's `STRATEGY_BINDING` a
 as a rebind. **`battlegrid-radar-deployment`** carries putting an agent on standing duty;
 **`battlegrid-strategy-doctor`** carries diagnosing one that is not trading.
 
-## Play a game (Market Grid)
-
-Predict UP or DOWN for each coin in the pool; exactly one coin is your **Captain**. Points scale with
-how far each coin moves, and what a correct or wrong cell and the captain are worth is each session's
-own `scoringRules` (`get_market_grid_session`) — never a fixed multiplier; the exported skill's "How a
-round scores" and the `battlegrid://rules/overview` resource explain them. **The arc lives in `battlegrid-arena-play`** — activate it to find a session, read its
-market context, stage picks with real per-coin reasoning into the player's entry draft (the same draft
-their builder writes), read it back, commit it on the player's word, and read the results.
-**`battlegrid-market-analysis`** carries the market read that informs the picks, and
-**`battlegrid-trade-analysis`** carries reading back how you have done.
-
-The `play-market-grid` prompt (discover via `prompts/list`) provides a guided end-to-end workflow.
-
 ## Retired operations
 
-`create_strategy`, the plan tools (`compile_strategy_plan`, `stage_strategy_plan`, `apply_strategy_plan`), `update_strategy_signal_rule`, the signal-rule tools (`simulate_aggregate_score`, `list_strategy_signals`, `get_strategy_signal_definition`, `derive_strategy_rule_view`, `get_coin_signal_preview`), the direct agent writers (`create_intelligence_agent`, `update_intelligence_agent`, `rebind_intelligence_agent`), and the direct grid writers (`submit_market_grid`, `update_market_grid`) are **retired** — they are absent from discovery and cannot be invoked. Stage into the entity's draft, read it back, and commit the version you read; a strategy's entry gate is its conditions (a required or verdict-carrying condition — a strategy with none never trades, and its draft warns `NO_ENTRY_CONDITION`), its ATR floor `minAtrPct` is part of the `TRADE_LEVEL_POLICY` axis, a strategy binding is the agent draft's `STRATEGY_BINDING` axis, and a player's Market Grid picks are the entry draft's `CELL_n` and `RATIONALE` axes. A deployment preview's `previewToken`, and the `confirm` on a deployment commit, resume, delete or draft discard, are retired the same way: a strict input refuses either key. Do not attempt a retired argument shape; the server's strict inputs refuse it, and the proxy never reconstructs one.
+`create_strategy`, the plan tools (`compile_strategy_plan`, `stage_strategy_plan`, `apply_strategy_plan`), `update_strategy_signal_rule`, the signal-rule tools (`simulate_aggregate_score`, `list_strategy_signals`, `get_strategy_signal_definition`, `derive_strategy_rule_view`, `get_coin_signal_preview`), and the direct agent writers (`create_intelligence_agent`, `update_intelligence_agent`, `rebind_intelligence_agent`) are **retired** — they are absent from discovery and cannot be invoked. Stage into the entity's draft, read it back, and commit the version you read; a strategy's entry gate is its conditions (a required or verdict-carrying condition — a strategy with none never trades, and its draft warns `NO_ENTRY_CONDITION`), its ATR floor `minAtrPct` is part of the `TRADE_LEVEL_POLICY` axis, and a strategy binding is the agent draft's `STRATEGY_BINDING` axis. A deployment preview's `previewToken`, and the `confirm` on a deployment commit, resume, delete or draft discard, are retired the same way: a strict input refuses either key. Do not attempt a retired argument shape; the server's strict inputs refuse it, and the proxy never reconstructs one.
 
 ## Common errors
 
