@@ -3,7 +3,7 @@
 [![npm version](https://img.shields.io/npm/v/@battlegrid/mcp-server)](https://www.npmjs.com/package/@battlegrid/mcp-server)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 
-MCP server for [BattleGrid](https://battlegrid.trade) — play crypto prediction games, author trading strategies, and manage intelligence agents from AI agents.
+MCP server for [BattleGrid](https://battlegrid.trade) — author trading strategies and manage intelligence agents from AI agents.
 
 It is a thin, authenticated **stdio proxy** to BattleGrid's remote MCP server (Stripe `@stripe/mcp` pattern — no business logic). It discovers tools, prompts, and resources live from the server and re-exposes them to local MCP clients (Claude Desktop, Claude Code, Cursor). Capabilities are always **discovered live** — this package never hardcodes the tool catalog.
 
@@ -37,6 +37,114 @@ From v31 the proxy reads the contract version out of the upstream handshake at c
 Seeing package `31.x` alongside handshake `battlegrid@33.x` — the package **behind** the contract — is the system working, not a missed release. That is the pair that looks alarming and is not: the contract moved, and no release here was needed. Both numbers are printed to stderr at startup, labelled.
 
 **What this changes for you:** nothing about how you call anything. Upgrading the package no longer waits on a server deploy, and a server deploy no longer strands you on a package that names the wrong contract — reconnect and the announcement follows. **Contract breaking-change notes are no longer keyed to package versions**, since a contract move is no longer a release here; the v11-and-earlier notes below are kept as history, and the live vocabulary is always discovery.
+
+## Contract history — v196 → v206 (Market Grid leaves)
+
+**Every version from v196 to v206 is MAJOR: Market Grid, its Challenge Round, its agent grid generation, its Arena
+deployments, its crowd metrics, its records and finally its game type leave the contract.** No tool is added in place of
+a retired one. Each bullet names the version that made the change. A client written against v195 must stop calling the
+retired tools, stop sending the removed inputs, and tolerate the removed keys and the narrowed enums below.
+v204.1 and v204.2 are MINOR and not Market Grid's; they are not listed here.
+
+### Retired tools — absent from discovery, refused if called
+
+- **v197**: `generate_agent_grid`, `submit_agent_grid`, `test_generate_deployment_grid`,
+  `list_agent_market_grid_decisions`.
+- **v198**: every Arena deployment tool — `get_deployment_policy`, `list_deployment_policies`,
+  `pause_deployment_policy`, `resume_deployment_policy`, `delete_deployment_policy`, `preview_deployment_resolution`,
+  `stage_deployment_policy_draft`, `get_deployment_policy_draft`, `commit_deployment_policy_draft`,
+  `list_deployment_policy_drafts`, `discard_deployment_policy_draft` — and `get_agent_automation_status`.
+  `get_agents_hub` serves each agent's Radar deployments and run state.
+- **v199**: every Market Grid play tool — `list_game_presets`, `list_market_grid_sessions`, `get_market_grid_session`,
+  `check_market_grid_submission`, `get_market_grid_results`, `get_market_grid_player_grid`,
+  `list_my_market_grid_entries`, `get_my_market_grid_entry`, `random_submit_market_grid`,
+  `cancel_market_grid_submission`, `stage_market_grid_entry_draft`, `get_market_grid_entry_draft`,
+  `commit_market_grid_entry_draft`, `list_market_grid_entry_drafts`, `discard_market_grid_entry_draft`.
+- **v202**: `get_leaderboard`.
+
+### Retired prompts, resources, workflows and skills (v199)
+
+- Prompts `play-market-grid`, `analyze-market`, `check-performance` and `strategy-guide`. `author-strategy` stays.
+- Resources `battlegrid://rules/overview`, `battlegrid://reference/grid-format` and `battlegrid://guide/quick-start`.
+  `battlegrid://guide/workflows` stays.
+- The `play` workflow card and its routing line, and the paid-play session rule. The scopes rule no longer names a
+  session entry; the drafts rule names agents, strategies and Radar deployments.
+- The skill `arena-play` leaves the shipped set, so `battlegrid-arena-play` leaves this package with the next skills
+  export.
+
+### Rejected input — a call the earlier contract accepted is refused
+
+- **v199**: `get_market_context`, `get_agent_prompt_context_preview`, `get_context_sources_preview` and
+  `get_context_source_full_preview` take no `sessionId`, and `primaryTimeframe` is required.
+- **v203**: `get_context_sources_preview`, `get_context_source_full_preview` and `get_agent_prompt_context_preview`
+  take no `gameType`; naming it is refused as an unknown key.
+- **v204**: the crowd metrics (`CROWD_PICK`, `CROWD_UPBIAS`, `CROWD_ACC`, `CROWD_CAPT`, their `_LIVE` twins and the
+  eight `CROWD_…_Z` scores), `SETTLED_AT` and the verdicts `FLOW_ALIGN`, `SMART_RETAIL`, `CAPTAIN_CONF` and
+  `CONFIDENCE` leave the metric vocabulary; a custom column on one is refused with `REPORT_COLUMN_METRIC_UNKNOWN`.
+  The section keys `includeCrowdIntelligence` and `includeCvdCrowdConvergence`, and the `get_market_context` modules
+  `crowdIntelligence` and `cvdCrowdConvergence`, are refused. A clause or marker naming a retired header or a
+  session-field scalar is refused with `CONDITION_COLUMN_UNKNOWN` or `MARKET_READ_MARKER_UNKNOWN`.
+
+### Removed output — keys a client must stop reading
+
+- **v196**: `get_entry_decision` loses `challenge`; `get_signal_log` and `get_public_agent_signal_log_detail` lose
+  `challenge`. A log the Challenge Round wrote keeps its `signalSource` of `ARENA_CHALLENGE`.
+- **v197**: `list_approved_models`' `costEstimates` loses `ARENA_REVIEW` and `GRID_GENERATION`.
+- **v198**: `get_agents_hub` rows lose `arenaPolicyCount`, `deploymentCount` and `deployments.arenas`. The agent record
+  (`get_intelligence_agent`, `list_intelligence_agents`, and the receipts of `activate_intelligence_agent` and
+  `archive_intelligence_agent`) loses `activeGameCount` and `hasActiveAssignments`; `list_intelligence_agents` loses
+  `arenaDeployedAgentCount`. An agent draft's impact loses `deployedPresetCount`. `get_onboarding_requirements` loses
+  its `ARENA_DEPLOYMENT` rung and `nextBranch`; `deployed` is true exactly when agents are armed on Radar.
+  `get_trading_config_catalog`'s bounds lose `agentMinConfidenceFloor` and `agentMinConfidenceFloorPercent`.
+- **v199**: `get_market_context` loses `sessionId`.
+- **v200**: `get_account_state` loses `dailyWagerCaps`.
+- **v201**: `get_context_sources_preview` loses `sessionId`; `get_agent_prompt_context_preview` loses
+  `preview.sessionId`.
+- **v202**: `get_account_state` loses `stats` (`level`, `rank`, `tierClass`, `totalGames`, `winRate`, `avgRank`,
+  `totalWagered`).
+- **v203**: `list_user_active_positions` loses `positions[].marketGridSessionId`; `get_agent_activity_feed` loses
+  `events[].marketGridSessionId`; `get_agent_conviction_calibration` and `get_conviction_calibration_breakdown` lose
+  `deploymentRules`; `get_agent_prompt_context_preview` loses `preview.gameType`.
+- **v204**: `list_strategy_vocabulary` loses `scalarFamilies`; an agent's `contextSources` loses its two crowd toggles;
+  a condition-exit evidence row loses `crowdSettledAt`.
+- **v205**: `get_agent_conviction_calibration` and `get_conviction_calibration_breakdown` lose `provenanceMix`;
+  `get_agent_prompt_context_preview.preview.context` loses `sessionStatus`, `startsAt`, `lockAt`, `settleAt`,
+  `millisecondsSinceOpeningBell`, `millisecondsToLock`, `millisecondsToSettle` and `scoring`;
+  `get_agent_explorer.entries[]` loses `gridAccuracyPercent`; `get_market_context` loses `presetDisplayName` and
+  `gridSize`. A refusal no longer carries `details.sessionStatus`.
+
+### Narrowed enums — a decoder must tolerate fewer members
+
+- **v197**: `get_agent_activity_feed`'s `eventType` loses `GRID_UPDATED_VIA_MCP`.
+- **v198**: `hubStatus` loses `ARENA_DEPLOYED`; an archive or delete refusal's blockers lose `DEPLOYED`; a conflict's
+  `details.reason` loses `ARENA_DEPLOYMENT_MOVED`; the served error codes lose `POLICY_RESOLVES_IDLE`; the onboarding
+  reasons and remedies lose `NOT_DEPLOYED` and `DEPLOY_ARENA`.
+- **v201**: `AgentArchiveBlockerReason` loses `ACTIVE_SESSION`: an archive, delete or team move is not refused for an
+  agent in a session.
+- **v203**: the refusals `CONDITION_OPERAND_UNSERVABLE` and `CONDITION_OPERAND_UNSERVED_IN_LANE` are retired.
+- **v204**: the metric family `crowd`, the output kind `date`, and the prompt-section kinds `crowd-intelligence`,
+  `cvd-crowd-convergence` and `session-field` leave.
+- **v205**: the served error codes lose `INVALID_DEPLOYMENT_POLICY`.
+- **v206**: `get_agent_activity_feed.events[].eventType` loses 27 members, none recorded by any writer:
+  `AGENT_PAUSED`, `AGENT_RESUMED`, `AUTO_SUBMIT_TRIGGERED`, `GRID_GENERATED`, `GRID_SUBMITTED`, `GRID_SKIPPED`,
+  `GRID_STOOD_ASIDE`, `GRID_ENTRY_RESOLVED`, `SESSION_SETTLED`, `SUMMARY_GENERATED`, `COST_LIMIT_REACHED`, `ERROR`,
+  `AGENT_ASSIGNED_TO_PRESET`, `AGENT_UNASSIGNED_FROM_PRESET`, `MULTI_AGENT_DISPATCHED`, `AGENT_OUTCOMPETED`,
+  `AGENT_WON_COMPETITION`, `INSUFFICIENT_FUNDS`, `NO_WALLET_CONSENT`, `REASSESSMENT_TRIGGERED`,
+  `REASSESSMENT_KEPT_GRID`, `REASSESSMENT_UPDATED_GRID`, `REASSESSMENT_STOOD_DOWN`, `TEST_GENERATION_TRIGGERED`,
+  `TEST_GENERATION_COMPLETED`, `AGENT_FUNDS_COMMITTED_WAGER` and `GRID_SUBMITTED_VIA_MCP`. Thirteen remain:
+  `AGENT_CREATED`, `TRADING_BALANCE_BELOW_THRESHOLD`, `AGENT_FUNDS_COMMITTED_TRADE`, `AGENT_BLOCKED_NO_ALLOCATION`,
+  `AGENT_BLOCKED_TEAM_PAUSED`, `AGENT_HALTED_DRAWDOWN_BREACH`, `AGENT_HALTED_DAILY_LOSS`, `AGENT_HALTED_VENUE_REFUSAL`,
+  `AGENT_DRAWDOWN_BASELINE_RESET`, `AGENT_BLOCKED_APPROVAL_EXPIRED`, `AGENT_ADMISSION_RESTORED`, `AGENT_MODEL_RETIRED`
+  and `AGENT_MODEL_NOT_PAYABLE`.
+
+### Changed text
+
+- **v199**: the server instructions open on an AI agent trading platform and no longer point to the grid-format
+  resource; `get_account_state` states that `mcpWagerEnabled` bounds no MCP tool.
+- **v205**: the hard-rules section of every context preview keeps only its two platform lines; its section id and kind
+  are unchanged.
+- **v206**: `get_agent_activity_feed`'s description names what the feed carries: funds committed to a trade,
+  trading-balance notices, halts and admission blocks, model moves, and lifecycle events.
 
 ## Contract history — v190 (closed paper wallets leave the account state for a list of their own)
 
@@ -5854,7 +5962,7 @@ If a key fails identity discovery (revoked, invalid), it is skipped with a warni
 
 Each account supports one active key at a time. Generating a new key automatically revokes the previous one — restart any running proxy process afterward, since keys are read once at startup.
 
-For paid games and autonomous wagering, enable **Server-Signed Wagers** in the MCP tab (`mcp:wager` scope). Strategy discovery and non-financial configuration writes only need `mcp:read`.
+For actions that move money or commit standing trade authority, enable **Server-Signed Wagers** in the MCP tab (`mcp:wager` scope). Strategy discovery and non-financial configuration writes only need `mcp:read`.
 
 ## Strategy and agent authoring (stage → read → commit)
 
@@ -5872,7 +5980,7 @@ Strategies and intelligence agents change only through their drafts, with one to
 
 ## Capabilities
 
-Tools, prompts, and resources are **discovered live** from the connected server via `tools/list`, `prompts/list`, and `resources/list`. This package intentionally does not copy the server's catalog, formulas, or defaults — inspect the live connection for the authoritative, current surface. Broadly, the server exposes game play (Market Grid), market context, account state, leaderboards, intelligence agents and automation, strategy discovery/authoring, and trading signals/decisions.
+Tools, prompts, and resources are **discovered live** from the connected server via `tools/list`, `prompts/list`, and `resources/list`. This package intentionally does not copy the server's catalog, formulas, or defaults — inspect the live connection for the authoritative, current surface. Broadly, the server exposes market context, account state, intelligence agents and their Radar deployments, Strategy Officers, strategy discovery/authoring, and trading signals/decisions.
 
 ## Environment variables
 
@@ -6029,10 +6137,9 @@ you reach over MCP:
 | Skill | Teaches |
 |---|---|
 | `battlegrid-agent-management` | Commission and govern intelligence agents: interview and create one against a committed strategy and an approved model, change configuration and risk limits, rebind, halt, resume, archive, and act on live positions |
-| `battlegrid-arena-play` | Enter Market Grid sessions: find an open session, read its coin pool and live market context, compose a grid with real per-coin reasoning or have an agent generate it, submit, then read results and the reasoning journal |
 | `battlegrid-officers` | Set up and govern Strategy Officers: create or change one through its draft, run one now, read when each runs and what is waiting, and apply, push or dismiss the proposals its reviews carry — never writing a review |
 | `battlegrid-market-analysis` | Read the current crypto market — regime, funding and open interest, leaders and laggards, a deep-dive on any named coin — and close with the levels worth watching |
-| `battlegrid-radar-deployment` | Put agents on standing duty: per-coin Radar policies that fire on confirmed regime flips, and per-preset Arena deployment policies, previewed before they are written and un-deployed with the blast radius stated |
+| `battlegrid-radar-deployment` | Put agents on standing duty: per-coin Radar policies that fire on confirmed regime flips, previewed before they are written and un-deployed with the blast radius stated |
 | `battlegrid-strategy-authoring` | Build a strategy from a plain-English idea: gather evidence, lock the spec, stage it into the strategy's draft, review the diff, diagnostics and impact, commit only on confirmation. Also fork, tune, restore, archive, preview |
 | `battlegrid-strategy-doctor` | Diagnose an agent that is not doing what was expected — why it has not traded, why it stopped, whether it is healthy — from typed fields, then rank the fixes with the exact lever each needs |
 | `battlegrid-strategy-examples` | Full-surface composition patterns: custom report sections and header grammar, benchmark sections, condition trees with verdicts and enforcement gates, tiered signal weights and the aggregate gate math, routing gates, ATR trade levels, position management, plus validated desk-grade playbooks and TradingView process ports |
