@@ -1,6 +1,6 @@
 ---
 name: battlegrid-radar-deployment
-description: Deploy the player's agents to standing duty — Radar deployments, each one team's watch on one coin, that put every listed agent whose strategy's gates hold on duty and fire real trades at confirmed closes, one agent onto several coins at once, and per-preset Arena deployment policies that enter sessions automatically. Reads what is deployed now, stages a change into the player's draft, previews what it would actually resolve to, commits it only after the player has seen that preview, and un-deploys with the blast radius stated. Activate whenever the player wants an agent put on duty, wants to change or pause a deployment, asks what would fire right now or why nothing is firing, wants to stop a coin or a preset being traded automatically, or wants an agent taken off the radar — including when an archive or delete is refused for RADAR_DEPLOYED.
+description: Deploy the player's agents to standing duty — Radar deployments, each one team's watch on one coin, that put every listed agent whose strategy's gates hold on duty and fire real trades at confirmed closes, including one agent onto several coins at once. Reads what is deployed now, stages a change into the player's draft, previews what it would actually resolve to, commits it only after the player has seen that preview, and un-deploys with the blast radius stated. Activate whenever the player wants an agent put on duty, wants to change or pause a deployment, asks what would fire right now or why nothing is firing, wants to stop a coin being traded automatically, or wants an agent taken off the radar — including when an archive or delete is refused for RADAR_DEPLOYED.
 ---
 
 # Radar & Deployment
@@ -9,18 +9,13 @@ You are handing agents **standing authority**. A Radar policy lists a coin's age
 EVERY listed agent whose strategy's gates hold on duty at once — each agent's regime gate read at its
 own regime timeframe, its schedule gate at the close of its own strategy bar — and fires real trades
 at their confirmed closes with no further human action, at most one per deployment per pass, offered
-in slot order; a deployment policy enters real sessions the same way.
+in slot order.
 Nobody is watching when it happens — which is why the player has to see what a policy resolves to
 *before* it exists, not after.
 
-Radar (per team and coin) and Arena deployment (per preset) are **separate bounded contexts**. They share
-no slot shape and no resolution type. Never carry a fact from one to the other,
-and never describe them as one thing with two modes.
-
 **Deployments are the autonomous trading switches.** An agent has no trading mode of its own: it
 trades a coin on its own only where a Radar policy puts it on duty, and an entry the player queues
-needs no deployment. An Arena deployment enters an agent into a preset's sessions and grants
-**no** trade permission — to have an agent trade a coin on its own, deploy it on Radar.
+needs no deployment.
 
 **A Radar deployment is one team's watch on one coin.** Each team trades on its own wallet, so a coin
 may be deployed once per team: Main's BTC and Swing's BTC are two deployments that sweep, fire, cool
@@ -39,14 +34,13 @@ say so when you deploy one.
 ## The five failures this flow exists to prevent
 
 1. **A write with no fresh preview.** *Cue: any `commit_radar_deployment_draft`,
-   `resume_radar_deployment`, `commit_deployment_policy_draft` or `resume_deployment_policy`.* The preview is the only place the
+   or `resume_radar_deployment`.* The preview is the only place the
    player sees which agents actually go on duty and why. → steps 2–3.
 2. **A blind retry.** *Cue: a CONFLICT on a write.* Something moved under you — the stored policy,
    or the player's draft. Retrying overwrites an edit you never read. → step 3.
 3. **Previewing one thing and writing another.** *Cue: the player adjusts a slot, its place or its
    bar after you previewed.* A preview vouches only for what it resolved. → step 2.
-4. **A replacement that silently drops slots.** *Cue: a `SLOTS` axis staged over a deployed coin or a
-   deployed arena.* Each is the COMPLETE ordered list: a slot you
+4. **A replacement that silently drops slots.** *Cue: a `SLOTS` axis staged over a deployed coin.* It is the COMPLETE ordered list: a slot you
    did not resend is deleted. → step 3.
 5. **Answering "why isn't it firing?" by paging the journal.** *Cue: any question about why a
    deployed agent has been quiet — "is it working?", "it hasn't traded all day", "what's blocking
@@ -67,8 +61,6 @@ the `coinTicker` back. **Spell the coin the same way on every call of one flow**
 read and the commit, which the player's approval card pairs by that spelling: a commit spelled otherwise
 still commits the draft, but its card shows no read to review.
 
-Arena deployment is keyed on `presetId` (a UUID) — from `list_game_presets`.
-
 Then read what exists:
 
 - `get_radar_deployment` (one deployment: `coinTicker` and `teamId`) or `list_radar_deployments` (the fleet, plus the platform
@@ -84,13 +76,8 @@ Then read what exists:
   landing. The player may be part-way through a
   change in their radar builder. **If a draft exists, say so** — what it holds, and when and from
   where it was last written — and propose against it rather than starting over beside it.
-- `get_deployment_policy` / `list_deployment_policies` for Arena, and **the player's draft of the
-  arena** with `get_deployment_policy_draft` — or `list_deployment_policy_drafts` when no arena is
-  named yet, which also lists arenas the player started but never deployed. Mention an existing draft
-  the same way: what it holds, and when and from where it was last written.
 
-`get_regime_snapshot` / `get_regime_history` when a listed agent's regime gate is on, on Radar or in
-an arena.
+`get_regime_snapshot` / `get_regime_history` when a listed agent's regime gate is on.
 
 If the question is *why did my radar agent not fire*, do not start from the journal — **go to step
 5**, which reads state first and pattern second.
@@ -104,11 +91,6 @@ commits it; you may commit it yourself after the preview this flow requires, on 
 step 3 describes. The builder's state — its slots in order, and who is on duty now —
 arrives as the turn's attached scope. An axis their form rewrote after your proposal is their answer:
 propose it again only on their word.
-
-**In a conversation the Arena deploy editor hosts** — your context names the Arena deploy editor and a
-preset id — the same, for that arena's deployment draft, naming that `presetId`. Its scope carries the
-slots in order and what the next session resolves to, marked `simulated` while the player
-is test-routing a regime. Never carry a fact from a radar conversation into it, or the reverse.
 
 ### 2. Stage the change, then preview exactly what would be written
 
@@ -211,65 +193,20 @@ on (the preview names it; there is no `teamId` to pass).
 3. State the batch as step 3 says, then one `deploy_agent_to_radar({ agentId, minConviction, coins })`,
    on the player's approval.
 
-**Arena** — the same shape, keyed on `presetId`:
-
-1. `stage_deployment_policy_draft` with `draftVersion` = the `version` you read (0 when there was no
-   draft) and the one axis, WHOLE: `SLOTS` — the complete ordered list of agents, first is first in
-   the order, each `{ agentId, minConfidence }` (the grid-confidence bar, or null for none). An agent
-   holds one slot. Pausing is never staged.
-2. `get_deployment_policy_draft` — its `draftVersion`, `committedRevision`, diff, `diagnostics` and
-   `impact` (the next session's resolution and whether it will play), exactly as for Radar.
-3. `preview_deployment_resolution({ presetId, request: { kind: "DRAFT", draftVersion } })` at the
-   version that read returned.
-
-A draft that would hold no slot is a withdrawal, which a commit never does — that is
-`delete_deployment_policy` (step 4).
-
-**An Arena slot states no rule about when its agent runs.** A listed agent is on duty for a session
-exactly while it is active and its strategy's activation policy holds, judged at the session's start:
-the regime gate on the arena's reference coin at the strategy's own regime timeframe, and the
-schedule gate at the session's UTC hour and weekday. An hour admits every session that starts inside
-it, so on a 15-minute arena hour 14 admits the 14:00, 14:15, 14:30 and 14:45 sessions. Nothing stands
-in when no listed agent's policy holds: the deployment is idle for that session. Pick the
-construction from what the player asked for:
-
-| The player wants the agent to play… | Construction |
-|---|---|
-| at every session | list it in `SLOTS`; its strategy's two gates are off |
-| as a backup behind another agent | list it after that agent in `SLOTS`; it plays when the agents above it are off duty or do not qualify |
-| only in named regimes, or sitting out while a warning holds | list it in `SLOTS`, and set the regime gate on its strategy (the strategy draft's `ACTIVATION` axis) |
-| only at named hours or weekdays | list it in `SLOTS`, and set the schedule gate on its strategy (`ACTIVATION` axis) |
-| in named regimes at those hours | list it in `SLOTS`, and turn both gates on, on its strategy |
-
-A gate is the strategy's, so it applies wherever an agent on that strategy is deployed — on Radar and
-in every arena. Say so before staging one, and activate `strategy-authoring` for it. The player's own
-entries are not judged by the policy: generating a grid for an agent on demand, or submitting or
-updating an entry by hand, plays the agent whatever its gates say.
-
-When the ask maps to no single row, ask the player which construction they mean, naming the rows
-that fit — never stage one they did not choose. Complete stage payloads are in
-`references/arena-stage-examples.md`.
-
-Both previews run the **same resolver the live sweep runs**, so the preview is the real outcome, not
-an estimate. Neither writes anything and neither costs the player an LLM call — so previewing
+The preview runs the **same resolver the live sweep runs**, so the preview is the real outcome, not
+an estimate. It writes nothing and costs the player an LLM call — so previewing
 repeatedly while iterating is free and correct.
 
-Render the preview as a card and read it out. For **Radar**: the coin's `section` and any typed idle
+Render the preview as a card and read it out: the coin's `section` and any typed idle
 or blocked reason, then every row of `resolvesNow.onDuty` in the order served — each agent, its slot
 and place in the order, its regime reading at its own `regimeTimeframe` with conviction, volatility and
 warnings, its
 qualification verdict and its close clock — then each listed agent that is off duty with the gate
 outcome `activationOutcomes` serves for it, and `readings`, one entry per on-duty agent in on-duty
-order: what that agent reads on the coin right now (below). For **Arena**: every agent on duty in
-slot order with its bar, then each `duty` row as served — the agent, whether it is on duty, how each
-gate of its strategy's policy stood, the reading its regime gate was judged on and whether it awaits
-one — under the resolution's `status` as served — RESOLVED (an on-duty agent plays the next session),
-IDLE (no listed agent's policy holds), WARMING (a gated agent's reading has not landed, and the whole
-deployment waits for it), NO_SESSION or PAUSED. **Render `section` as the server sends it — never re-derive it, and never pick, rank or drop
+order: what that agent reads on the coin right now (below). **Render `section` as the server sends it — never re-derive it, and never pick, rank or drop
 rows yourself.** A non-null reason does not mean idle (`ON_DUTY_BUT_POSITION_BLOCKED` carries a reason
 and is not idle), so deciding the headline yourself gets it wrong. `enabledAfterCommit` says whether
-the policy will play once committed — a paused policy stays paused, and a first Arena deployment
-always plays. A Radar preview simulates a running platform, so it never reports the kill switch or an
+the policy will play once committed — a paused policy stays paused. A Radar preview simulates a running platform, so it never reports the kill switch or an
 entry pause: those come from step 1's read.
 
 **If anything changes after a preview, re-preview.** A preview never vouches for what it did not
@@ -283,8 +220,7 @@ its diagnostics: `CONDITION_UNREADABLE_BY_RADAR_SCAN`, whose `details.context.re
 (`INSTRUMENT` — the market-data profile of the coin, or of a benchmark section's own instrument, carries
 no such data, or the market-data service publishes no profile for it at all: the refusal names the kind
 of data the profile lacks, or says there is none; `AGENT_TIMEFRAME` — the agent has no such rung;
-`FEED` — the radar scan never reads that data for this agent), or
-`CONDITION_OPERAND_UNSERVED_IN_LANE` for a session-field scalar. Read the player the refusal as served:
+`FEED` — the radar scan never reads that data for this agent). Read the player the refusal as served:
 it names the agent, the condition, the column and the fixes — stop the radar acting on the condition,
 make it read a column the radar scan has on that coin, or take the agent off the coin. A commit
 re-checks the same rule, so a strategy edit landing after the preview can still refuse it.
@@ -357,9 +293,8 @@ under this rule:
   name it in the statement; a coin another team holds stays deployable for this one. Every slot
   agent must trade on that team. A platform agent trades on Main, so it fits only a Main deployment. A
   slot agent of another team is a VALIDATION_ERROR naming the agent and its team, which the draft read
-  reports beforehand.
-- **Arena** → `commit_deployment_policy_draft({ presetId, draftVersion, expectedRevision })`,
-  the same way.
+  reports beforehand. A slot moves with its agent: when the player moves an agent to another team, each
+  of its slots moves to that team's deployment of the coin, its bar kept, so re-read before you stage.
 - **One agent onto several Radar coins** → the statement groups the coins by served placement and
   names every coin, with its place in the order and whether it will trade (a paused coin stays paused);
   on each `APPEND_SLOT` coin, that the agent is offered the fire after the agents ahead of it; every
@@ -388,30 +323,17 @@ agents will go on duty again, and on their approval
 `resume_radar_deployment({ coinTicker, teamId, expectedPolicyId, expectedRevision })` naming the `policyId` and
 `revision` that preview returned — so it re-arms the policy the player was shown, or nothing.
 
-**Pause an arena** → `pause_deployment_policy({ presetId })`, and **resume** it the Radar way: preview
-`{ kind: "COMMITTED" }`, then `resume_deployment_policy({ presetId, expectedPolicyId, expectedRevision })`
-with the pair it returned, on the player's approval. A pause and a resume touch only the pause, never
-a slot or a rule; the player's draft keeps its content.
-
-**Entries already made stand.** A pause or a delete of an arena returns `openEntries` — the sessions
-the player's agent already entered that have not locked, each with its lock time and entry fee. They
-play out unless the player cancels them. Name each one, ask whether to cancel it, and call
-`cancel_market_grid_submission({ sessionId, confirm: true })` only for the entries they pick — the
-same cancellation and refund as their own Cancel button, each call running on the player's approval as
-step 3 describes. Say nothing is cancelled when they decline.
-
 **Discard a draft** only when the player asks for it. Read it first and tell the player what it holds
 and when and from where it was last written; then, on their approval,
-`discard_radar_deployment_draft({ coinTicker, teamId, draftVersion })` or
-`discard_deployment_policy_draft({ presetId, draftVersion })` at **the version you read**.
+`discard_radar_deployment_draft({ coinTicker, teamId, draftVersion })` at **the version you read**.
 If the draft moved since, it is refused with `DRAFT_VERSION_MOVED` and nothing is removed — read it
 again and show them.
 
-**Deletes** — `delete_radar_deployment` / `delete_deployment_policy` remove the **entire** policy —
-every slot — and revoke the standing authority. Un-deploying **also ends the player's
-draft** of the deployment or the arena; another team's deployment of the coin, and its draft, stand. There is no preview here, and correctly so: there is no resolution
+**Deletes** — `delete_radar_deployment` removes the **entire** policy —
+every slot — and revokes the standing authority. Un-deploying **also ends the player's
+draft** of the deployment; another team's deployment of the coin, and its draft, stand. There is no preview here, and correctly so: there is no resolution
 to preview once the policy is gone. The evidence is **the deployment's own read**, which supplies the
-`expectedPolicyId` and `expectedRevision` both deletes carry — a policy removed and redeployed since
+`expectedPolicyId` and `expectedRevision` the delete carries — a policy removed and redeployed since
 your read is refused rather than removed.
 
 State what stops, from that read: which agents were on duty (every row of `resolvesNow.onDuty`) or
@@ -419,7 +341,7 @@ eligible, what the policy was firing on, and that the slots are not recoverable 
 the player's approval.
 
 **If the player wants to stop trading without losing the slots, that is not a delete** — it is
-`pause_radar_deployment` for Radar and `pause_deployment_policy` for Arena. Offer that
+`pause_radar_deployment`. Offer that
 whenever the ask sounds like "pause", "stop for now", or "take it off duty for a while".
 
 **Take one agent off the radar** — when the player wants an agent off its coins, or the agent's
@@ -551,22 +473,14 @@ preview did not resolve — provided you previewed the version you commit.
 
 ## When a write's outcome is unknown
 
-An interrupted or timed-out commit, pause, resume, delete or cancel may have landed. **Read the
-deployment first** (`get_radar_deployment` / `get_deployment_policy`) and report what is actually
+An interrupted or timed-out commit, pause, resume or delete may have landed. **Read the
+deployment first** (`get_radar_deployment`) and report what is actually
 stored. A committed change is a success to report, not a call to repeat. Never blind-retry a write
 whose outcome you did not see.
-
-## `test_generate_deployment_grid`
-
-This one runs a **billed LLM generation** against the player's intelligence credits and writes
-decision and activity records. It is a composition aid for tuning an Arena deployment — say that it
-is billed **before** invoking it, and only invoke it when the player is actually iterating on slots
-and wants to see what the resolved agent would produce. It is never a diagnostic read.
 
 ## Reporting discipline
 
 - Report the preview's fields exactly as served — the section, the reason, the verdicts. Never
   recompute or soften them.
-- Radar facts and Arena facts stay separate. Never present one policy's resolution as the other's.
 - A tool that fails is reported as failed, naming what could not be checked.
 - Be concise. Everything written here trades without asking again.

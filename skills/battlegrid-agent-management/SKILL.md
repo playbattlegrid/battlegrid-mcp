@@ -107,8 +107,8 @@ agent is created on.
 balance — and default to the Main team unless the player names another. An open paper wallet from
 `get_account_state`'s `paperWallets` (every one listed there is open; `list_closed_paper_wallets` lists the closing and
 closed ones, with their final funds) is a team too: the agent is placed on it with no wallet, key or
-approval and trades simulated money there under its own risk settings. Its trades, its budget, its loss
-stops and its Market Grid spend are held on the wallet's account, whose `funds` `get_account_state`
+approval and trades simulated money there under its own risk settings. Its trades, its budget and its loss
+stops are held on the wallet's account, whose `funds` `get_account_state`
 serves once the wallet has settled a minute; its budget's `openUnrealizedPnlUsd` is `null` there. No tool serves its
 trades, signals, orders, positions or breakdown — those rows all state `REAL`, and a breakdown tool answers the wallet's
 id not found — so point the player to the wallet on My Agents for them. The
@@ -120,14 +120,6 @@ A create spends an agent slot against the player's account plan, decided by the 
 full quota is refused there as `FORBIDDEN` with `details.reason` `PLAN_LIMIT_REACHED`, naming the
 plan and its limit, with the draft unchanged. A retry of the same draft version after a
 dropped response replays the original receipt, so an ambiguous retry never spends a second slot.
-
-**When the mandate names the arena, read `get_account_state` in the same breath.** The arena needs
-Agent Wagers: `mcpWagerEnabled: false` means every entry will be refused at the fee, so say the
-arena needs it and offer the switch — **in a conversation a web Commander surface hosts, the switch
-renders beneath the account card just shown, so offer it there**, and in every other host name the
-Profile → Wallet tab path instead, because no control renders there. **Create the agent either
-way**: the consent gates entering a game, never commissioning one. A `true` flag is consent alone
-and not readiness — the pipeline's own refusal at the fee is the authority.
 
 **When the mandate is trading, the agent needs a trading wallet.** `get_account_state` reports
 `tradingWalletProvisioned`; the wallet is provisioned in the web app, where its key is signed
@@ -156,7 +148,9 @@ mid-edit in their form**, and every change you make joins it. Then:
   `agentId` and exactly the `draftVersion` and, as `expectedRevision`, the `committedRevision` that
   read returned, and `teamId: null`: a commit never moves an agent to another team, and an edit
   commit naming a team is refused. Moving an agent between teams is the player's step in the web
-  app, allowed only once the agent is drained. The commit publishes every axis the draft holds — the player's own unsaved edits
+  app, allowed once it holds no open position or live session. The move takes the
+  agent's Radar coins with it, each slot keeping its bar, and is refused when one of them cannot be
+  carried. The commit publishes every axis the draft holds — the player's own unsaved edits
   included — so the statement reads out the whole diff, not only your proposal. Where their form
   is open, their own Save is the other way to commit it.
 - **Discard** only when the player asks for it. `get_agent_draft` is the read of what a discard
@@ -179,8 +173,8 @@ again only on their word.
 
 Every one of a draft commit (an edit or a rebind), halt, resume, activate and archive runs this
 shape. For a draft commit, halt, resume and activate, the reads (`get_agent_budget`,
-`list_user_active_positions`, `get_agent_automation_status`, `get_agent_performance`,
-`list_agent_market_grid_decisions`) need no approval and cost nothing but a call — do them first,
+`list_user_active_positions`, `get_agent_performance`) need no
+approval and cost nothing but a call — do them first,
 always. An archive does not survey them: its bullet below says why.
 
 State the blast radius **from server fields, as numbers**, before the call:
@@ -202,7 +196,7 @@ State the blast radius **from server fields, as numbers**, before the call:
   untouched. The commit checks the new strategy against the coins the radar acts on for this agent;
   a refusal names the coin and the condition — surface it, never retry it unchanged.
 - **Any other draft commit** — the concrete diff from the read: each field, from what, to what. And
-  the read's `impact`: the presets it is deployed to (`deployedPresetCount`), its open positions,
+  the read's `impact`: its open positions,
   the ENABLED radar coins it is armed on (`radarArmedCoinCount` — a paused deployment still holding
   the agent is not counted; the Radar & Deployment playbook's holdings read lists every one), and
   the capital reading — its smallest
@@ -226,11 +220,10 @@ with a bumped number — that is voting on a state you have not seen. A commit r
 `nextAct: stage` names the field the diagnostics named: fix it in a stage, read, and state it again.
 
 **A refused archive names its own blockers, and that list is complete.** The refusal carries typed
-`archiveBlockers[]` — DEPLOYED / OPEN_TRADES / ACTIVE_SESSION / RADAR_DEPLOYED, each with a count.
+`archiveBlockers[]` — DEPLOYED / OPEN_TRADES / RADAR_DEPLOYED, each with a count.
 Report every blocker with its count, exactly as served, as the reason, and name what would clear it
-(un-deploy via the deployment tools, close or let the positions resolve, wait for the session to
-settle). RADAR_DEPLOYED counts paused radars too: a paused radar still holds the slot, so pausing
-does not clear it. Clearing it is the Radar & Deployment playbook's work, not this arc's: tell the
+(un-deploy via the deployment tools, close or let the positions resolve). RADAR_DEPLOYED counts
+paused radars too: a paused radar still holds the slot, so pausing does not clear it. Clearing it is the Radar & Deployment playbook's work, not this arc's: tell the
 player you are handing it to the Radar & Deployment playbook, activate `radar-deployment`, and let
 its holdings read and its one withdraw take the agent off every coin — never coin by coin. Never
 paraphrase the refusal into "it didn't work", and never retry it unchanged.

@@ -140,12 +140,10 @@ verdict — gates nothing unless it is itself marked `required`, and an exit rul
 Whether a sub-rule should be a building block or inlined is answered by the `strategy-examples`
 skill's **Building block or inline** paragraph. A strategy whose entry conditions include no
 required and no verdict-carrying condition never routes a trade: every coin fails first with
-`NO_ENTRY_CONDITION`, and its draft carries the warning of the same name. It never enters the arena
-either: an arena grid may hold only the coins and directions the entry conditions admit, so an
-agent bound to it sits out every session. It stays a valid strategy, so a strategy the player means
-to trade or play needs at least one. Before any condition is read for a trade, a coin must clear the
-ATR floor, `minAtrPct`, the TRADE_LEVEL_POLICY dial beside the stop-loss band; an arena pick is
-admitted by the entry conditions alone and reads none of the trade dials.
+`NO_ENTRY_CONDITION`, and its draft carries the warning of the same name. It stays a valid
+strategy, so a strategy the player means to trade needs at least one. Before any condition is read
+for a trade, a coin must clear the ATR floor, `minAtrPct`, the TRADE_LEVEL_POLICY dial beside the
+stop-loss band.
 
 **Read the answer, not just the call.** Each of these returns one field that decides a composition
 question you would otherwise guess — and a refusal you would otherwise earn:
@@ -159,10 +157,8 @@ question you would otherwise guess — and a refusal you would otherwise earn:
   "leave it out".
 - **The `ACTIVATION` axis says when the strategy runs.** `{ "activation": { "regime": …, "schedule": … } }`, two
   gates with a switch each, staged whole; a CREATE that stages none opens with both off. Its shape and every
-  refusal are under `## Activation` in the `strategy-examples` skill. Radar deployments, Trade Arena matches and
-  Market Grid deployments follow the policy: an agent bound to the strategy is on duty only while both gates hold.
-  Market Grid judges the policy at each session's start, and an hour of the schedule admits every session that
-  starts inside it. `get_strategy_market_hours` serves the market-hours
+  refusal are under `## Activation` in the `strategy-examples` skill. Radar deployments and Trade Arena matches
+  follow the policy: an agent bound to the strategy is on duty only while both gates hold. `get_strategy_market_hours` serves the market-hours
   presets a schedule window is filled from, and `preview_strategy_close_coverage` states how many of the strategy's
   bar closes a schedule lets an agent decide: read it before the player commits a schedule.
 - **The `entry` axis is a union keyed by its trigger.** `ON_CANDLE_CLOSE` is sent alone —
@@ -279,8 +275,8 @@ question you would otherwise guess — and a refusal you would otherwise earn:
   the bars since its break, a count that never takes `rank` or a trade level. They take `swingLength`, `confluenceFilter`
   (internal only) and `usedUpOnClose` (on, a close past the far edge uses a block up; the header carries `_close`). They
   read `null` until the column's bars hold the ATR's 800-bar window behind the block and prove the structure, so a
-  weekly column reads none. They are not the structure-zone set's quiet-candle `order block` (`STRUCT_ZONES`), which
-  is the platform's own rule. A chart draws an order-block top or bottom column as its structure's newest five active
+  weekly column reads none. They are the platform's only order blocks: the structure-zone set (`STRUCT_ZONES`) holds
+  fair value gaps alone. A chart draws an order-block top or bottom column as its structure's newest five active
   blocks.
 - The structure-zone columns (`STRUCT_ZONES` under its zone transforms, the edges `ZONE_SUPPORT_HIGH`/`_LOW`,
   `ZONE_RESIST_HIGH`/`_LOW`, and the midpoints `ZONE_SUPPORT_MID`/`ZONE_RESIST_MID`) declare one knob, `usedUpOnClose` (`flag`, default false). Off, a zone is used up by a
@@ -412,6 +408,11 @@ are where you learn what the commit would do:
 - `warnings` — observations that never refuse. `NO_ENTRY_CONDITION` means the strategy declares no
   required and no verdict-carrying entry condition, so it will never route a trade. Fix it, or carry
   it into the review as something to explain.
+  `TRAILING_ENGAGES_BEFORE_LOCK`, at `trailingTriggerR`, means trailing engages before its stop can
+  sit past break-even: the engaged trail tightens the stop toward entry, but a stop-out short of the
+  lock point still loses money. Its message names the lock point in R for each direction and the
+  remedies, a trigger to raise to and a giveback to lower to. Show the warning and its remedies to the
+  player before a commit, and stage a remedy only on their word.
 
 An empty `errors` is not a promise: the strategy quota, the name and capital feasibility are
 decided only by the commit itself.

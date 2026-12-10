@@ -11,7 +11,7 @@ engine) and names its substitutions where the catalog lacks a primitive.
 - RSI-2 (Connors)
 - VWAP reversion
 - Donchian / Turtle breakout
-- ICT / SMC (FVG + order blocks)
+- ICT / SMC (fair value gaps, order blocks)
 - Smart Money Concepts [LuxAlgo] order blocks and the BOS pullback to an order block
 - Pivot highs / lows, HH-HL structure and break of structure
 - Any pivot length (`leftBars` / `rightBars`)
@@ -111,10 +111,9 @@ rules about the columns themselves, not about porting — they live in the skill
   is `obBullHi_lvl is "touch_from_above"` after `structEvt is "BOS↑"` (`references/recipes.md`, *Order-block
   pullback*). The ATR(200) behind the high-volatility swap is windowed over 800 bars, so a candle whose range sits at
   2 × ATR can be read otherwise than on a whole-history chart.
-- **ICT / SMC (FVG + order blocks)** → `STRUCT_ZONES` is the native zone engine:
-  `zones_htf_support_type` (`bullish FVG`/`bullish order block` — the platform's own quiet-candle order block, not
-  LuxAlgo's structure-break block above), `zones_htf_support_dist
-  between 0 1.5`, `_age_bars gte 3`, HTF bias required via `MAalign_htf`. A killzone is a session window
+- **ICT / SMC (fair value gaps, order blocks)** → `STRUCT_ZONES` is the native fair value gap engine:
+  `zones_htf_support_type` (`bullish FVG`), `zones_htf_support_dist between 0 1.5`, `_age_bars gte 3`, HTF bias
+  required via `MAalign_htf`. Its order block is the structure-break one above. A killzone is a session window
   (`TRADING_SESSION`, `UTC_HOUR`) and a sweep of a previous session's extreme is `PRIOR_<S>_HIGH_SWEPT` /
   `_LOW_SWEPT`. Event *sequencing* is an entry condition's root **In order** (`op: "SEQUENCE"`,
   `within` bars — see `## Conditions` in the skill body): sweep → displacement → return to the zone is
