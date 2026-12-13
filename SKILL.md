@@ -21,10 +21,11 @@ from BattleGrid's own server so they name exactly the tools you reach here:
 | Creating and governing intelligence agents | `battlegrid-agent-management` |
 | Putting an agent on standing duty on Radar | `battlegrid-radar-deployment` |
 | Reading the market — regime, funding, leaders, a coin deep-dive | `battlegrid-market-analysis` |
-| Reading your own position, agents, and open trades | `battlegrid-trade-analysis` |
+| Reading your own position, agents, and open trades — your paper wallets' too, when you name one | `battlegrid-trade-analysis` |
 | Finding and staging a trade for one of your agents — scan its coins, propose on one, approve or decline on your word | `battlegrid-trade-proposal` |
 | Working out why an agent has not traded or has stopped | `battlegrid-strategy-doctor` |
 | Setting up a Strategy Officer, running it now, and applying, pushing or dismissing what it proposes | `battlegrid-officers` |
+| Building, entering and withdrawing a Trade Arena lineup — the roster, captain and coins, readiness before the bell, and the standing entry that pays the fee at every match | `battlegrid-trade-arena` |
 
 `battlegrid-strategy-officer` is not one to activate: it is the review procedure a Strategy Officer runs on
 BattleGrid's own server, whose review tools no external client is published, and the next skills export removes it.
@@ -49,7 +50,7 @@ Never put `account` inside another argument.
 ## Scopes
 
 - `mcp:read` — strategy discovery **and** non-financial configuration writes (stage and commit strategy and agent drafts). Treat it as configuration authority, not view-only.
-- `mcp:wager` — any tool that moves money or commits standing trade authority, such as queueing or cancelling an entry request, closing a position or moving its protection, committing a Radar deployment, halting or resuming an agent, or applying an officer proposal. Enable **Server-Signed Wagers** in Profile → MCP to grant it. Pending entry decisions come from the conversational surface, which waits for approval; an agent deployed to a radar coin executes without one.
+- `mcp:wager` — any tool that moves money or commits standing trade authority, such as queueing or cancelling an entry request, closing a position or moving its protection, committing a Radar deployment, halting or resuming an agent, applying an officer proposal, or saving a Trade Arena lineup and switching its standing entry, which takes the arena's entry fee at every match until it is switched off. Enable **Server-Signed Wagers** in Profile → MCP to grant it. Pending entry decisions come from the conversational surface, which waits for approval; an agent deployed to a radar coin executes without one.
 
 ## Author a strategy or an agent, and bind them
 
