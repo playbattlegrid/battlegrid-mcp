@@ -818,44 +818,63 @@ Every reading in this section is therefore a state.
   of that clause and `poolAboveRecl is "true"` (sellside `poolBelowRecl`). The whole conditions are
   `references/recipes.md`, *Candle at a swing and liquidity-pool sweeps*.
 
-## Activation
+## Regime policy
 
-`{ regime, schedule, enabled, regimes, volatilities, minConviction, duringWarnings, windows, hours, days }` —
-every key the policy carries, nested as below. It says when the strategy runs, as two gates, `regime` and
-`schedule`, each with its own switch. The axis is `ACTIVATION`, it carries `{ "activation": <policy> }`, and
-it is staged WHOLE: a stage replaces the policy. There is no flag over both gates. A CREATE that stages none
-opens with both gates off, which is always on.
+`{ enabled, regimes, volatilities, minConviction, duringWarnings }` — every key the regime policy carries. It says
+which market structures, volatility levels and conviction the strategy runs in, behind its own switch. The axis is
+`REGIME_POLICY`, it carries `{ "regimePolicy": <policy> }`, and it is staged WHOLE: a stage replaces the policy. A
+CREATE that stages none opens with it off.
 
-- `regime` — `{ enabled, regimes, volatilities, minConviction, duringWarnings }`. `regimes` is the market
-  structures the strategy runs in: one or more of `bull_trend`, `bear_trend`, `bull_range` and `bear_range`,
-  each once. `volatilities` is one or more of `contracting`, `normal` and `expanding`, each once; all three
-  place no constraint. `minConviction` is the lowest regime conviction it runs on, or `null` for no floor; a
-  floor the listed structures and volatility levels never emit is refused. `duringWarnings` is `run`,
-  `pause` or `only`: what the gate does while the regime reading carries a warning.
-- `schedule` — `{ enabled, windows }`. Each of `windows` is `{ hours, days }`: UTC `hours` 0–23 and UTC
-  `days` 0 (Sunday) to 6, each listed once. A bar is inside the schedule when SOME window lists both its hour
-  and its weekday, so two windows say what one cannot — weekday hours in one, the whole weekend in another.
-  At most seven windows. A schedule that is on holds at least one window, and one that lists every hour of
-  every weekday is refused: switch the gate off instead.
+- `regimes` is the market structures the strategy runs in: one or more of `bull_trend`, `bear_trend`, `bull_range`
+  and `bear_range`, each once.
+- `volatilities` is one or more of `contracting`, `normal` and `expanding`, each once; all three place no
+  constraint.
+- `minConviction` is the lowest regime conviction it runs on, or `null` for no floor; a floor the listed structures
+  and volatility levels never emit is refused.
+- `duringWarnings` is `run`, `pause` or `only`: what the policy does while the regime reading carries a warning.
 
-`enabled` is each gate's whole truth. A gate keeps its settings while off, so switching it on again restores
-them. A stage checks the policy's shape only: `get_strategy_draft` reports what the rule refuses, and the
-commit refuses it on field `activation`. Sets are stored in one order — hours and weekdays ascending — so the
-same windows staged in another order are the same policy and commit no revision.
+`enabled` is the policy's whole truth, and it keeps its settings while off, so switching it on again restores them.
+A stage checks the shape only: `get_strategy_draft` reports what the rule refuses, and the commit refuses it on field
+`regimePolicy`. Structures and volatility levels are stored in one order.
 
 ```json
-{ "ACTIVATION": { "activation": {
-  "regime": { "enabled": true, "regimes": ["bull_trend"], "volatilities": ["contracting", "normal", "expanding"],
-              "minConviction": null, "duringWarnings": "run" },
-  "schedule": { "enabled": true, "windows": [{ "hours": [14, 15, 16, 17, 18, 19, 20, 21], "days": [1, 2, 3, 4, 5] }] }
+{ "REGIME_POLICY": { "regimePolicy": {
+  "enabled": true, "regimes": ["bull_trend"], "volatilities": ["contracting", "normal", "expanding"],
+  "minConviction": null, "duringWarnings": "run"
 } } }
 ```
 
-**Radar deployments and Trade Arena matches follow the policy.** Every revision's rule set carries the policy and
-`get_strategy` serves it. On a Radar coin and in a Trade Arena match, an agent bound to the strategy is on duty only
-while both gates hold; a gate that is off is not judged and holds, and a regime gate that is on with no confirmed
-reading stands the agent down. An entry the player makes by hand is not judged by the policy. The gates are the
-strategy's: they hold for every agent bound to it, on every coin that lists one. A committed revision reaches the
+## Schedule policy
+
+`{ enabled, windows, hours, days }` — every key the schedule policy carries, nested as below. It says which UTC
+hours and weekdays the strategy runs in, behind its own switch. The axis is `SCHEDULE_POLICY`, it carries
+`{ "schedulePolicy": <policy> }`, and it is staged WHOLE. A CREATE that stages none opens with it off.
+
+- Each of `windows` is `{ hours, days }`: UTC `hours` 0–23 and UTC `days` 0 (Sunday) to 6, each listed once. A bar
+  is inside the schedule when SOME window lists both its hour and its weekday, so two windows say what one cannot —
+  weekday hours in one, the whole weekend in another.
+- At most seven windows. A schedule that is on holds at least one window, and one that lists every hour of every
+  weekday is refused: switch the policy off instead.
+
+`enabled` is the policy's whole truth, and it keeps its windows while off. A stage checks the shape only:
+`get_strategy_draft` reports what the rule refuses, and the commit refuses it on field `schedulePolicy`. Sets are
+stored in one order — hours and weekdays ascending — so the same windows staged in another order are the same policy
+and commit no revision.
+
+```json
+{ "SCHEDULE_POLICY": { "schedulePolicy": {
+  "enabled": true, "windows": [{ "hours": [14, 15, 16, 17, 18, 19, 20, 21], "days": [1, 2, 3, 4, 5] }]
+} } }
+```
+
+The two policies are separate axes: a regime intent stages `REGIME_POLICY` alone and an hours or weekday intent
+stages `SCHEDULE_POLICY` alone. Neither carries the other.
+
+**Radar deployments and Trade Arena matches follow both policies.** Every revision's rule set carries both and
+`get_strategy` serves them. On a Radar coin and in a Trade Arena match, an agent bound to the strategy is on duty only
+while every policy that is on holds; a policy that is off is not judged and holds, and a regime policy that is on with
+no confirmed reading stands the agent down. An entry the player makes by hand is not judged by the policies. The
+policies are the strategy's: they hold for every agent bound to it, on every coin that lists one. A committed revision reaches the
 next resolve of each of those coins. A match judges the rule set frozen at its bell.
 
 **A schedule is judged at the close of the agent's own strategy bar, in UTC.** An hour admits the bars of the
@@ -872,9 +891,9 @@ so a schedule that omits hour 0 never admits it.
   player's choice; for weekends stage the served `hours` and `days` together. A window keeps the hours it was
   given through a shift, so tell the player the `nextShift` date when a preset carries one. No session close is
   served: a close is staged only as hours the player names.
-- `preview_strategy_close_coverage({ schedule, strategyTimeframe })` answers `{ strategyTimeframe, windowEndAt,
+- `preview_strategy_close_coverage({ schedulePolicy, strategyTimeframe })` answers `{ strategyTimeframe, windowEndAt,
   decidableCloses }` for a schedule not yet saved: how many closes of that timeframe the schedule lets an agent
-  decide through `windowEndAt`. It reads the schedule alone, so with the regime gate on it is an upper bound. Read
+  decide through `windowEndAt`. It reads the schedule alone, so with the regime policy on it is an upper bound. Read
   it before the player commits a schedule, and when `decidableCloses` is 0 say so with the timeframe and the
   served `windowEndAt` — the strategy's agents would decide no close on Radar or in a match.
 
