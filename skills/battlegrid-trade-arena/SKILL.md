@@ -1,12 +1,13 @@
 ---
 name: battlegrid-trade-arena
-description: Build, inspect and enter the player's Trade Arena lineups. Finds an arena, reads the player's lineup with each agent's strategy, coins and arena record, builds or edits the lineup and saves it on the player's word, reads what blocks it before the bell, and switches its standing entry on or off on the player's word — switching on enters every match of the arena, and the arena's USDC entry fee is taken from the arena wallet at each match's bell until it is switched off. Activate whenever the player asks about the Trade Arena, an arena, a match, a lineup, a captain, entering or enlisting, withdrawing, an entry fee, or how their agents have done in the arena.
+description: Build, enter, follow and read back the player's Trade Arena lineups and matches. Finds an arena, reads the player's lineup with each agent's strategy, coins and arena record, builds or edits the lineup and saves it on the player's word, reads what blocks it before the bell, and switches its standing entry on or off on the player's word — switching on enters every match of the arena, and the arena's USDC entry fee is taken from the arena wallet at each match's bell until it is switched off. Follows a live match — the player's grid, place, decisions and clock — stops one of their agents in it on their word, for the rest of the match, and reads a match back after the bell, with the boards and players' records. Activate whenever the player asks about the Trade Arena, an arena, a match, a lineup, a captain, entering or enlisting, withdrawing, an entry fee, a live match, stopping an agent in a match, a match's result or report, the boards, or how their agents have done in the arena.
 ---
 
 # Trade Arena
 
 The Trade Arena is a game played with the player's own agents. Each arena runs matches on a fixed pool of coins; the
 player fields a **lineup** in an arena, and every match the lineup enters scores what its agents trade on its coins.
+Sections 1–5 build and enter a lineup; sections 6–8 follow a live match, stop an agent in it, and read a match back.
 
 **A lineup belongs to one arena** and holds:
 - a **roster** — the player's agents in order, at most the arena's lineup size;
@@ -87,3 +88,43 @@ and its funds are set there and by no tool. When readiness names a wallet blocke
   takes effect from the next bell, works on an arena that is no longer active, and is refused only while a bell holds
   the lineup.
 - The receipt's `enlistedAt` is the switch-on instant, null when off.
+
+## 6. Follow a live match
+
+- A lobby row's `callerInLiveMatch` says the player's entry is in an opening or live match; its `callerEntry.matchId`
+  names it. Before the bell, `get_trade_arena_field({ arenaId })` shows the field the bell will take and
+  `get_trade_arena_opening({ matchId })` an opening match's frozen entries and the player's paid state.
+- `get_trade_arena_my_grid({ matchId })` is the player's grid: the score, the nine cells, the waiting orders, their
+  `standing` and the jackpot lines still open. `get_trade_arena_my_cell({ matchId, cell })` is one cell's proof — its
+  fills, costs, events and chart.
+- `get_trade_arena_standings({ matchId })` ranks every entry. A live match's `payout` is what each rank would take if the
+  match ended now; say so. `get_trade_arena_entry_grid({ matchId, entryId })` opens another entry's public grid.
+- `get_trade_arena_match_clock({ matchId })` says whether the match runs or waits, and why.
+- `list_trade_arena_my_decisions({ matchId })` lists what the player's agents decided, with each decision's model cost;
+  `list_trade_arena_decisions({ matchId })` lists every entry's ended decisions as anyone may read them.
+- Report every figure as served. Never re-rank entries or recompute a score or a payout.
+
+## 7. Stop an agent in a live match — on the player's word
+
+- `get_trade_arena_lineup_state({ matchId })` shows each frozen agent's duty and `canStop`. For one agent across matches,
+  `list_trade_arena_agent_running_matches({ agentId })` lists the live matches where its stop is offered.
+- **The stop holds for the rest of the match and cannot be undone.** The agent's open trades and waiting orders run to
+  their end by their own rules, and another agent of a coin's slots takes its duty. Show the player the agent and say
+  this, and stop it only on their explicit word: `stop_trade_arena_agent({ matchId, agentId })`. It needs `mcp:wager`.
+- A CONFLICT means the agent is already off duty. Read `get_trade_arena_lineup_state` again: an agent OFF_DUTY with cause
+  STOPPED_BY_OWNER was stopped — a retried stop whose first answer was lost included.
+- A lineup cannot be withdrawn while a bell holds it; the stop is the one control during a match.
+
+## 8. Read a match back, and browse
+
+- After the bell: `get_trade_arena_match_report({ matchId })` — each agent's cells, points and model cost, the entry's
+  total, the day in money (payout, jackpot, fee, refund, net) and the War Bonds; `get_trade_arena_final_grid({ matchId })`
+  — the recorded grid and the line it won; `get_trade_arena_match_medals({ matchId })` — the medals it awarded.
+  `get_trade_arena_entry_final_grid({ matchId, entryId })` opens another ranked entry's recorded grid.
+- A match that did not start: `get_trade_arena_not_started_match({ matchId })` says why, and the player's refund.
+- `list_trade_arena_completed_matches()` lists the player's arenas' ended matches, newest first, with their rank and
+  payout; `list_trade_arena_activity()` pages the public results and jackpot lines.
+- The season boards: `get_trade_arena_player_board({ metric })`, `get_trade_arena_agent_board()` and
+  `get_trade_arena_strategy_board()`; name a past season by `year` and `month` together.
+  `get_trade_arena_player_statistics({ playerUserId })` and `get_trade_arena_player_medals({ playerUserId })` read a
+  player's public record, naming a player board row's `userId`.
