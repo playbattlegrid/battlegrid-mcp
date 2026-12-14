@@ -22,8 +22,8 @@ slot you do not resend is deleted. A slot is exactly `{ "agentId", "minConvictio
 order is the coin's order: the first slot is place 1. An agent holds one slot in a deployment.
 
 No example carries a regime or an hours condition, because a Radar slot has none. When an agent runs is its
-strategy's regime gate and schedule gate, staged on the strategy draft's `ACTIVATION` axis through the
-`strategy-authoring` skill.
+strategy's regime policy and schedule policy, staged on the strategy draft's `REGIME_POLICY` and `SCHEDULE_POLICY`
+axes through the `strategy-authoring` skill.
 
 ## One agent on the coin
 

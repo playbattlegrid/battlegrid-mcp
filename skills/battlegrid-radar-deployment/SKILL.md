@@ -118,35 +118,35 @@ Name the `coinTicker` and the `teamId` on every call below, spelled the same eac
 3. `preview_radar_resolution({ coinTicker, teamId, request: { kind: "DRAFT", draftVersion } })` at the version that
    read returned. It composes the draft over the deployed policy **exactly as the commit will write it**,
    and refuses a draft no longer at that version with `DRAFT_VERSION_MOVED`. Its
-   `resolvesNow.activationOutcomes` says, for each listed active agent, why it is or is not on duty
+   `resolvesNow.dutyOutcomes` says, for each listed active agent, why it is or is not on duty
    (below).
 
 To try a slot set without touching the draft, preview `{ kind: "SLOTS", slots }` — it resolves
 explicit slots and nothing can commit it.
 
 **A Radar slot is an agent, its place in the order and its conviction bar.** It carries no condition.
-When an agent is on duty is its strategy's: the strategy's activation policy holds a regime gate and a
-schedule gate, each with its own switch, authored on the strategy draft's `ACTIVATION` axis. Pick the
+When an agent is on duty is its strategy's: the strategy holds a regime policy and a schedule policy, each with
+its own switch, authored on the strategy draft's `REGIME_POLICY` and `SCHEDULE_POLICY` axes. Pick the
 construction from what the player asked for:
 
 | The player wants the agent on duty… | Construction |
 |---|---|
-| always | list the agent in `SLOTS`; its strategy's regime gate and schedule gate are both off |
-| only in named regimes | the regime gate of its strategy, on, listing those regimes |
-| only in named hours and days | the schedule gate of its strategy, on, with a window listing those hours and days |
-| in named regimes during named hours | both gates of its strategy, on |
-| only when the others are out | a gate on its strategy that holds where the other agents' gates do not; no slot stands in for the others |
+| always | list the agent in `SLOTS`; its strategy's regime policy and schedule policy are both off |
+| only in named regimes | the regime policy of its strategy, on, listing those regimes |
+| only in named hours and days | the schedule policy of its strategy, on, with a window listing those hours and days |
+| in named regimes during named hours | both policies of its strategy, on |
+| only when the others are out | a policy on its strategy that holds where the other agents' policies do not; no slot stands in for the others |
 
 Say these whenever the player asks for one:
 
-- **A gate is the strategy's, not the coin's.** It holds for every agent bound to the strategy, on every
-  coin that lists one. Say so before a gate is changed for one coin's sake.
-- **Every listed agent whose strategy's gates hold is on duty.** Nothing stands in when none is: the
-  coin is idle with `ACTIVATION_NOT_MET`, or `COLD_REGIME` when an agent's regime gate is on and its
+- **A policy is the strategy's, not the coin's.** It holds for every agent bound to the strategy, on every
+  coin that lists one. Say so before a policy is changed for one coin's sake.
+- **Every listed agent whose strategy's policies hold is on duty.** Nothing stands in when none is: the
+  coin is idle with `OFF_DUTY`, or `COLD_REGIME` when an agent's regime policy is on and its
   reading has not landed.
 - **The last slot in the order has no special standing.** It is on duty exactly as the first is, and is
   offered the fire after the agents ahead of it.
-- **An agent whose strategy has both gates off trades the coin in every regime and at every hour.** A
+- **An agent whose strategy has both policies off trades the coin in every regime and at every hour.** A
   team holds one position and one cooldown per coin, so placed ahead in the order it can hold the coin's
   position and cooldown ahead of the agents after it. It still needs its own entry.
 - **A schedule is judged at the close of the agent's own strategy bar, in UTC.** An hour admits the bars
@@ -154,22 +154,22 @@ Say these whenever the player asks for one:
   the first close inside a window is not decided, and a daily strategy, which closes at 00:00 UTC only,
   is never on duty under a schedule that omits hour 0.
 
-The `ACTIVATION` axis, its two gates, the market-hours presets that fill a schedule window and the reading
-of how many of a strategy's bar closes a schedule lets an agent decide belong to the `strategy-authoring`
-skill. This skill stages no gate: when the ask is a regime or an hours condition, tell the player the gate
-is set on the agent's strategy and activate `strategy-authoring` for it. A strategy revision that changes
-the policy reaches the next resolve of every coin that lists one of its agents.
+The `REGIME_POLICY` and `SCHEDULE_POLICY` axes, the market-hours presets that fill a schedule window and the
+reading of how many of a strategy's bar closes a schedule lets an agent decide belong to the `strategy-authoring`
+skill. This skill stages no policy: when the ask is a regime or an hours condition, tell the player the policy
+is set on the agent's strategy and use `strategy-authoring` for it. A strategy revision that changes
+either policy reaches the next resolve of every coin that lists one of its agents.
 
-**Reading `resolvesNow.activationOutcomes`.** One entry per listed ACTIVE agent, in slot order:
-`{ agentId, activation: { policy, outcome: { regime, schedule } }, holds }`. `activation.policy` is the
-policy of the rule set the agent names, as judged. `outcome.regime` and `outcome.schedule` say how each
-gate stood, and are null for a gate that is off, which is not judged. `holds` is the judge's verdict on
-the policy — true exactly when every gate that is on is met — and is **not** whether the agent is on duty:
-a paused deployment's policy can hold while no agent is on duty. Read on duty from `resolvesNow.onDuty`.
-An agent that is not active has no entry. Quote an outcome as served; never judge a gate yourself.
+**Reading `resolvesNow.dutyOutcomes`.** One entry per listed ACTIVE agent, in slot order:
+`{ agentId, duty: { regimePolicy, schedulePolicy, outcome: { regime, schedule } }, holds }`. `duty.regimePolicy`
+and `duty.schedulePolicy` are the policies of the rule set the agent names, as judged. `outcome.regime` and
+`outcome.schedule` say how each stood, and are null for a policy that is off, which is not judged. `holds` is the
+judge's verdict — true exactly when every policy that is on is met — and is **not** whether the agent is on duty:
+a paused deployment's policies can hold while no agent is on duty. Read on duty from `resolvesNow.onDuty`.
+An agent that is not active has no entry. Quote an outcome as served; never judge a policy yourself.
 
 A strategy's `TRADING_SESSION` condition answers *which session is this bar in*, over fixed UTC windows;
-a schedule gate answers *when may this agent trade* — the two are different questions, and a player
+a schedule policy answers *when may this agent trade* — the two are different questions, and a player
 asking for one is not asking for the other.
 
 When the ask maps to no single row, or a refusal rules out the construction the player asked for,
@@ -202,7 +202,7 @@ or blocked reason, then every row of `resolvesNow.onDuty` in the order served �
 and place in the order, its regime reading at its own `regimeTimeframe` with conviction, volatility and
 warnings, its
 qualification verdict and its close clock — then each listed agent that is off duty with the gate
-outcome `activationOutcomes` serves for it, and `readings`, one entry per on-duty agent in on-duty
+outcome `dutyOutcomes` serves for it, and `readings`, one entry per on-duty agent in on-duty
 order: what that agent reads on the coin right now (below). **Render `section` as the server sends it — never re-derive it, and never pick, rank or drop
 rows yourself.** A non-null reason does not mean idle (`ON_DUTY_BUT_POSITION_BLOCKED` carries a reason
 and is not idle), so deciding the headline yourself gets it wrong. `enabledAfterCommit` says whether
@@ -374,8 +374,8 @@ Four reads, cheapest first. Stop as soon as the player's question is answered.
 1. **`get_radar_deployment` → `resolvesNow`** for what is true **right now**: the coin's section and
    reason, and one `onDuty` row per agent — its blocked reason and since when, its qualification
    block, its cooldown, whether its edge is spent, its last fire and its close clock. A listed agent
-   with no row is off duty: `activationOutcomes` names the gate that is not met (step 2 of the deploy
-   flow), and a coin on which no agent's policy holds reads `ACTIVATION_NOT_MET`. A row whose last
+   with no row is off duty: `dutyOutcomes` names the policy that is not met (step 2 of the deploy
+   flow), and a coin on which no agent is on duty reads `OFF_DUTY`. A row whose last
    close reads `CLAIMED` qualified but lost the deployment's one fire that pass to an agent ahead of it in the order;
    its edge is preserved and it fires at a later close only if it still qualifies there. A `SCANNING`
    coin whose reason is `ENTRIES_PAUSED` is under the entry pause (step 1): its agents still decide and

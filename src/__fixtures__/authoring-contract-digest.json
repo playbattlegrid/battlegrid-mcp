@@ -2,11 +2,10 @@
   "digestVersion": 2,
   "server": {
     "name": "battlegrid",
-    "contractVersion": "207.4.0"
+    "contractVersion": "209.0.0"
   },
   "axes": {
     "create": [
-      "activation",
       "breakEvenEnabled",
       "breakEvenTriggerR",
       "conditions",
@@ -19,6 +18,8 @@
       "minRiskRewardRatio",
       "minStopLossAtrMultiple",
       "name",
+      "regimePolicy",
+      "schedulePolicy",
       "sections",
       "strategyId",
       "tagline",
@@ -35,16 +36,17 @@
       "trailingGivebackPct",
       "trailingTriggerR"
     ],
-    "activation": [
-      "days",
+    "regimePolicy": [
       "duringWarnings",
       "enabled",
-      "hours",
       "minConviction",
-      "regime",
       "regimes",
-      "schedule",
-      "volatilities",
+      "volatilities"
+    ],
+    "schedulePolicy": [
+      "days",
+      "enabled",
+      "hours",
       "windows"
     ],
     "entry": [
