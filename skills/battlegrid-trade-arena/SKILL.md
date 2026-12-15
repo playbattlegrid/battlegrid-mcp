@@ -37,9 +37,16 @@ and its funds are set there and by no tool. When readiness names a wallet blocke
 
 - `get_trade_arena_lineup({ arenaId })` is the lineup builder's read. `lineup` is null until the player builds one.
   Its `agents` carry each agent's status, captaincy, the coins it is paired on, and the strategy it runs
-  (`strategyId`, `strategyName`, `strategyTimeframe`, `strategyRevision`, `strategyFitsMatch`). Beside the lineup: the
-  arena's `pool` (each coin's `id` and `ticker`), the agents the player can add (`agentChoices`), and — while they hold
-  no lineup — the teams whose Radar can create one (`radarTeamCopies`).
+  (`strategyId`, `strategyName`, `strategyTimeframe`, `strategyRevision`, `strategyFitsMatch`), and the hours it plays
+  (`schedulePolicy`). Beside the lineup: the arena's `pool` (each coin's `id` and `ticker`), the agents the player can
+  add (`agentChoices`, each with its `schedulePolicy` too), and — while they hold no lineup — the teams whose Radar can
+  create one (`radarTeamCopies`).
+- **When an agent plays is its strategy's schedule.** `schedulePolicy` is that schedule: UTC weekday-hour `windows`, or
+  every hour while `enabled` is false. Every match obeys it at each bar close, off the hours the agent is off duty and
+  another agent of the coin takes its duty. No lineup or arena setting changes it. To change an agent's hours, stage the
+  schedule policy into its strategy's draft through the `strategy-authoring` skill and commit only on the player's word —
+  and say plainly first that the new hours reach every agent bound to that strategy, on Radar and in every arena, while
+  a match already running keeps the hours frozen at its bell.
 - `list_trade_arena_agent_records` gives each of the player's agents that has played a Trade Arena match its record: matches
   fielded and captained, trades and winning trades, accuracy, points, captured percent, arena P&L and its captain
   figures. Read it before suggesting who to field or captain.
@@ -110,7 +117,8 @@ and its funds are set there and by no tool. When readiness names a wallet blocke
 
 ## 7. Stop an agent in a live match — on the player's word
 
-- `get_trade_arena_lineup_state({ matchId })` shows each frozen agent's duty and `canStop`. For one agent across matches,
+- `get_trade_arena_lineup_state({ matchId })` shows each frozen agent's duty, `canStop` and the hours it plays in this
+  match (`schedulePolicy`, frozen at the bell). For one agent across matches,
   `list_trade_arena_agent_running_matches({ agentId })` lists the live matches where its stop is offered.
 - **The stop holds for the rest of the match and cannot be undone.** The agent's open trades and waiting orders run to
   their end by their own rules, and another agent of a coin's slots takes its duty. Show the player the agent and say
