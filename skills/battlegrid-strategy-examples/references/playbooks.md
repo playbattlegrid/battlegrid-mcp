@@ -28,8 +28,9 @@ custom section already carries them.) Conditions: `LIQUID_FLOOR` (required —
 `ADX14 lt 20`); `BREAK_UP` verdict UP (ref SQUEEZE_ON + `closeChg gt 0` + `RVOL20 gte 1.5` +
 `pctB20 gte 0.85`); `BREAK_DOWN` verdict DOWN (mirror with `pctB20 lte 0.15`). Levels 0.75–1.75 ATR,
 RR 2, ATR floor 0.8% — a compression play needs the expansion to be worth the stop. PM: BE 1R; trail 1.2R giveback 35 buffer 0.3.
-Market Read: "Trade only expansions out of compression: {SQUEEZE_ON} must read TRUE… skip
-anything failing {LIQUID_FLOOR}."
+Market Read: "Read this as an expansion out of compression: the cleaner the break from
+{SQUEEZE_ON}, the higher the probability." `LIQUID_FLOOR` is a required condition, so a thin coin never reaches the
+call — a floor the owner needs enforced is a condition, never Market Read text.
 
 ### 2 · Crowded-Positioning Fade — 1h intraday
 

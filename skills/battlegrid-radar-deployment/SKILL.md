@@ -99,10 +99,9 @@ Name the `coinTicker` and the `teamId` on every call below, spelled the same eac
 
 1. `stage_radar_deployment_draft` with `draftVersion` = the `version` you read (0 when there was
    no draft) and the draft's one axis, WHOLE: `SLOTS { slots }` — the complete ordered slot list, each
-   slot exactly `{ agentId, minConviction }`. The list's order is the coin's order: the first slot is
+   slot exactly `{ agentId }`. The list's order is the coin's order: the first slot is
    place 1. Every listed agent whose strategy's gates hold is on duty, so the order decides only which
-   agent is offered the deployment's one fire on a pass. `minConviction` is the slot's conviction bar,
-   0–1, or null for none. An agent holds one slot in a deployment: a list naming an agent twice stages,
+   agent is offered the deployment's one fire on a pass. An agent holds one slot in a deployment: a list naming an agent twice stages,
    and its commit is refused naming the agent. A Radar policy has **no timeframe**: each agent's regime
    gate is read at its own regime timeframe, which every slot reports as `agentRegimeTimeframe`.
    Staging writes nothing live and shows the change in the player's builder as a proposal. A refusal
@@ -124,7 +123,7 @@ Name the `coinTicker` and the `teamId` on every call below, spelled the same eac
 To try a slot set without touching the draft, preview `{ kind: "SLOTS", slots }` — it resolves
 explicit slots and nothing can commit it.
 
-**A Radar slot is an agent, its place in the order and its conviction bar.** It carries no condition.
+**A Radar slot is an agent and its place in the order.** It carries no condition and no conviction bar.
 When an agent is on duty is its strategy's: the strategy holds a regime policy and a schedule policy, each with
 its own switch, authored on the strategy draft's `REGIME_POLICY` and `SCHEDULE_POLICY` axes. Pick the
 construction from what the player asked for:
@@ -180,8 +179,7 @@ choose. Complete stage payloads are in `references/radar-stage-examples.md`.
 Never stage it coin by coin: one preview and one write cover every coin, on the team the agent trades
 on (the preview names it; there is no `teamId` to pass).
 
-1. `preview_agent_radar_deploy({ agentId, minConviction, coinTickers })`, with `minConviction` the placed
-   slot's conviction bar (0–1, or null for none) and `coinTickers` the coins by the player's tickers.
+1. `preview_agent_radar_deploy({ agentId, coinTickers })`, with `coinTickers` the coins by the player's tickers.
    One coin the server cannot resolve refuses the whole preview naming it. It writes nothing. Each coin
    is `PLACED` with its served `placement`, `priority` and `enabledAfterCommit`, or `REFUSED` with the
    reason a Save of that coin would give; `admission` is the plan's coin cap for the new coins.
@@ -189,8 +187,8 @@ on (the preview names it; there is no `teamId` to pass).
    - `FIRST_DEPLOYMENT`: a new, active deployment holding just this slot, at place 1;
    - `APPEND_SLOT`: the slot goes last, after the last place the coin holds. No existing slot changes.
    A coin that already lists the agent is refused, naming the place it holds: an agent holds one slot in
-   a deployment. To change that slot's bar or place, stage the coin's `SLOTS`.
-3. State the batch as step 3 says, then one `deploy_agent_to_radar({ agentId, minConviction, coins })`,
+   a deployment. To change that slot's place, stage the coin's `SLOTS`.
+3. State the batch as step 3 says, then one `deploy_agent_to_radar({ agentId, coins })`,
    on the player's approval.
 
 The preview runs the **same resolver the live sweep runs**, so the preview is the real outcome, not
@@ -271,7 +269,7 @@ the reason — and **names what the change does to the stored policy**, read fro
 
 - every slot the change **removes** (by agent and place), because a draft's `SLOTS` and a preview's
   `slots` are each the whole set;
-- a place or a bar that **changes** on a slot that survives;
+- a place that **changes** on a slot that survives;
 - whether it will play once committed, from `enabledAfterCommit` — a commit never changes a pause.
 
 Then make the call, **only on the player's approval**. A client that prompts the player to approve
@@ -294,13 +292,13 @@ under this rule:
   agent must trade on that team. A platform agent trades on Main, so it fits only a Main deployment. A
   slot agent of another team is a VALIDATION_ERROR naming the agent and its team, which the draft read
   reports beforehand. A slot moves with its agent: when the player moves an agent to another team, each
-  of its slots moves to that team's deployment of the coin, its bar kept, so re-read before you stage.
+  of its slots moves to that team's deployment of the coin, so re-read before you stage.
 - **One agent onto several Radar coins** → the statement groups the coins by served placement and
   names every coin, with its place in the order and whether it will trade (a paused coin stays paused);
   on each `APPEND_SLOT` coin, that the agent is offered the fire after the agents ahead of it; every
   refused coin with its reason; and the `admission`. When `admission.fits` is false, do not offer the
   deploy: the player drops new coins and you preview again. On the player's approval, call
-  `deploy_agent_to_radar({ agentId, minConviction, coins })` with the same `minConviction`, naming **only the PLACED
+  `deploy_agent_to_radar({ agentId, coins })`, naming **only the PLACED
   coins**, each by the `coinTicker` its preview row served, with the `expectedPolicyId` and
   `expectedRevision` the preview returned (both null for a coin with no policy). A refusal whose `details.reason` is `RADAR_DEPLOY_REFUSED` wrote **nothing**:
   report each of `details.refusals`, then preview and state it again. Otherwise there is one outcome per
