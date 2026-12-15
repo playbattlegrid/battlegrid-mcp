@@ -1052,8 +1052,8 @@ cap) — judged in ATR multiples, an ATR stop at its own multiple, so a stop aut
 floor) is always kept; when the plan's targets do not run away from entry in plan order beside that stop; when the
 plan risk-reward, stated to three decimals, is under `minRiskRewardRatio`; when a level target has no reading on the
 bar; and — for an agent — when one of the plan's target legs would fall under the exchange's minimum order value at
-the smallest order the agent can place. Nothing is stretched, merged or substituted. The agent decides only whether to
-enter the setup or skip it.
+the smallest order the agent can place. Nothing is stretched, merged or substituted. The agent states only how likely
+the setup is to pay; the trade is placed and its size follows that probability.
 
 **R is the stop's own risk; the plan's risk-reward is share-weighted.** An `R_MULTIPLE` target sits `r × |entry −
 stop|` from entry for the bracket's stop, so 2R beside a 2×ATR stop is twice as far as 2R beside a 1×ATR stop.

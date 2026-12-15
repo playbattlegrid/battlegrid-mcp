@@ -17,7 +17,7 @@ a problem: the fix runs through the flow that owns it, under that flow's own app
 1. **Diagnosing from prose.** *Cue: reaching for a journal entry's wording, or the agent's
    overlay text, to explain a block.* The typed reason codes exist; use them. → step 2.
 2. **Pathologizing healthy.** *Cue: the reads come back clean and the answer feels too short.* An
-   agent that evaluated and correctly declined to trade is working. → step 3.
+   agent whose closes screened out — its conditions or gates stopped the coin before the model call — is working. → step 3.
 3. **Mixing reason vocabularies.** *Cue: two different-looking codes that seem to mean the same
    thing.* Six overlapping vocabularies describe why an evaluation ended. You read exactly one. →
    step 2.

@@ -128,7 +128,7 @@ Every request that is not withdrawn is answered exactly once, in the conversatio
   whose coin another agent's fire took arrives as `close_claimed_by_radar`.
 - On an entry, read the decision with `get_entry_decision` and state the direction, the entry, stop
   and take-profit levels, the position size, the **`convictionPercent`**, and the position's state —
-  placing, working, open, rejected or expired. No conviction floor is applied on this surface: the
-  conviction is the agent's own reading, and the player's consent was the gate.
+  placing, working, open, rejected or expired. The conviction is the agent's own reading; it sets
+  the size, and the player's consent was the gate.
 - Open positions, once filled, are `list_user_active_positions`'s; closing one happens only on the
   player's word.

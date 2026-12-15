@@ -383,7 +383,7 @@ stage carrying all four of its dials — `minStopLossAtrMultiple`, `maxStopLossA
 now: read them from the draft's TRADE_LEVEL_POLICY when the draft holds it, otherwise from
 `get_strategy`. The bracket is `{ "LONG": { stop, exitPlan }, "SHORT": { stop, exitPlan } }`: every trade in a
 direction is built from that direction's stop and **exit plan**, so there is no list of stops or plans to stage and no
-setup for the agent to choose — it decides only whether to enter. A plan is
+setup for the agent to choose — it states only how likely that setup is to pay, and the size follows. A plan is
 1–4 targets, each closing a whole-number share of the position, and what it does not close is the **runner**, which
 only Trailing exits — a plan that leaves one is refused while `trailingEnabled` is false, and switching Trailing off
 under one is refused too. A plan's risk-reward is share-weighted: each share at its target, the runner at the last

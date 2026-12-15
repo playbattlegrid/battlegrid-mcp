@@ -12,8 +12,7 @@ Sections 1–5 build and enter a lineup; sections 6–8 follow a live match, sto
 **A lineup belongs to one arena** and holds:
 - a **roster** — the player's agents in order, at most the arena's lineup size;
 - a **captain**, one roster agent (a lineup with no captain cannot enter);
-- its **coins** — each coin it deploys, with its **pairings**: a roster agent and that agent's conviction bar
-  (`minConviction` from 0 to 1, or null for the agent's own);
+- its **coins** — each coin it deploys, with its **pairings**: the roster agents that trade it, one pairing each;
 - its **coin order** — every coin of the arena's pool, each once, ranked.
 
 **Entering is a standing switch, not a ticket.** `set_trade_arena_standing_entry` with `enlisted: true` enters
@@ -51,10 +50,15 @@ and its funds are set there and by no tool. When readiness names a wallet blocke
 
 ## 3. Build or edit the lineup — save only on the player's word
 
-- **Show the whole lineup you will save** — the roster in order, the captain, every coin with its agents and bars, and
-  the coin order — and save only on the player's explicit word. A save replaces the lineup whole.
+- **Preview, then show the whole lineup you will save.** Call
+  `preview_trade_arena_lineup_save` with exactly the arguments you will save. It answers the lineup that save would
+  store, storing nothing: the roster in order by name, the captain, every pairing as coin, slot and agent, the coin
+  order, `replacesRevision`, and the `readiness` that lineup would read. It refuses whatever the save would refuse.
+  Show the player that preview — the roster, the captain, the pairings and what blocks entering — and save only on
+  their explicit word, with the SAME arguments: their approval card shows the preview of exactly that save. A save
+  replaces the lineup whole.
 - `save_trade_arena_lineup({ arenaId, agentIds, captainAgentId, coins, coinOrder, expectedRevision })`:
-  - `coins` names each coin by `coinTicker`, with its `pairings` (one to the lineup size, each `{ agentId, minConviction }`);
+  - `coins` names each coin by `coinTicker`, with its `pairings` (one to the lineup size, each `{ agentId }`);
   - `coinOrder` names every pool coin, each once, by ticker. The read's `coinOrder` holds coin ids: map each to its
     ticker through the read's `pool`;
   - `expectedRevision` is the `revision` the read returned, or null when the player holds no lineup there.
