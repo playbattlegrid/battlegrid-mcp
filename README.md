@@ -38,6 +38,191 @@ Seeing package `31.x` alongside handshake `battlegrid@33.x` — the package **be
 
 **What this changes for you:** nothing about how you call anything. Upgrading the package no longer waits on a server deploy, and a server deploy no longer strands you on a package that names the wrong contract — reconnect and the announcement follows. **Contract breaking-change notes are no longer keyed to package versions**, since a contract move is no longer a release here; the v11-and-earlier notes below are kept as history, and the live vocabulary is always discovery.
 
+## Contract history — v211 (the grid prompt is no longer served)
+
+**v211 is MAJOR: one tool is retired, two output fields leave and one input value is refused.** No model has read the
+grid prompt since Market Grid left (v196 → v206), and these surfaces still served it as what an agent reads. The trade
+prompt is the one prompt an agent's decision reads. No tool is added in place of the retired one.
+
+### Retired tool — absent from discovery, refused if called
+
+- **`get_agent_prompt_context_preview`**. `get_signal_log` serves the report a decision read, in `reportSections`, and
+  `preview_strategy_report` the report, conditions and Market Read a strategy's trade prompt carries.
+
+### Rejected input — a call v210 accepted is refused
+
+- **`get_context_source_full_preview`**: `sourceKey` refuses `sessionContext`, the grid prompt's session header, which
+  no report renders. Every toggleable source key is still accepted. The output's `sourceKey` narrows the same way.
+
+### Removed output — keys a client must stop reading
+
+- **`preview_strategy_report`**: `gridConditions` and `marketReadPreview.gridText` leave. `tradeConditions` and
+  `marketReadPreview.tradeText`, the trade prompt's own blocks, are unchanged.
+
+### Changed text
+
+- `get_context_sources_preview` and `get_context_source_full_preview` describe the section each source renders in a
+  report, and state no source count. `preview_strategy_report` calls `concise` the trade prompt's data. The agents
+  workflow card names `get_signal_log` and `preview_strategy_report` where it named the retired tool.
+
+### Since v211, without a break (v211.0.1 is PATCH, v211.2 is MINOR)
+
+- **v211.0.1, corrected text and values**: `get_regime_snapshot`'s description names every `evidence` member with the
+  metric catalog's definition of the quantity it carries, so each number in the result can be read, `crashMargin`'s
+  standard deviations included. Four glosses are corrected wherever the catalog serves them (`list_strategy_vocabulary`,
+  the report catalog and every rendered section's `groups[].gloss`):
+  - `REGIME_CRASH_MARGIN` states its scaling: the 15-bar rate of change over the standard deviation of the one-bar
+    returns before the move, times √15;
+  - `REGIME_CRASH_LATCH` and `REGIME_WARNING_CRASH` name the exit gate (-1.6);
+  - `REGIME_MOM` states when it reads `diverging`.
+
+  The strategy preview's `vocabularyDigest` moves with them. No schema moves.
+- **v211.2, narrowed output**: a section read is a table's JSON, `{ shape: "table", section }`. Its `facts` arm
+  leaves the sections of `get_market_context`, `get_context_sources_preview`, `get_context_source_full_preview`,
+  `preview_strategy_report`, `get_signal_log` and `get_public_agent_signal_log_detail`. No response under v211 carried
+  it, and every table section is byte-identical. `get_market_context`'s description names a table section only.
+
+## Contract history — v210 (no conviction bar on a Radar slot or a Trade Arena pairing)
+
+**v210 is MAJOR: the trade conviction bar is removed.** A Radar slot is its agent and its place, a Trade Arena pairing
+is its agent, and no platform floor is served. Every input that named the bar refuses it as an unknown key, and every
+output that served it no longer does.
+
+### Rejected input — a call v209 accepted is refused
+
+- `preview_agent_radar_deploy` and `deploy_agent_to_radar` take no `minConviction`.
+- A `SLOTS` slot of `stage_radar_deployment_draft` is `{ agentId }`, and of a `preview_radar_resolution` `SLOTS`
+  subject `{ agentId, priority }`.
+- A pairing of `save_trade_arena_lineup` and `preview_trade_arena_lineup_save` is `{ agentId }`.
+
+Each schema stays strict, so a call still naming `minConviction` is refused.
+
+### Removed output — keys a client must stop reading
+
+- A slot of `get_radar_deployment`, `list_radar_deployments` and `get_radar_deployment_draft` loses `minConviction`,
+  `resolvedConviction` and `resolvedConvictionPercent`.
+- A pairing of `get_trade_arena_lineup` and `preview_trade_arena_lineup_save` loses `minConviction`.
+- `get_trading_config_catalog` loses `agentMinTradeConvictionFloor` and `agentMinTradeConvictionFloorPercent`.
+
+### Changed text
+
+- `get_radar_deployment` says a slot carries no conviction bar, and the Radar and Trade Arena tools that named the bar
+  name none. `propose_entry_decision` no longer says no floor applies on its surface. `get_agent_conviction_calibration`
+  reads the stated conviction as the probability the server sizes an entry from. The Radar draft axis guide and the
+  Trade Arena workflow card name no bar.
+
+### Since v210, without a break (v210.1 to v210.4 are MINOR)
+
+- **v210.1, widened output**: each roster agent and agent choice of `get_trade_arena_lineup`, and each frozen agent of
+  `get_trade_arena_lineup_state`, carries `schedulePolicy` (`{ enabled, windows: [{ hours, days }] }`). A roster agent
+  reads it from the rule set its record names; a frozen agent from the rule set its frozen copy names, which a strategy
+  edited after the bell does not change.
+- **v210.2, changed values**: an agent's Radar coverage is read on the wallet it trades on. On `get_agents_hub`, an
+  agent on a paper wallet serves its coins in `deployments.radars` and `radarPolicyCount`, reads `RADAR_ARMED` where it
+  read `IDLE`, and counts in `summary.activeAgents`. `commit_agent_draft`'s `feasibilityAdvisory` counts its paper
+  coins.
+- **v210.3, changed values**: a paper wallet's decisions open before a first deposit, on the platform default agent
+  model. `get_account_state`'s `llmAccess.deniedMessage` for `NO_DEPOSIT`, and the `LLM_ACCESS_DENIED` message, say so;
+  `llmAccess` itself is unchanged. `get_onboarding_requirements`' `LLM_CREDITS` rung reads `LLM_GRANT_ONLY` where it
+  read `NO_DEPOSIT` for a pre-deposit paper agent on that model.
+- **v210.4, widened output and input**: each `tradeConditions.register.conditions` entry of `preview_strategy_report`
+  carries `carriesVerdict`, the display name of the verdict its declaration carries, null for one that carries none.
+  Its `DRAFT` source accepts an optional `marketReadLensTicker`.
+
+## Contract history — v209 (a strategy's run policy splits into a regime policy and a schedule policy)
+
+**v209 is MAJOR: a strategy's one stored run policy, `activation`, splits into two separately saved policies.** Every
+input and output naming the old axis, field, reason or shape changes, and no alias accepts the old names.
+
+### Renamed input and output — the old name is refused and no longer served
+
+- The draft and revision axis `ACTIVATION` (`{ activation }`) becomes `REGIME_POLICY` (`{ regimePolicy }`) and
+  `SCHEDULE_POLICY` (`{ schedulePolicy }`), each staged, diffed, committed and proposed alone. This reaches
+  `stage_strategy_draft`, `get_strategy_draft`, `list_strategy_drafts`, `list_officer_reviews` and every revision's
+  `changedAxes`.
+- The strategy field `activation` becomes `regimePolicy` and `schedulePolicy` on `get_strategy`,
+  `get_public_strategy` and the strategy receipts.
+- `preview_strategy_close_coverage`'s input `schedule` becomes `schedulePolicy`.
+- Radar's `resolvesNow.activationOutcomes` becomes `dutyOutcomes`, each `{ agentId, duty: { regimePolicy,
+  schedulePolicy, outcome }, holds }` where it was `activation: { policy, outcome }`, on `get_radar_deployment`,
+  `get_radar_deployment_draft`, `list_radar_deployments` and `preview_radar_resolution`.
+- The authoring digest's `activation` key group becomes `regimePolicy` and `schedulePolicy`.
+
+### Renamed enum member
+
+- The idle reason `ACTIVATION_NOT_MET` becomes `OFF_DUTY` wherever a Radar or Trade Arena read serves
+  `RadarIdleReason`.
+
+### Changed text
+
+- `stage_strategy_draft`'s axis guide, `get_strategy_market_hours`, `preview_strategy_close_coverage`,
+  `get_radar_deployment`, `preview_radar_resolution`, `preview_agent_radar_deploy` and `stage_radar_deployment_draft`
+  name the two policies. Refusal messages name "regime policy" and "schedule policy".
+
+### Since v209, without a break (v209.1 is MINOR)
+
+- **v209.1, added tool**: `preview_trade_arena_lineup_save` (`mcp:read`) takes exactly `save_trade_arena_lineup`'s
+  input and answers the lineup that save would store, storing nothing: the revision it replaces, the standing entry,
+  the agents, the pairings, the coin order and the readiness. It refuses whatever the save refuses.
+
+## Contract history — v208 (a Trade Arena standings row names its group)
+
+**v208 is MAJOR: one published output field is renamed.**
+
+### Renamed output — the reason v208 is MAJOR
+
+- **`get_trade_arena_standings`**: each row carries `group` (`VICTOR`, `HEROES`, `SURVIVORS`, `OTM` or `RESERVES`)
+  where it carried `tier`. `RESERVES` is an entry of a live match with no trade yet and has no payout band; every other
+  row is its rank's payout band, and a recorded match never serves `RESERVES`. The row is strict, so a client
+  validating against a cached v207 output schema rejects every row.
+
+A client that read a row's `tier` reads its `group`.
+
+## Contract history — v207 (a block of a team's account is served once per team)
+
+**v207 is MAJOR: a block of a team's account leaves `blockedAgents` for a new `blockedTeams`.** A client reading
+`blockedAgents` alone stops seeing those blocks.
+
+### Reshaped output — the reason v207 is MAJOR
+
+- **`list_radar_deployments`**: `blockedAgents` carries only agents blocked by their own state: their pause, budget,
+  daily cap or loss stops. A block of the account the agent's team trades on (`TEAM_HALTED`, `AGENT_APPROVAL_EXPIRED`,
+  `APPROVAL_CHECK_UNAVAILABLE`, `INSUFFICIENT_EQUITY`, `EQUITY_CHECK_UNAVAILABLE`, `TEAM_MARGIN_CAP_REACHED`,
+  `TEAM_MARGIN_CAP_CHECK_UNAVAILABLE`) is served once per team and reason in `blockedTeams`: `{ teamId, teamName,
+  reasonCode, blockedSince, affectedAgentDisplayNames, affectedCoinTickers }`, with `blockedSince` the earliest
+  affected agent's episode.
+
+### Since v207, without a break (v207.1 to v207.4 are MINOR)
+
+- **v207.1, added tools (Trade Arena entry)**: five reads on `mcp:read` (`list_trade_arenas`,
+  `list_trade_arena_lineups`, `get_trade_arena_lineup`, `get_trade_arena_lineup_readiness` and
+  `list_trade_arena_agent_records`) and four writes on `mcp:wager` (`save_trade_arena_lineup`, fenced on
+  `expectedRevision`, `copy_agent_radar_coins_to_trade_arena_lineup`, `copy_radar_team_to_trade_arena_lineup` and
+  `set_trade_arena_standing_entry`). Switching the standing entry on enters every match of the arena and takes its
+  entry fee from the arena wallet at each bell; a refused switch-on is a `CONFLICT` whose `details.blocker` names
+  readiness's first blocker. Each `get_trade_arena_lineup` agent gains `strategyId`, and `get_account_state` states
+  that `mcpWagerEnabled` is the arena wallet's arena-payment consent.
+- **v207.2, widened input and output (paper wallets)**: `list_agent_trades` and `list_signal_logs` take an optional
+  `teamId` and an optional `accountKind`, and naming both is a `VALIDATION_ERROR`. `list_agent_open_orders`,
+  `get_agents_portfolio_pnl`, `list_user_active_positions` and `get_agents_hub` take an optional `teamId`, and
+  `get_agent_profile` an optional `accountKind`, `REAL` when omitted. A breakdown tool's `teamId` accepts a paper
+  wallet's id. `get_signal_log`, `get_signal_debrief`, `get_trade_chart` and `get_position_audit_history` open a paper
+  wallet's record, and the caller's own Trade Arena match record, by id. Each `get_agents_hub` row gains `accountKind`.
+  A call naming no new input is served exactly what it was.
+- **v207.3, widened output**: each jackpot tier of a `list_trade_arenas` match card gains `payoutUsd`, what the tier
+  pays one winner if the match paid now, null once the match has ended.
+- **v207.4, added tools (Trade Arena matches)**: 24 tools, each publishing its Trade Arena route's DTO whole.
+  - Before the bell: `get_trade_arena_field` and `get_trade_arena_opening`.
+  - During the match: `get_trade_arena_match_clock`, `get_trade_arena_lineup_state`, `get_trade_arena_my_grid`,
+    `get_trade_arena_standings`, `get_trade_arena_my_cell`, `list_trade_arena_my_decisions`,
+    `list_trade_arena_decisions`, `get_trade_arena_entry_grid` and `list_trade_arena_agent_running_matches`, and
+    `stop_trade_arena_agent` on `mcp:wager`.
+  - After the match: `get_trade_arena_match_report`, `get_trade_arena_final_grid`, `get_trade_arena_entry_final_grid`,
+    `get_trade_arena_match_medals` and `get_trade_arena_not_started_match`.
+  - Browsing: `list_trade_arena_completed_matches`, `list_trade_arena_activity`, `get_trade_arena_player_board`,
+    `get_trade_arena_agent_board`, `get_trade_arena_strategy_board`, `get_trade_arena_player_statistics` and
+    `get_trade_arena_player_medals`.
+
 ## Contract history — v196 → v206 (Market Grid leaves)
 
 **Every version from v196 to v206 is MAJOR: Market Grid, its Challenge Round, its agent grid generation, its Arena
@@ -145,6 +330,20 @@ v204.1 and v204.2 are MINOR and not Market Grid's; they are not listed here.
   are unchanged.
 - **v206**: `get_agent_activity_feed`'s description names what the feed carries: funds committed to a trade,
   trading-balance notices, halts and admission blocks, model moves, and lifecycle events.
+
+### Since v206, without a break (v206.1 to v206.4 are MINOR)
+
+- **v206.1, widened input and output**: every tool that takes a metric key accepts `NY_CASH_OPEN_AVG_RANGE`,
+  `NY_CASH_OPEN_MEDIAN_RANGE`, `NY_CASH_OPEN_AVG_RANGE_PCT`, `NY_CASH_OPEN_RANGE_VS_AVG` and
+  `NY_CASH_OPEN_RANGE_VS_MEDIAN`, and every tool that takes a column accepts the optional knob `windowInstances` (2 to
+  30, default 20) on those five; off its default the header gains `_n<N>`. Every served metric vocabulary carries them.
+- **v206.2, widened input and output**: the metric keys `DISPLACEMENT`, `DISPLACEMENT_FVG`, `DISPLACEMENT_BODY_ATR`
+  and `CANDLE_BODY_RANGE` join the vocabulary. The three ATR readers take the ATR's `period` knob; off its default the
+  header gains `_p<N>`.
+- **v206.3, widened output**: `list_approved_models`' `costEstimates` gains `OFFICER_REVIEW`, what a Strategy
+  Officer's review of one agent costs on that model, or `null`.
+- **v206.4, widened output**: each `get_agent_radar_holdings` holding gains `place`, the agent's place in the coin's
+  order (1 for the first slot), and `slotCount`, the number of agents in that order.
 
 ## Contract history — v194 (structure zones are fair value gaps; an order block is the market structure's)
 
