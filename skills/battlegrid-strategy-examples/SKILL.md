@@ -21,7 +21,7 @@ Before committing a CREATE, every "no" here is a decision to state, not an omiss
 1. At least one **custom section** whose columns encode the thesis — not only platform modules.
 2. **Conditions** encode the entry logic: building blocks (`verdict: null`) + verdict carriers,
    and at least one `required: true` condition vetoing obvious disqualifiers **before any
-   billing or LLM call**. They are the only deterministic entry gate: with no required and no
+   billing or LLM call**. They are the entry rules the strategy declares: with no required and no
    verdict-carrying entry condition the strategy never routes a trade (`NO_ENTRY_CONDITION`).
 3. **The ATR floor** (`minAtrPct`) is set for the coins and timeframe the thesis trades, not left
    at the default by accident — a coin below it is refused before any condition is read.

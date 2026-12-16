@@ -92,6 +92,6 @@ Discover → confirm headers (`get_strategy_column_contract`, or one `preview_st
 `detail: "detailed"`, whose `authoring.conditionColumns` lists every addressable header with
 operators and vocabulary) → calibrate literals against the previewed live values → stage the draft
 and fix what its diagnostics name → read it back and review the drafted conditions, then the draft's
-own report preview — the conditions register (`gridConditions`), verdict tally, and
+own report preview — the trade conditions block (`tradeConditions`, with a lens coin), verdict tally, and
 `marketReadMarkers` (fix `unknown` / `ambiguous` markers) → commit per the strategy-authoring flow. Coin selection is call context, not strategy
 state: explicit tickers for focused work, `ranked` (with an optional category) for scanning books.
