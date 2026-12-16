@@ -134,16 +134,17 @@ copy keep theirs. Each runs only on the player's approval, as step 6 describes.
 Compose sections, columns and conditions **only** from vocabulary returned in this conversation. A
 field you remember from another strategy is not discovery.
 
-**Conditions are the only deterministic entry gate.** A condition gates an entry when it is
+**Conditions are the entry rules you declare.** A condition gates an entry when it is
 `required` or carries a verdict (UP, DOWN or NEITHER); a building block — a condition with no
 verdict — gates nothing unless it is itself marked `required`, and an exit rule never counts.
 Whether a sub-rule should be a building block or inlined is answered by the `strategy-examples`
 skill's **Building block or inline** paragraph. A strategy whose entry conditions include no
 required and no verdict-carrying condition never routes a trade: every coin fails first with
 `NO_ENTRY_CONDITION`, and its draft carries the warning of the same name. It stays a valid
-strategy, so a strategy the player means to trade needs at least one. Before any condition is read
-for a trade, a coin must clear the ATR floor, `minAtrPct`, the TRADE_LEVEL_POLICY dial beside the
-stop-loss band.
+strategy, so a strategy the player means to trade needs at least one. The entry and trade-level
+policies can refuse a coin whatever its conditions read, and `strategy-doctor` names the first gate
+that failed for a bound agent's coin; the ATR floor, `minAtrPct`, is the TRADE_LEVEL_POLICY dial
+beside the stop-loss band.
 
 **Read the answer, not just the call.** Each of these returns one field that decides a composition
 question you would otherwise guess — and a refusal you would otherwise earn:
@@ -459,12 +460,13 @@ Once the stage's diagnostics carry nothing you cannot explain, read the draft wi
   unsaved work the player had in it before you staged. Read that list out before the commit as
   the commit's own: the player is approving all of it, not only what you proposed.
 - **Whether it can fire.** `preview_strategy_report` with
-  `source: { "kind": "DRAFT", strategyId, draftVersion }`, at the version the read returned,
-  renders the draft against live market composed exactly as its commit would compose it. Its default
-  `detail: "concise"` is exactly what the agent will read — the sections, each surface's conditions
-  register with every coin's verdict, and the verdict tally; ask for `"detailed"` only when you need
-  each coin's full evaluation or the addressable headers (`authoring`). A preview is bounded by a
-  deadline and a result-character cap, both served by discovery as `previewExecutionLimits`
+  `source: { "kind": "DRAFT", strategyId, draftVersion, marketReadLensTicker }`, at the version the
+  read returned and naming a coin of the selection as the lens, renders the draft against live market
+  composed exactly as its commit would compose it. Its default `detail: "concise"` is what the
+  trade-decision agent reads — the sections, and for the lens coin the trade conditions block
+  (`tradeConditions`) with each condition's role — and the verdict tally; ask for `"detailed"`
+  only when you need each coin's full evaluation or the addressable headers (`authoring`). A
+  preview is bounded by a deadline and a result-character cap, both served by discovery as `previewExecutionLimits`
   (`deadlineMs`, `maxResultChars`); one over either is refused whole, never truncated, and the
   refusal carries `nextAct: narrow` — preview again asking for less, in the order the tool's
   description gives. The preview's `coinSelection` is its cohort, never strategy state: no strategy

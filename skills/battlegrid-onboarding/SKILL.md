@@ -45,8 +45,14 @@ chose it, and the app's setup bar names the same step from the same read.
 
 While the deposit is still open and the player's agent already exists, prepare the radar ahead
 of it: have the `radar-deployment` skill stage the deployment as a draft and show its preview,
-and do **not** commit it. Committing arms the agent, and an armed agent with no equity trades
+and do **not** commit it. Committing arms the agent, and an agent on Main with no equity trades
 nothing. Arm it when the ladder's `next` reaches it, after the deposit lands.
+
+A paper wallet is the exception, and only when the player asks to trade before depositing. Its
+agents trade paper equity, and before the first deposit their decisions run on BattleGrid's
+default agent model, paid by the player's welcome grant or their own key. With the player's
+go-ahead, have the `radar-deployment` skill arm an agent on a paper wallet now. An agent on any
+other model is refused until the first deposit, so say so rather than arming it.
 
 ## Tone
 
