@@ -424,11 +424,12 @@ are where you learn what the commit would do:
 - `warnings` — observations that never refuse. `NO_ENTRY_CONDITION` means the strategy declares no
   required and no verdict-carrying entry condition, so it will never route a trade. Fix it, or carry
   it into the review as something to explain.
-  `TRAILING_ENGAGES_BEFORE_LOCK`, at `trailingTriggerR`, means trailing engages before its stop can
-  sit past break-even: the engaged trail tightens the stop toward entry, but a stop-out short of the
-  lock point still loses money. Its message names the lock point in R for each direction and the
-  remedies, a trigger to raise to and a giveback to lower to. Show the warning and its remedies to the
-  player before a commit, and stage a remedy only on their word.
+  `TRAILING_ENGAGES_BEFORE_LOCK`, at `trailingTriggerR`, means the trigger sits below the trail's lock
+  point. Trailing activates only at its lock point, where its stop first sits past break-even, so it
+  never places a stop that loses money, and a trigger below the lock point has no effect. Its message
+  names the lock point in R for each direction and the remedies: a trigger to raise to, and a Trail
+  distance (% of target) — the `trailingGivebackPct` dial — to lower to. Show the warning and its
+  remedies to the player before a commit, and stage a remedy only on their word.
 
 An empty `errors` is not a promise: the strategy quota, the name and capital feasibility are
 decided only by the commit itself.
