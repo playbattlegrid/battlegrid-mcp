@@ -45,8 +45,9 @@ rules about the columns themselves, not about porting — they live in the skill
 - **Supertrend / UT Bot / Chandelier Exit** → `ST_LINE` and `ST_DIR` are native, so the regime
   half is a direct port: `ST_DIR is "bullish"` as the persistent state, `dist_ST_LINE` for
   distance to the plotted stop. The plotted trailing line is still best executed by the studio's
-  own stop engine — `trailingTriggerR: 0` (trail from entry), giveback ~30–40 (tight factor) or
-  45–55 (loose/chandelier) — because a trailing stop is a position-management mechanism, not a
+  own stop engine — `trailingTriggerR: 0` (no threshold: the trail activates at its lock point, once its
+  stop sits past break-even), trail distance ~30–40% of target (tight factor) or 45–55% (loose/chandelier)
+  — because a trailing stop is a position-management mechanism, not a
   column. `ST_DIR` is a persisting state, so its FLIP is read with `enters`, natively:
   `ST_DIR enters "bullish"` is TRUE on the one completed bar the direction turned, and
   `ST_DIR exits "bullish"` on the bar it turned back — see `## Conditions` in the skill body.
@@ -72,7 +73,7 @@ rules about the columns themselves, not about porting — they live in the skill
   with it is `VWAP_LB2 × levelInteraction`).
 - **Donchian / Turtle breakout** (`close > ta.highest(high, 20)[1]`) → `dist_donchianHiPrior20 crossesAbove 0`
   over `DONCHIAN_UPPER_PRIOR × distance` (the breakout bar; `dist_donchianHiPrior20 gt 0` holds on every
-  close of the run) + `RVOL20 gte 1.5`; turtle exits = trend preset (trail from 1R, giveback 50). Mirror with
+  close of the run) + `RVOL20 gte 1.5`; turtle exits = trend preset (trail at 1R, trail distance 50% of target). Mirror with
   `dist_donchianLoPrior20 crossesBelow 0`. The same-bar rail is refused under `distance`: it includes the
   breakout bar's own high, so it can never confirm a close-based break. Its gap, `close_donchianHi20_spread`, is
   never above 0 — do not AND it in. `zone is "breakout high"` reads

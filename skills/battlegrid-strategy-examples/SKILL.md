@@ -1078,9 +1078,11 @@ a direction carrying `stops` or `exitPlans` — is refused as an unrecognised ke
 with the seed: per direction, an ATR stop at 1.5× held inside the strategy's own band (its Floor when the Floor is
 above 1.5, its Hard stop when the Hard stop is below it), and one target closing 100% at 3R, which clears the default
 minimum risk-reward of 1.5; a strategy that requires more stages a plan that pays it. The seed names no level.
-Trailing first locks profit at its lock point, `max(1 ÷ stop ATR multiple, giveback × last-target R)` before costs — on
-the seed, `max(0.67, 0.35 × 3) = 1.05R`, inside the default 1.25R trigger, so the default trail locks profit as it
-engages; a trigger below its lock point saves with the warning `TRAILING_ENGAGES_BEFORE_LOCK`.
+Trailing activates at the later of its trigger and its lock point, `max(1 ÷ stop ATR multiple, trail distance ×
+last-target R)` before costs, where the trail distance is the `trailingGivebackPct` dial, a share of the distance to the
+last target — on the seed, `max(0.67, 0.35 × 3) = 1.05R`, inside the default 1.25R trigger, so the default trail
+activates as it engages; a trigger below its lock point has no effect and saves with the warning
+`TRAILING_ENGAGES_BEFORE_LOCK`.
 
 ## Position management
 
@@ -1091,9 +1093,11 @@ decisionInvalidationExitEnabled }` — how the stop moves after entry, and when 
 closed for reasons other than its stop. The policy is stamped on each position when it opens: an
 edit applies to positions opened after it, and an open position keeps the policy it opened with.
 
-Validated bounds: break-even trigger 0.5–2R step 0.01; trailing trigger 0–2R step 0.01 (0 = trail
-from entry), giveback 25–55% step 1, buffer 0.01–1% step 0.01; timeDecay grace 5–1440 min step 5,
-interval 5–480 min step 5, grace ≥ interval while time decay is armed, tighten 0.5–50% step 0.5,
+Validated bounds: break-even trigger 0.5–2R step 0.01; trailing trigger 0–2R step 0.01 (0 = no
+threshold: the trail activates at its lock point alone),
+trail distance (`trailingGivebackPct`) 25–55% of the distance to the last target step 1,
+buffer 0.01–1% step 0.01; timeDecay grace 5–1440 min step 5, interval 5–480 min step 5,
+grace ≥ interval while time decay is armed, tighten 0.5–50% step 0.5,
 max tighten 1–100% step 1, stale threshold 0–100% of TP progress step 1. Per-mechanism flags; no
 umbrella switch.
 
@@ -1101,12 +1105,12 @@ umbrella switch.
 strategy-timeframe candle beyond the decision's invalidation level closes the position
 reduce-only. Bar-close only — the protective stop still owns intrabar moves.
 
-Persona presets: scalper (5m/15m) stops 0.5–1.2 ATR, RR 1.5, BE 0.7R, trail 0.9R/giveback 30,
+Persona presets: scalper (5m/15m) stops 0.5–1.2 ATR, RR 1.5, BE 0.7R, trail 0.9R/trail distance 30%,
 timeDecay ON (45/15, tighten 15→60, stale 30) · intraday mean-revert (1h) 1.0–2.5 ATR, RR 1.5,
 BE 0.8R, no trail, timeDecay ON (120/60, 10→40, stale 25) · swing breakout (4h) 0.75–1.75 ATR,
-RR 2, BE 1R, trail 1.2R/giveback 35 · swing trend (4h) 1.0–2.5 ATR, RR 2, BE 1R, trail
-1.5R/giveback 35–50, no timeDecay. Each trail locks profit as it engages, on its persona's RR and on the seed's 3R
-target, with the seed's stop held inside the persona's band.
+RR 2, BE 1R, trail 1.2R/trail distance 35% · swing trend (4h) 1.0–2.5 ATR, RR 2, BE 1R, trail
+1.5R/trail distance 35–50%, no timeDecay. Each trail activates as it engages, its lock point inside its trigger on its
+persona's RR and on the seed's 3R target, with the seed's stop held inside the persona's band.
 
 ## Not expressible — the catalog keys this needs
 
