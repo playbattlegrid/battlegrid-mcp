@@ -1,6 +1,6 @@
 {
   "generator": "battlegrid-app/server/scripts/export-mcp-skills.mjs",
-  "contractVersion": "211.3.0",
+  "contractVersion": "211.5.1",
   "files": {
     "battlegrid-agent-management/SKILL.md": "1673c6223ce4f851547c6c6d8afc96252db20a8c78b2231d089bf9a435ab255d",
     "battlegrid-agent-management/references/agent-stage-examples.md": "dffcc353d61dfc7b5bb6a2b3077fc6bf8c760a34c287cafb3b59b99306f24195",
@@ -8,7 +8,7 @@
     "battlegrid-officers/SKILL.md": "3bffc8f37e517a84e436141b8ee19bc6109573effdd6710a6675cf96fe72dc32",
     "battlegrid-officers/references/officer-stage-examples.md": "ef46ba26f4b36c9964b5bde95fdf98e5952c3786b77be5f136056cac792f0aec",
     "battlegrid-onboarding/SKILL.md": "6d110b19c27e070b43f429e65ed85380dd7b0b54d791d1626ebe2ac82298bc1a",
-    "battlegrid-radar-deployment/SKILL.md": "20e732fb78e8cda5cb2fd974d7b52f15e62b76f391ffd85d9f2bab356bc76be5",
+    "battlegrid-radar-deployment/SKILL.md": "3764e41b082c4686a8fd732aa8ee05b1bbfbbd42fd875f149a55de49680e75d3",
     "battlegrid-radar-deployment/references/radar-stage-examples.md": "32956c61c8c0ec453a006a990d0df5269e283c9863db4d4b1331464db50f4ca9",
     "battlegrid-strategy-authoring/SKILL.md": "34440f2c562007621a3e6fc14d4fdcc0b94bd2dc154193c0affe2d8d9eede0ab",
     "battlegrid-strategy-authoring/references/strategy-stage-examples.md": "c9a67390a92666e01158dcc57ef8f507ad68d6a4c7bebfec5379ad8ef9721a54",
@@ -19,6 +19,6 @@
     "battlegrid-strategy-examples/references/tradingview-ports.md": "5facbb5d123272d2062e41530060ee248970e4940c0d8c4b5c8d18be04a5765a",
     "battlegrid-trade-analysis/SKILL.md": "3fe136768686063ff6809fa4f4176a02fe550021b6da6de310aeac72b3ff2eff",
     "battlegrid-trade-arena/SKILL.md": "e244f2015bd1879e6b341300c74de883d3bbf9f71c5ecd3ec401eca84362d438",
-    "battlegrid-trade-proposal/SKILL.md": "220a7bf72f4c88a58ce9a27723c0559c081d06b530f36f09bc715732470e7e0f"
+    "battlegrid-trade-proposal/SKILL.md": "7cdd4637629ca61dbc246fa87aec5efdc477d7f135b6a7c2f25e9f0761a4e7a7"
   }
 }

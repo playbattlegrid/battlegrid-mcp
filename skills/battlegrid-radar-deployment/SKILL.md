@@ -26,9 +26,12 @@ deployment's `teamId` and `teamName`. The draft commit always names its team.
 
 **A paper wallet is a team for Radar too.** Name its id from `get_account_state`'s `paperWallets` as `teamId` and
 every Radar tool reads and writes that paper wallet's deployment; an agent on a paper wallet is deployed, listed and
-withdrawn on it. `list_radar_deployments` with no `teamId` lists the player's wallets only; pass the paper wallet's id
-to list its deployments. The player's paper wallets share one coin cap count, apart from their wallets'. A paper
-wallet's deployment is scanned and fires as a wallet's does, and its trades are simulated on the wallet's account —
+withdrawn on it. `list_radar_deployments` reads one kind of wallets per call: with no `teamId` and no `accountKind` it
+lists the player's wallets with money only; `accountKind: SIMULATED` lists every paper wallet's deployments, and a paper
+wallet's id lists that one wallet's (a kind beside a `teamId` is refused). A question about every wallet takes one call
+per kind: report the two answers apart and never sum them — each carries its own fleet summary and coin cap. The
+player's paper wallets share one coin cap count, apart from their wallets'. A paper wallet's
+deployment is scanned and fires as a wallet's does, and its trades are simulated on the wallet's account —
 say so when you deploy one.
 
 ## The five failures this flow exists to prevent
@@ -63,8 +66,8 @@ still commits the draft, but its card shows no read to review.
 
 Then read what exists:
 
-- `get_radar_deployment` (one deployment: `coinTicker` and `teamId`) or `list_radar_deployments` (the fleet, plus the platform
-  `radarPaused` kill-switch — if that is set, say so up front: nothing will fire whatever you
+- `get_radar_deployment` (one deployment: `coinTicker` and `teamId`) or `list_radar_deployments` (the fleet of one
+  wallet kind, plus the platform `radarPaused` kill-switch — if that is set, say so up front: nothing will fire whatever you
   write). A `SCANNING` card whose reason is `ENTRIES_PAUSED` is the platform's **entry pause**: new
   entries are paused platform-wide while market data is missing across many coins. Say that up front
   too — the radar takes no new entry on any coin until it lifts, which it does by itself once the
@@ -146,8 +149,13 @@ Say these whenever the player asks for one:
 - **The last slot in the order has no special standing.** It is on duty exactly as the first is, and is
   offered the fire after the agents ahead of it.
 - **An agent whose strategy has both policies off trades the coin in every regime and at every hour.** A
-  team holds one position and one cooldown per coin, so placed ahead in the order it can hold the coin's
-  position and cooldown ahead of the agents after it. It still needs its own entry.
+  team holds one position per coin, so placed ahead in the order it can hold the coin's position ahead of
+  the agents after it. A fire cooldown holds back only the agent that fired, never the agents after it.
+  It still needs its own entry.
+- **A close lost to another agent waits on the same bar.** While another agent's trade decision on the
+  coin is running, a later agent whose close qualifies waits; if that decision ends without a trade
+  inside the later agent's window, the later agent fires on that same bar. It reads `CLAIMED` only when
+  its window runs out first.
 - **A schedule is judged at the close of the agent's own strategy bar, in UTC.** An hour admits the bars
   of that timeframe that close in it. An agent joining duty decides nothing on the close it joins on, so
   the first close inside a window is not decided, and a daily strategy, which closes at 00:00 UTC only,
@@ -374,14 +382,15 @@ Four reads, cheapest first. Stop as soon as the player's question is answered.
    block, its cooldown, whether its edge is spent, its last fire and its close clock. A listed agent
    with no row is off duty: `dutyOutcomes` names the policy that is not met (step 2 of the deploy
    flow), and a coin on which no agent is on duty reads `OFF_DUTY`. A row whose last
-   close reads `CLAIMED` qualified but lost the deployment's one fire that pass to an agent ahead of it in the order;
+   close reads `CLAIMED` qualified, but another agent held the coin until that close's window ran out — an agent
+   ahead of it in the order took the same close, or another agent's trade decision on the coin was still running;
    its edge is preserved and it fires at a later close only if it still qualifies there. A `SCANNING`
    coin whose reason is `ENTRIES_PAUSED` is under the entry pause (step 1): its agents still decide and
    record every close, and a close that qualifies is held — its fire refused, its edge preserved,
    journaled and recorded as `EDGE_PRESERVED_ENTRIES_PAUSED` with `scanBlockReason` `ENTRIES_PAUSED` —
    so it fires at a later close only if that close qualifies on its own data after the pause lifts. A
-   agent later in the order behind that fire reads `CLAIMED` on the same bar: the deployment's one fire went to
-   the agent the pause refused, not to a trade. That is the whole answer while the pause lasts; never
+   agent later in the order waits behind that fire on the same bar and then meets the pause itself the same way:
+   no agent's fire became a trade. That is the whole answer while the pause lasts; never
    send the player to change an agent or a policy for it. Most "is it working?" questions end here.
    When the question is what ONE on-duty agent of a scanning coin needs to fire — which condition
    reads false, how far the ATR reading sits from its floor — drill into its row
