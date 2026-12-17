@@ -122,10 +122,11 @@ Every request that is not withdrawn is answered exactly once, in the conversatio
   never decided again. It arrives as `close_fired_by_radar` — a trade taken in full — only when the
   deployment's fire enqueued a trade decision. Otherwise it arrives as what stopped that fire, and
   none of these is a trade: a fire admission refused arrives as the engine's block, exactly as when
-  the refused fire was the request's own; a fire the radar's own gates stopped — its coin cooldown,
-  its hourly cap, post-close suppression, a decision already running on the coin — arrives as
-  `close_refused` with no gate, because the close qualified and nothing was entered; and a close
-  whose coin another agent's fire took arrives as `close_claimed_by_radar`.
+  the refused fire was the request's own; a fire the radar's own gates stopped — its own fire
+  cooldown, its hourly cap, post-close suppression, its own decision still running on the coin —
+  arrives as `close_refused` with no gate, because the close qualified and nothing was entered; and a
+  close whose coin another agent held until the bar's window ran out arrives as
+  `close_claimed_by_radar`.
 - On an entry, read the decision with `get_entry_decision` and state the direction, the entry, stop
   and take-profit levels, the position size, the **`convictionPercent`**, and the position's state —
   placing, working, open, rejected or expired. The conviction is the agent's own reading; it sets
