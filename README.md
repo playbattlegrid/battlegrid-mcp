@@ -55,9 +55,10 @@ served field is removed, narrowed or retyped.
 
 ### Added tool
 
-- **`get_trade_arena_match_selection`** (`mcp:read`): the record the opening bell wrote of the caller's lineup for one
-  match, by `matchId`. It serves the lineup's mode and, for a roster, its resolution: fielded or sat out, with every
-  agent's verdict. `selection` is `null` for a lineup the bell did not read. The record is written at the bell and
+- **`get_trade_arena_match_selection`** (`mcp:read`): the caller's own selection record for one match, by `matchId`:
+  what its opening bell decided for the caller's `ROSTER` lineup, fielded or sat out, with every agent's verdict.
+  `selection` is `null` while the caller holds no record there: a `FIXED` lineup, no lineup, or a match that did not
+  start at its bell. A `NOT_ACTIVE` agent was judged on no coin and lists none. The record is written at the bell and
   never changes.
 
 ### Added output
