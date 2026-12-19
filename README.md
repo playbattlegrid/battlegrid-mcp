@@ -38,6 +38,47 @@ Seeing package `31.x` alongside handshake `battlegrid@33.x` — the package **be
 
 **What this changes for you:** nothing about how you call anything. Upgrading the package no longer waits on a server deploy, and a server deploy no longer strands you on a package that names the wrong contract — reconnect and the announcement follows. **Contract breaking-change notes are no longer keyed to package versions**, since a contract move is no longer a release here; the v11-and-earlier notes below are kept as history, and the live vocabulary is always discovery.
 
+## Contract history — v215 (a Trade Arena entry is for every match or for one)
+
+**v215 is MAJOR: the entry switch names a scope, so a switch v214 accepted is refused.** A lineup's entry is
+`STANDING` (in for every match of the arena until switched off) or `ONE_MATCH` (in for one match: the bell that enters
+the lineup switches the entry off). Four writes and two reads serve the entry as one value, `enlistment`, where they
+served a timestamp or a boolean. No tool is added or removed.
+
+### Rejected input — a call v214 accepted is refused
+
+- **`set_trade_arena_standing_entry`**: `enlisted` is refused, and `scope` and `forMatchId` are required. `scope` is
+  `STANDING`, `ONE_MATCH` or `null` (switch the entry off). `forMatchId` is the arena's pending match, read from
+  `card.upcoming.matchId` of `list_trade_arenas`, when `scope` is `ONE_MATCH`, and `null` otherwise. A call naming a
+  match beside any other scope, or none beside `ONE_MATCH`, is refused at the schema naming `forMatchId`. Switch the
+  entry off with `{ arenaId, scope: null, forMatchId: null }`.
+
+### New refusal
+
+- **`set_trade_arena_standing_entry`**: a `ONE_MATCH` call whose `forMatchId` is no longer the arena's pending match
+  (its bell has rung, or it belongs to another arena) is a `CONFLICT` naming the match. Read the arena again and show
+  the player what the lineup holds. A repeated `ONE_MATCH` call therefore enters at most one match; calling again for
+  the next match is a new entry, and needs the player's word.
+
+### Reshaped output — keys a client must stop reading
+
+- **`save_trade_arena_lineup`**, **`copy_agent_radar_coins_to_trade_arena_lineup`**,
+  **`copy_radar_team_to_trade_arena_lineup`** and **`set_trade_arena_standing_entry`**: the receipt serves
+  `enlistment` in place of `enlistedAt`: `{ scope, since }` while the entry is on, `null` while it is off. `since` is
+  the instant the entry was switched on; a change of scope keeps it.
+- **`get_trade_arena_lineup`**: the lineup's `enlistment` in place of `enlistedAt`.
+- **`preview_trade_arena_lineup_save`**: `enlistment` in place of `standingEntryOn`. A save never changes it.
+- **`get_trade_arena_not_started_match`**: `callerEnlistment` in place of `callerStandingEntryOn`, and a new
+  `callerEntryOffAfterEntering`: true when the bell froze the caller an entry in that match and their entry is off
+  now. A `ONE_MATCH` entry is used by the bell that froze it, also for a match that then did not start.
+
+### Changed text
+
+- `list_trade_arenas` states that an `ENLISTED` lineup has its entry on, for every match or for one, and that
+  `card.upcoming.matchId` is the match a `ONE_MATCH` switch-on names. `get_trade_arena_lineup_readiness` states that
+  `canEnlist` holds for either scope. The switch's audit event records `enlistmentScope` in place of `enlisted`. The
+  Trade Arena workflow card and the `battlegrid-trade-arena` skill state both scopes.
+
 ## Contract history — v211 (the grid prompt is no longer served)
 
 **v211 is MAJOR: one tool is retired, two output fields leave and one input value is refused.** No model has read the
