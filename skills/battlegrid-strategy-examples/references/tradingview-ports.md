@@ -109,7 +109,7 @@ rules about the columns themselves, not about porting — they live in the skill
   native: `SWING_BULL_OB_TOP` / `_BOTTOM` / `_AGE` (`obBullHi` / `obBullLo` / `obBullAge`), the bearish and internal
   twins beside them, at LuxAlgo's settings (`swingLength` 50, `confluenceFilter`, `usedUpOnClose` for "Order Block
   Mitigation: Close"). Each reads the NEWEST active block of its bias, as LuxAlgo draws them newest first; the pullback
-  is `obBullHi_lvl is "touch_from_above"` after `structEvt is "BOS↑"` (`references/recipes.md`, *Order-block
+  is `obBullHi_lvl is "touch_from_above"` after `structEvt is "BOS↑"` (`references/levels.md`, *Order-block
   pullback*). The ATR(200) behind the high-volatility swap is windowed over 800 bars, so a candle whose range sits at
   2 × ATR can be read otherwise than on a whole-history chart.
 - **ICT / SMC (fair value gaps, order blocks)** → `STRUCT_ZONES` is the native fair value gap engine:
@@ -191,14 +191,14 @@ rules about the columns themselves, not about porting — they live in the skill
   `engulf_o21` the engulfing. The offset equals the pair's `rightBars` and changes with it. The condition
   reads TRUE on the bar that decides the pivot, where the script draws its label back on the pivot bar;
   the patterns are the `candlePatterns` rules, so the script's identical bullish and bearish engulfing
-  test never arises. Whole conditions: `recipes.md`, *Candle at a swing and liquidity-pool sweeps*.
+  test never arises. Whole conditions: `levels.md`, *Candle at a swing and liquidity-pool sweeps*.
 - **Liquidity pools and their sweeps** (LuxAlgo Liquidity Swings' close retirement over SMC's equal
   pivots) → `LIQUIDITY_POOL_ABOVE` / `LIQUIDITY_POOL_BELOW` (`poolAbove` / `poolBelow`) are native. A
   one-candle sweep is `poolAbove_lvl is "reject_from_below"`, mirrored with `poolBelow_lvl is
   "reject_from_above"`. A sweep over two bars — the outbreak's close retires the pool, the next close
   comes back — is `poolAboveRecl is "true"` (`poolBelowRecl`), and the retired pool itself is
   `poolAboveRetired` / `poolBelowRetired`, a level a retest reads with `levelInteraction`. Whole
-  conditions: `recipes.md`, *Candle at a swing and liquidity-pool sweeps*.
+  conditions: `levels.md`, *Candle at a swing and liquidity-pool sweeps*.
 - **Chaikin Money Flow** (TradingView's built-in "Chaikin Money Flow" script, length 20; Pine has no
   `ta.cmf`) → `CMF20` is native: each bar's volume weighted by where it closed in its range, summed over
   20 closed bars and divided by their volume, −1 to +1. `CMF20 gt 0` is the accumulation state and

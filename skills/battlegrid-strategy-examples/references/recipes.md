@@ -15,8 +15,7 @@ rather than events all live there. This document assumes them.
 **Contents**
 - Column recipes
 - Cross detection
-- Recency and structure
-- Candle at a swing and liquidity-pool sweeps
+- One-clause condition recipes
 - Board-relative rank recipes
 - Cross-venue and perp/spot basis
 - Market and stablecoin subjects
@@ -55,253 +54,38 @@ An event column is a trigger inside a carrier, never a standing state; pair it w
 state for regime. The skill body's `## Header grammar` states that rule and is the authority on it —
 a condition that reads a `crossDetect` column as a state reads FALSE on nearly every bar, because a null reads FALSE.
 
-## Recency and structure
+## One-clause condition recipes
 
-"How long since", "the first time in N bars" and "how many lower highs" are holds over a clause — no
-transform counts bars since an event, and no column is built over a condition. Each recipe below is a
-whole condition; adapt its clause, its numbers and its `required`, and keep its shape.
+Each is one clause over one column; the operators, and how an edge is counted, are the skill body's
+`## Conditions`.
 
-**Counting.** Bars since A counts the bar being decided as 0, so "A within n" — the clause held
-`{ "atLeast": 1, "of": n }` — is "bars since A is at most n − 1". This counts bars since a clause read
-TRUE; it is not a swing pivot's age, which `fractalHiAgo` / `fractalLoAgo` count differently (see
-`tradingview-ports.md`).
-
-**Absence.** A read that ran and found no value reads FALSE (the skill body, `## Conditions`), so a `NOT`
-over it reads TRUE on a coin with no value — a listing younger than its indicator's warm-up, for one.
-Every recipe that holds a `NOT` therefore sits inside an `ALL` with a member that needs the value, so a
-recipe copied as a required gate reads FALSE, never TRUE, when the value is missing.
-
-**Bars since A is under n** — RSI was oversold within the last 5 closes:
-
-```json
-{ "conditionKey": "OVERSOLD_WITHIN_5", "name": "Oversold within 5 closes", "verdict": null, "required": true, "exitSide": null,
-  "definition": { "kind": "clause", "column": { "sectionKey": null, "header": "RSI14_now" }, "op": "lt", "value": 30, "hold": { "atLeast": 1, "of": 5 } } }
-```
-
-**Bars since A is at least n** — RSI has not been oversold for 5 closes. The `NOT` alone would read TRUE
-on a coin with no RSI, so `RSI14_now gte 0` requires the value to be there:
-
-```json
-{ "conditionKey": "NOT_OVERSOLD_FOR_5", "name": "Not oversold for 5 closes", "verdict": null, "required": true, "exitSide": null,
-  "definition": { "kind": "group", "op": "ALL", "hold": { "atLeast": 1, "of": 1 }, "members": [
-    { "kind": "clause", "column": { "sectionKey": null, "header": "RSI14_now" }, "op": "gte", "value": 0, "hold": { "atLeast": 1, "of": 1 } },
-    { "kind": "group", "op": "NOT", "hold": { "atLeast": 1, "of": 1 }, "members": [
-      { "kind": "clause", "column": { "sectionKey": null, "header": "RSI14_now" }, "op": "lt", "value": 30, "hold": { "atLeast": 1, "of": 5 } } ] } ] } }
-```
-
-**Bars since A is between a and b** — RSI was last oversold 3 to 6 closes ago: within `b + 1` = 7, and
-not within `a` = 3. The `NOT` reads TRUE with no value, and the first member then reads FALSE:
-
-```json
-{ "conditionKey": "OVERSOLD_3_TO_6_BARS_AGO", "name": "Oversold 3 to 6 closes ago", "verdict": null, "required": true, "exitSide": null,
-  "definition": { "kind": "group", "op": "ALL", "hold": { "atLeast": 1, "of": 1 }, "members": [
-    { "kind": "clause", "column": { "sectionKey": null, "header": "RSI14_now" }, "op": "lt", "value": 30, "hold": { "atLeast": 1, "of": 7 } },
-    { "kind": "group", "op": "NOT", "hold": { "atLeast": 1, "of": 1 }, "members": [
-      { "kind": "clause", "column": { "sectionKey": null, "header": "RSI14_now" }, "op": "lt", "value": 30, "hold": { "atLeast": 1, "of": 3 } } ] } ] } }
-```
-
-**The first cross above L in N bars** — RSI crossed above 50 on the decided bar, and read at or below 50
-on the 5 closes before it: the cross, and `lte 50` on at least `N − 1` of the newest `N` = 6 closes (the
-decided bar itself reads above 50). A cross is an edge, so it holds Once; the level clause carries the
-count:
-
-```json
-{ "conditionKey": "FIRST_CROSS_ABOVE_50_IN_6", "name": "First cross above 50 in 6 closes", "verdict": null, "required": true, "exitSide": null,
-  "definition": { "kind": "group", "op": "ALL", "hold": { "atLeast": 1, "of": 1 }, "members": [
-    { "kind": "clause", "column": { "sectionKey": null, "header": "RSI14_now" }, "op": "crossesAbove", "value": 50, "hold": { "atLeast": 1, "of": 1 } },
-    { "kind": "clause", "column": { "sectionKey": null, "header": "RSI14_now" }, "op": "lte", "value": 50, "hold": { "atLeast": 5, "of": 6 } } ] } }
-```
-
-**The first A in N bars, for an A that is not an edge** — RSI is oversold now and was not oversold on 2
-or more of the newest 6 closes, so this is its first oversold close in 6. With no value the first member
-reads FALSE:
-
-```json
-{ "conditionKey": "FIRST_OVERSOLD_IN_6", "name": "First oversold close in 6", "verdict": null, "required": true, "exitSide": null,
-  "definition": { "kind": "group", "op": "ALL", "hold": { "atLeast": 1, "of": 1 }, "members": [
-    { "kind": "clause", "column": { "sectionKey": null, "header": "RSI14_now" }, "op": "lt", "value": 30, "hold": { "atLeast": 1, "of": 1 } },
-    { "kind": "group", "op": "NOT", "hold": { "atLeast": 1, "of": 1 }, "members": [
-      { "kind": "clause", "column": { "sectionKey": null, "header": "RSI14_now" }, "op": "lt", "value": 30, "hold": { "atLeast": 2, "of": 6 } } ] } ] } }
-```
-
-**k lower highs in N bars** — the published swing high stepped down on at least 2 of the newest 8 closes,
-over a `{ "metric": "SWING_FRACTAL_HIGH", "transformId": "value", "timeframe": { "rel": "anchor" } }`
-column (header `fractalHi`). `decreased` is not an edge, so it counts like any clause; it counts each
-step down of the decided pivot, which is a lower high against the pivot before it:
-
-```json
-{ "conditionKey": "TWO_LOWER_HIGHS_IN_8", "name": "Two lower highs in 8 closes", "verdict": null, "required": true, "exitSide": null,
-  "definition": { "kind": "clause", "column": { "sectionKey": null, "header": "fractalHi" }, "op": "decreased", "hold": { "atLeast": 2, "of": 8 } } }
-```
-
-## Candle at a swing and liquidity-pool sweeps
-
-A candle pattern AT a swing, and a sweep OF a liquidity pool, are compositions of shipped columns — no
-one column reads either whole. Each recipe below is a whole condition; adapt its verdict and its `required`,
-and keep its shape.
-
-| Intent | Column | Header |
-|---|---|---|
-| Swing low age at a 21/21 pair | `{ "metric": "SWING_FRACTAL_LOW_BARS_AGO", "transformId": "value", "timeframe": { "rel": "anchor" }, "leftBars": 21, "rightBars": 21 }` | `fractalLoAgo_l21r21` |
-| Swing high age at a 21/21 pair | `{ "metric": "SWING_FRACTAL_HIGH_BARS_AGO", "transformId": "value", "timeframe": { "rel": "anchor" }, "leftBars": 21, "rightBars": 21 }` | `fractalHiAgo_l21r21` |
-| Pin bar of the bar 21 back | `{ "metric": "CANDLE_PIN", "transformId": "value", "timeframe": { "rel": "anchor" }, "offset": 21 }` | `pin_o21` |
-| Engulfing of the bar 21 back | `{ "metric": "CANDLE_ENGULFING", "transformId": "value", "timeframe": { "rel": "anchor" }, "offset": 21 }` | `engulf_o21` |
-| Buyside pool interaction | `{ "metric": "LIQUIDITY_POOL_ABOVE", "transformId": "levelInteraction", "timeframe": { "rel": "anchor" } }` | `poolAbove_lvl` |
-| Sellside pool interaction | `{ "metric": "LIQUIDITY_POOL_BELOW", "transformId": "levelInteraction", "timeframe": { "rel": "anchor" } }` | `poolBelow_lvl` |
-| Closed back under the buyside pool the last bar retired | `{ "metric": "LIQUIDITY_POOL_ABOVE_RECLAIMED", "transformId": "value", "timeframe": { "rel": "anchor" } }` | `poolAboveRecl` |
-| Closed back over the sellside pool the last bar retired | `{ "metric": "LIQUIDITY_POOL_BELOW_RECLAIMED", "transformId": "value", "timeframe": { "rel": "anchor" } }` | `poolBelowRecl` |
-| Bars the sellside pool has been touched or swept | `{ "metric": "LIQUIDITY_POOL_BELOW_TOUCHES", "transformId": "value", "timeframe": { "rel": "anchor" } }` | `poolBelowTouch` |
-| Bars the sellside pool has stood | `{ "metric": "LIQUIDITY_POOL_BELOW_AGE", "transformId": "value", "timeframe": { "rel": "anchor" } }` | `poolBelowAge` |
-| Internal structure break | `{ "metric": "INTERNAL_STRUCTURE_EVENT", "transformId": "value", "timeframe": { "rel": "anchor" } }` | `iStructEvt` |
-| Swing structure break | `{ "metric": "SWING_STRUCTURE_EVENT", "transformId": "value", "timeframe": { "rel": "anchor" } }` | `structEvt` |
-| Pullback into the newest bullish swing order block | `{ "metric": "SWING_BULL_OB_TOP", "transformId": "levelInteraction", "timeframe": { "rel": "anchor" } }` | `obBullHi_lvl` |
-| Bars since that block's break | `{ "metric": "SWING_BULL_OB_AGE", "transformId": "value", "timeframe": { "rel": "anchor" } }` | `obBullAge` |
-
-**Candle at a swing** — LuxAlgo's *Swing Highs/Lows & Candle Patterns* at its length 21: a swing pivot of
-21 bars each side, and the candle pattern of the pivot bar itself, Pine's `[21]`. A pivot is decided on
-the bar that completes its right side, where the swing age reads the pair's `rightBars`, so on that bar
-the pivot bar is `rightBars` bars back and the pattern column reads it at that offset. **The offset
-equals the swing pair's `rightBars` and changes with it**: a 10/5 pair reads `fractalLoAgo_l10r5 between 5 5`
-beside `pin_o5`. The age never reads below `rightBars`, so `between 21 21` is "decided on this bar": the
-condition reads TRUE once per pivot, on its deciding bar — where LuxAlgo draws the label back on the pivot
-bar, the condition never paints back. The patterns are the `candlePatterns` rules (the skill body,
-`## Bar geometry`), each judged against the ten bars before the pivot bar. LuxAlgo's script tests bullish
-and bearish engulfing with one identical condition; `engulf` reads `bullish` for a white body over a black
-one and `bearish` for the mirror, so that defect never arises here. An offset column and a column off the
-2/2 pair each hold Once.
-
-A hammer at the swing low:
-
-```json
-{ "conditionKey": "HAMMER_AT_SWING_LOW", "name": "Hammer at a 21/21 swing low", "verdict": "UP", "required": false, "exitSide": null,
-  "definition": { "kind": "group", "op": "ALL", "hold": { "atLeast": 1, "of": 1 }, "members": [
-    { "kind": "clause", "column": { "sectionKey": null, "header": "fractalLoAgo_l21r21" }, "op": "between", "low": 21, "high": 21, "hold": { "atLeast": 1, "of": 1 } },
-    { "kind": "clause", "column": { "sectionKey": null, "header": "pin_o21" }, "op": "is", "label": "lower_wick", "hold": { "atLeast": 1, "of": 1 } } ] } }
-```
-
-A shooting star at the swing high, the mirror:
-
-```json
-{ "conditionKey": "SHOOTING_STAR_AT_SWING_HIGH", "name": "Shooting star at a 21/21 swing high", "verdict": "DOWN", "required": false, "exitSide": null,
-  "definition": { "kind": "group", "op": "ALL", "hold": { "atLeast": 1, "of": 1 }, "members": [
-    { "kind": "clause", "column": { "sectionKey": null, "header": "fractalHiAgo_l21r21" }, "op": "between", "low": 21, "high": 21, "hold": { "atLeast": 1, "of": 1 } },
-    { "kind": "clause", "column": { "sectionKey": null, "header": "pin_o21" }, "op": "is", "label": "upper_wick", "hold": { "atLeast": 1, "of": 1 } } ] } }
-```
-
-A bullish engulfing at the swing low:
-
-```json
-{ "conditionKey": "BULLISH_ENGULFING_AT_SWING_LOW", "name": "Bullish engulfing at a 21/21 swing low", "verdict": "UP", "required": false, "exitSide": null,
-  "definition": { "kind": "group", "op": "ALL", "hold": { "atLeast": 1, "of": 1 }, "members": [
-    { "kind": "clause", "column": { "sectionKey": null, "header": "fractalLoAgo_l21r21" }, "op": "between", "low": 21, "high": 21, "hold": { "atLeast": 1, "of": 1 } },
-    { "kind": "clause", "column": { "sectionKey": null, "header": "engulf_o21" }, "op": "is", "label": "bullish", "hold": { "atLeast": 1, "of": 1 } } ] } }
-```
-
-A bearish engulfing at the swing high, the mirror:
-
-```json
-{ "conditionKey": "BEARISH_ENGULFING_AT_SWING_HIGH", "name": "Bearish engulfing at a 21/21 swing high", "verdict": "DOWN", "required": false, "exitSide": null,
-  "definition": { "kind": "group", "op": "ALL", "hold": { "atLeast": 1, "of": 1 }, "members": [
-    { "kind": "clause", "column": { "sectionKey": null, "header": "fractalHiAgo_l21r21" }, "op": "between", "low": 21, "high": 21, "hold": { "atLeast": 1, "of": 1 } },
-    { "kind": "clause", "column": { "sectionKey": null, "header": "engulf_o21" }, "op": "is", "label": "bearish", "hold": { "atLeast": 1, "of": 1 } } ] } }
-```
-
-**Sweep of a liquidity pool** — two forms. On ONE candle, the bar's high traded through the nearest
-buyside pool above price and its close came back under it: `levelInteraction` over `LIQUIDITY_POOL_ABOVE`
-reads `reject_from_below` (sellside: `reject_from_above` on `LIQUIDITY_POOL_BELOW`). Over TWO candles, a
-close beyond the pool retires it (`poolAboveOk` reads false on that bar) and the next bar closes back:
-from that next bar `poolAbove` already reads the next pool up, so the second bar is read through the
-retired pool instead — `LIQUIDITY_POOL_ABOVE_RETIRED` (`poolAboveRetired`) is the pool the previous bar's
-close retired, on that one bar only, and `LIQUIDITY_POOL_ABOVE_RECLAIMED` (`poolAboveRecl`) is true when
-this bar's close is back at or under it. The "same or next candle" sweep is an `ANY` over the two. The
-retired pool is a level, so `poolAboveRetired_lvl is "reject_from_above"` reads a retest that held after
-the breakout, and `dist_poolAboveRetired` how far the close sits from it.
-
-```json
-{ "conditionKey": "BUYSIDE_POOL_SWEPT", "name": "Swept the buyside pool and closed back under it", "verdict": "DOWN", "required": false, "exitSide": null,
-  "definition": { "kind": "clause", "column": { "sectionKey": null, "header": "poolAbove_lvl" }, "op": "is", "label": "reject_from_below", "hold": { "atLeast": 1, "of": 1 } } }
-```
-
-```json
-{ "conditionKey": "SELLSIDE_POOL_SWEPT", "name": "Swept the sellside pool and closed back over it", "verdict": "UP", "required": false, "exitSide": null,
-  "definition": { "kind": "clause", "column": { "sectionKey": null, "header": "poolBelow_lvl" }, "op": "is", "label": "reject_from_above", "hold": { "atLeast": 1, "of": 1 } } }
-```
-
-**The first sweep of a pool that has stood N bars.** At exact contact a bar rarely touches a pool without passing it,
-so the touch count is in practice the wick sweeps the pool has survived: on the sweeping bar `poolBelowTouch` reads 1 for
-its first. The pool's age reads how long it stood: 0 on the bar that confirms it, `equalBars` bars after the newer
-pivot, restarting with whichever pool is nearest — so "a pool held 20 bars" is `poolBelowAge gte 20`, never a held
-"age increased". Old, untouched liquidity on its first sweep:
-
-```json
-{ "conditionKey": "SELLSIDE_FIRST_SWEEP_OF_STANDING_POOL", "name": "First sweep of a sellside pool that has stood 20 bars", "verdict": "UP", "required": false, "exitSide": null,
-  "definition": { "kind": "group", "op": "ALL", "hold": { "atLeast": 1, "of": 1 }, "members": [
-    { "kind": "clause", "column": { "sectionKey": null, "header": "poolBelow_lvl" }, "op": "is", "label": "reject_from_above", "hold": { "atLeast": 1, "of": 1 } },
-    { "kind": "clause", "column": { "sectionKey": null, "header": "poolBelowTouch" }, "op": "lte", "value": 1, "hold": { "atLeast": 1, "of": 1 } },
-    { "kind": "clause", "column": { "sectionKey": null, "header": "poolBelowAge" }, "op": "gte", "value": 20, "hold": { "atLeast": 1, "of": 1 } } ] } }
-```
-
-The same or next candle, on either side:
-
-```json
-{ "conditionKey": "BUYSIDE_POOL_SWEPT_TWO_BAR", "name": "Swept the buyside pool and closed back under it, on the same or the next candle", "verdict": "DOWN", "required": false, "exitSide": null,
-  "definition": { "kind": "group", "op": "ANY", "hold": { "atLeast": 1, "of": 1 }, "members": [
-    { "kind": "clause", "column": { "sectionKey": null, "header": "poolAbove_lvl" }, "op": "is", "label": "reject_from_below", "hold": { "atLeast": 1, "of": 1 } },
-    { "kind": "clause", "column": { "sectionKey": null, "header": "poolAboveRecl" }, "op": "is", "label": "true", "hold": { "atLeast": 1, "of": 1 } } ] } }
-```
-
-```json
-{ "conditionKey": "SELLSIDE_POOL_SWEPT_TWO_BAR", "name": "Swept the sellside pool and closed back over it, on the same or the next candle", "verdict": "UP", "required": false, "exitSide": null,
-  "definition": { "kind": "group", "op": "ANY", "hold": { "atLeast": 1, "of": 1 }, "members": [
-    { "kind": "clause", "column": { "sectionKey": null, "header": "poolBelow_lvl" }, "op": "is", "label": "reject_from_above", "hold": { "atLeast": 1, "of": 1 } },
-    { "kind": "clause", "column": { "sectionKey": null, "header": "poolBelowRecl" }, "op": "is", "label": "true", "hold": { "atLeast": 1, "of": 1 } } ] } }
-```
-
-**Held sweeps and the sweep-then-CHoCH entry.** A market-structure column read one or two fixed slots holds inside
-the 200-bar look-back reserve — its `conditionHold.maxWindow` serves 199 closes for a value and 198 for a
-`levelInteraction` at the default knobs (less where a deeper `equalBars` or `swingLength` needs more bars) — so "a sweep
-within the last N closes" is one held clause, never N offset columns. A held sweep reads the one-candle form on each
-counted close:
-
-```json
-{ "conditionKey": "SELLSIDE_POOL_SWEPT_WITHIN_20", "name": "Swept the sellside pool and closed back over it, within the last 20 closes", "verdict": "UP", "required": false, "exitSide": null,
-  "definition": { "kind": "clause", "column": { "sectionKey": null, "header": "poolBelow_lvl" }, "op": "is", "label": "reject_from_above", "hold": { "atLeast": 1, "of": 20 } } }
-```
-
-The canonical Smart Money Concepts entry — liquidity taken, then the internal structure changes character — is an In
-order group: the same-or-next-candle sweep on an older close, then `iStructEvt` reading `CHoCH↑` on a later one, both
-inside the last 12 closes. The buyside mirror reads `reject_from_below` over `poolAbove_lvl`, `poolAboveRecl` and
-`CHoCH↓`.
-
-```json
-{ "conditionKey": "SELLSIDE_SWEEP_THEN_CHOCH_UP", "name": "Swept the sellside pool, then the internal structure changed character up, within 12 closes", "verdict": "UP", "required": false, "exitSide": null,
-  "definition": { "kind": "group", "op": "SEQUENCE", "within": 12, "hold": { "atLeast": 1, "of": 1 }, "members": [
-    { "kind": "group", "op": "ANY", "hold": { "atLeast": 1, "of": 1 }, "members": [
-      { "kind": "clause", "column": { "sectionKey": null, "header": "poolBelow_lvl" }, "op": "is", "label": "reject_from_above", "hold": { "atLeast": 1, "of": 1 } },
-      { "kind": "clause", "column": { "sectionKey": null, "header": "poolBelowRecl" }, "op": "is", "label": "true", "hold": { "atLeast": 1, "of": 1 } } ] },
-    { "kind": "clause", "column": { "sectionKey": null, "header": "iStructEvt" }, "op": "is", "label": "CHoCH↑", "hold": { "atLeast": 1, "of": 1 } } ] } }
-```
-
-**Order-block pullback.** The Smart Money Concepts continuation entry — a break of structure, then price pulls back into
-the order block that break formed — is an In order group: `structEvt` reading `BOS↑` on an older close, then the
-bar's low trading back into the newest bullish swing block while its close holds above the block's top, inside the last
-24 closes. The order-block columns read the NEWEST block of their bias, which the break itself formed, so the second
-step tests that block. `obBullAge lte 24` keeps the step on a block no older than the window. The bearish mirror reads
-`BOS↓`, `obBearLo_lvl is "touch_from_below"` and `obBearAge`. A close that goes on through the block's far edge uses it
-up, and from the next bar the columns read the next newest block of the bias, or nothing.
-
-```json
-{ "conditionKey": "BOS_UP_THEN_PULLBACK_INTO_ORDER_BLOCK", "name": "Broke structure up, then pulled back into the order block it formed, within 24 closes", "verdict": "UP", "required": false, "exitSide": null,
-  "definition": { "kind": "group", "op": "SEQUENCE", "within": 24, "hold": { "atLeast": 1, "of": 1 }, "members": [
-    { "kind": "clause", "column": { "sectionKey": null, "header": "structEvt" }, "op": "is", "label": "BOS↑", "hold": { "atLeast": 1, "of": 1 } },
-    { "kind": "group", "op": "ALL", "hold": { "atLeast": 1, "of": 1 }, "members": [
-      { "kind": "clause", "column": { "sectionKey": null, "header": "obBullHi_lvl" }, "op": "is", "label": "touch_from_above", "hold": { "atLeast": 1, "of": 1 } },
-      { "kind": "clause", "column": { "sectionKey": null, "header": "obBullAge" }, "op": "lte", "value": 24, "hold": { "atLeast": 1, "of": 1 } } ] } ] } }
-```
-
-These are the platform's order blocks, LuxAlgo Smart Money Concepts' structure-break blocks. The structure-zone set
-(`STRUCT_ZONES`) holds fair value gaps alone, so an order-block setup reads the columns above, and a fair value gap
-setup reads `STRUCT_ZONES`.
+- **Close crossed above the 20 SMA** — `dist_SMA20 crossesAbove 0` (the Moving Averages module).
+  `dist_SMA20` is the close's distance from the average, so crossing 0 is the close crossing it.
+- **RSI entered overbought** — `RSI14_zone enters "overbought"` (the RSI module).
+- **Squeeze released** — `kcSqueeze exits "on"`, over a `KC_SQUEEZE` value column.
+- **New 20-bar high** — `donchianHi20 increased`, over a `DONCHIAN_UPPER` value column.
+- **Close above the prior 20-bar high (Donchian / Turtle breakout)** — `dist_donchianHiPrior20 crossesAbove 0`,
+  over a `DONCHIAN_UPPER_PRIOR × distance` column: Pine's `ta.crossover(close, ta.highest(high, 20)[1])`,
+  TRUE on the first close of a breakout run. `dist_donchianHiPrior20 gt 0` is Pine's
+  `close > ta.highest(high, 20)[1]` and holds on every close of the run. Mirror with
+  `dist_donchianLoPrior20 crossesBelow 0` / `lt 0` over `DONCHIAN_LOWER_PRIOR`.
+- **Failed breakout of the prior 20-bar high** — `donchianHiPrior20_lvl is "reject_from_below"`, over a
+  `DONCHIAN_UPPER_PRIOR × levelInteraction` column: the high pierced the prior 20-bar high and the close
+  came back under it. `dist_donchianHiPrior20 crossesBelow 0` is a different read; the skill body's
+  `## Conditions` states what it means.
+- **Near the all-time high** — `dist_ath gt -3`, over an `ATH × distance` column: the close is within 3% below the
+  coin's all-time high, or past it (Pine's `ta.max(high)[1]` over the venue's whole history). The distance is
+  negative below the level, and `dist_ath crossesAbove 0` is the first close above a new all-time high.
+- **RSI crossed above 50 within the last 3 closes** — `RSI14_now crossesAbove 50` holding
+  `{ "atLeast": 1, "of": 3 }`.
+- **Close crossed above a 100 EMA** (a length with no stored point) — `close_close_ema100_spread crossesAbove 0`,
+  over `CLOSE × spread` with the operand `{ "metric": "CLOSE", "transformId": "ema", "window": 100 }`: the close's
+  signed % gap from `ta.ema(close, 100)`. A stored length keeps its own code: the 20 SMA is `dist_SMA20`.
+- **EMA 34 crossed above EMA 89** — `close_ema34_close_ema89_spread crossesAbove 0`, over `CLOSE × ema` at
+  `window: 34` chained into `spread` with the operand `{ "metric": "CLOSE", "transformId": "ema", "window": 89 }`:
+  Pine's `ta.crossover(ta.ema(close, 34), ta.ema(close, 89))`.
+- **Two crosses of the 20 EMA in 10 bars** — `dist_EMA20 crossesAbove 0` holding
+  `{ "atLeast": 2, "of": 10 }`: the close crossed above the average on at least 2 of the last 10 closes.
 
 ## Board-relative rank recipes
 
