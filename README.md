@@ -79,6 +79,43 @@ served a timestamp or a boolean. No tool is added or removed.
   `canEnlist` holds for either scope. The switch's audit event records `enlistmentScope` in place of `enlisted`. The
   Trade Arena workflow card and the `battlegrid-trade-arena` skill state both scopes.
 
+## Contract history — v214 (a Trade Arena lineup names its selection)
+
+**v214 is MAJOR: a lineup save requires one new input, so a save v213 accepted is refused.** A lineup is `FIXED` (every
+agent enters at each bell) or a `ROSTER` with three terms: at the opening bell the server fields the agents that qualify
+for that match, and the roster sits the match out, with no fee taken, when too few qualify. One tool is added, and no
+served field is removed, narrowed or retyped.
+
+### Rejected input — a call v213 accepted is refused
+
+- **`save_trade_arena_lineup`** and **`preview_trade_arena_lineup_save`**: `selection` is required. It is
+  `{ mode: "FIXED" }`, or `{ mode: "ROSTER", terms }` with `terms` the whole numbers `minimumCoinsPerAgent`,
+  `minimumAgentsPerHour` and `minimumCoveredPercent`. A call that omits it is refused at the schema. Read the lineup's
+  `selection` from `get_trade_arena_lineup` and name it whole on the next save. A `ROSTER` lineup may name more agents
+  than the arena's lineup size; `get_trade_arena_lineup`'s `rosterCapacity` states how many.
+
+### Added tool
+
+- **`get_trade_arena_match_selection`** (`mcp:read`): the caller's own selection record for one match, by `matchId`:
+  what its opening bell decided for the caller's `ROSTER` lineup, fielded or sat out, with every agent's verdict.
+  `selection` is `null` while the caller holds no record there: a `FIXED` lineup, no lineup, or a match that did not
+  start at its bell. A `NOT_ACTIVE` agent was judged on no coin and lists none. The record is written at the bell and
+  never changes.
+
+### Added output
+
+- **`get_trade_arena_lineup`**: the lineup's `selection`, and `rosterCapacity` beside it.
+- **`get_trade_arena_lineup_readiness`**: a seventh check, `ROSTER`, and `rosterForecast`: what the next bell would
+  decide for a `ROSTER` lineup on the latest regime readings, `null` for a `FIXED` lineup and while the arena has no
+  pending match. A forecast of a sit-out blocks nothing: `blockers` and `canEnlist` do not read it.
+- **`preview_trade_arena_lineup_save`**: the previewed lineup's `selection` and the same `rosterForecast`.
+
+### Changed text
+
+- `set_trade_arena_standing_entry` states that a switched-on lineup is in for every match and that the fee is taken at
+  the bell of each match the lineup enters. `get_trade_arena_field` states that a listed lineup is switched on, not
+  entered. The Trade Arena workflow card names the selection and the selection read.
+
 ## Contract history — v211 (the grid prompt is no longer served)
 
 **v211 is MAJOR: one tool is retired, two output fields leave and one input value is refused.** No model has read the
