@@ -79,11 +79,10 @@ you found. The cues, none of them subtle:
 - **an ordering between events** — "after X fires, then wait for Y"
 - **anything phrased as a sequence, a delay, or a dependency**
 
-An ordering of bar-level events inside a window IS expressible: an entry condition's root group may
-be `SEQUENCE` (**In order**, with `within` bars) — see `## Conditions` in the `strategy-examples`
-skill. Discover its window (the steps' served `conditionHold`) before you lock it. An ordering it
-cannot carry — an exit rule, a nested sequence, a step that counts closes of its own, or a gap
-between steps with a minimum — is still a gap, and is named as one.
+Which orderings, delays and recencies the grammar carries is the `strategy-examples` skill's to say:
+**In order**'s own limits are stated in its `## Conditions`, and an ordering a sequence cannot carry may
+still be expressible with holds, so check its `## Index — find the construct by intent` before calling it a
+gap. Discover the served `conditionHold` windows before you lock it.
 
 Locking first and discovering second is how the third failure happens: the form goes out while the
 gap is still invisible, so the ask arrives as a product question — *what did you mean?* — when the

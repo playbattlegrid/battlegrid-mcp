@@ -36,7 +36,7 @@ Before committing a CREATE, every "no" here is a decision to state, not an omiss
 | `trajectory` w4 | `<code>_t3…_t1`, `_now`, `_trend` (rising/falling/flat) | `RSI14_now`, `RSI14_trend` |
 | `distance` | `dist_<code>` (signed % from price) | `dist_SMA50` |
 | `spread` | `<base>_<operand>_spread` | `mark_oracle_spread` |
-| `spread` against an average `{ metric, transformId, window }` | `<base>_<operand code>_spread` | `close_close_ema100_spread`, `close_ema34_close_ema89_spread` |
+| `spread` against an average `{ metric, transformId, window }` — `transformId` `aggregate`, `ema`, `rma` or `wma`, `window` at least 2, nothing chained over the spread | `<base>_<operand code>_spread` | `close_close_ema100_spread`, `close_ema34_close_ema89_spread` |
 | `aggregate` wN | `<code>_mean<N>` | `rate_mean24` |
 | `rank` | `<code>_rank_<hi\|lo\|far\|near>` — ordinal, `lte N` = top-N | `bbWidthPct_rank_lo` |
 | `efficiency` wN | `<code>_er` (1 straight, ~0 chop) — N changes, reading N + 1 bars | `close_ltf_er` |
@@ -173,39 +173,11 @@ single crossing never does twice in a row. `increased` and `decreased` are no ed
 of `increased` is three rising closes. Every prior-bar read counts toward the frame-read budget: a
 clause held "within 3 closes" reads four bars.
 
-Recipes — each one clause:
-
-- **Close crossed above the 20 SMA** — `dist_SMA20 crossesAbove 0` (the Moving Averages module).
-  `dist_SMA20` is the close's distance from the average, so crossing 0 is the close crossing it.
-- **RSI entered overbought** — `RSI14_zone enters "overbought"` (the RSI module).
-- **Squeeze released** — `kcSqueeze exits "on"`, over a `KC_SQUEEZE` value column.
-- **New 20-bar high** — `donchianHi20 increased`, over a `DONCHIAN_UPPER` value column: the 20-bar
-  upper channel rises exactly when the decided bar's high exceeds every high of the 20 bars before it.
-- **Close above the prior 20-bar high (Donchian / Turtle breakout)** — `dist_donchianHiPrior20 crossesAbove 0`,
-  over a `DONCHIAN_UPPER_PRIOR × distance` column: Pine's `ta.crossover(close, ta.highest(high, 20)[1])`,
-  TRUE on the first close of a breakout run. `dist_donchianHiPrior20 gt 0` is Pine's
-  `close > ta.highest(high, 20)[1]` and holds on every close of the run. Mirror with
-  `dist_donchianLoPrior20 crossesBelow 0` / `lt 0` over `DONCHIAN_LOWER_PRIOR`.
-- **Failed breakout of the prior 20-bar high** — `donchianHiPrior20_lvl is "reject_from_below"`, over a
-  `DONCHIAN_UPPER_PRIOR × levelInteraction` column: the high pierced the prior 20-bar high and the close
-  came back under it. `dist_donchianHiPrior20 crossesBelow 0` is NOT "fell back into the channel": the rail
-  rises to each breakout bar's high, so it fires once on the first bar of a breakout run that does not
-  close above the raised rail — the run of new closing highs ended.
-- **Near the all-time high** — `dist_ath gt -3`, over an `ATH × distance` column: the close is within 3% below the
-  coin's all-time high, or past it. `ATH` is the highest high before the bar since the coin listed on its venue
-  (Pine's `ta.max(high)[1]` over the venue's whole history), so the distance is negative below the level and
-  `dist_ath crossesAbove 0` is the first close above a new all-time high. It is absent on a coin's first bar.
-- **RSI crossed above 50 within the last 3 closes** — `RSI14_now crossesAbove 50` holding
-  `{ "atLeast": 1, "of": 3 }`.
-- **Close crossed above a 100 EMA** (a length with no stored point) — `close_close_ema100_spread crossesAbove 0`,
-  over `CLOSE × spread` with the operand `{ "metric": "CLOSE", "transformId": "ema", "window": 100 }`: the close's
-  signed % gap from `ta.ema(close, 100)`. A stored length keeps its own code: the 20 SMA is `dist_SMA20`.
-- **EMA 34 crossed above EMA 89** — `close_ema34_close_ema89_spread crossesAbove 0`, over `CLOSE × ema` at
-  `window: 34` chained into `spread` with the operand `{ "metric": "CLOSE", "transformId": "ema", "window": 89 }`:
-  Pine's `ta.crossover(ta.ema(close, 34), ta.ema(close, 89))`. The operand's average is one of `aggregate` (the
-  simple average), `ema`, `rma`, `wma`, at a length of at least 2, and nothing chains over the spread.
-- **Two crosses of the 20 EMA in 10 bars** — `dist_EMA20 crossesAbove 0` holding
-  `{ "atLeast": 2, "of": 10 }`: the close crossed above the average on at least 2 of the last 10 closes.
+**How the channel and all-time-high rails move.** `DONCHIAN_UPPER` rises exactly when the decided bar's
+high exceeds every high of the 20 bars before it. `dist_donchianHiPrior20 crossesBelow 0` is NOT "fell back
+into the channel": the rail rises to each breakout bar's high, so it fires once, on the first bar of a
+breakout run that does not close above the raised rail. `ATH` is the highest high before the bar
+since the coin listed on its venue, and it is absent on a coin's first bar.
 
 **Two things block a trade, not one.** `required: true` = a FALSE reading blocks compose-trade
 before billing. And the RESOLVED verdict binds entry DIRECTION: `UP` admits long setups only,
@@ -368,24 +340,11 @@ in `allowedDomain`. Its evidence is one `kind: "sequence"` line — each step's 
 (`closesBack` on the window's `timeframe`) and `reference` — followed by the matched steps' own clause
 lines, each read at the bar it matched.
 
-Worked, in the shape Pine users write most:
-
-- **"A happened within the last N bars, and B is true now"** — Pine `ta.barssince(A) <= N and B` — is
-  In order within N+1 [A, B], with B the LAST step, so B reads TRUE on the decided bar and A on one
-  of the N bars before it. `MACD_TURNED` = In order within 6 [`MACD_CROSS_UP`, `RSI_ABOVE_50`] is Pine
-  `ta.barssince(ta.crossover(macd, signal)) <= 5 and rsi > 50`.
-- **The lower timeframe last**: `LONG_TRIGGER` = In order within 8 [`NEAR_SWING_LOW`, `LTF_TURN_UP`]
-  reads "near a swing low, then a lower-timeframe turn up, inside 8 bars" — and the 8 are bars of the
-  finest step's timeframe, so with a `15m` turn under a `1h` strategy the window is 8 × 15m = 2h, not 8
-  strategy bars. No one Pine line says this: `request.security` on the lower timeframe returns only its
-  last bar inside the chart bar, while the sequence lets the turn match on ANY `15m` bar of the window
-  inside the decided hour.
-
-Two differences from Pine: two steps never share a bar. The sequence finds A on ANY earlier bar of the
-window (Pine's `ta.barssince` reports only the most recent A), so it fails to complete only where A's sole
-occurrence in the window is B's own bar — where Pine's `ta.barssince(A)` is 0. To accept that case too,
-make the sequence its own condition and enter on an `ANY` over its `conditionRef` and the one-bar group
-A AND B. And a step whose bar is unreadable reads UNRESOLVED, never FALSE, where Pine's `na` makes the
+**Pine's `ta.barssince(A) <= N and B` is not *In order*.** It is `ALL(A within N+1, B)`: A held
+`{ "atLeast": 1, "of": N+1 }` beside B, which reads TRUE where A is B's own bar, as Pine does
+(`references/timing.md`, *Recency and structure*). *In order* is for what a hold cannot say: A on a STRICTLY
+earlier bar than B, and steps counted on a finer timeframe than the strategy's (`references/timing.md`,
+*In order — worked sequences*). A step on an unreadable bar reads UNRESOLVED, where Pine's `na` makes a
 comparison false.
 
 A swing-failure pattern on ONE candle is not an ordering: it is a single `levelInteraction`
@@ -610,53 +569,9 @@ median), `HLC3` (`hlc3`, typical), `OHLC4` (`ohlc4`, average).
 **"Within the last N closed bars" is the hold `{ "atLeast": 1, "of": N }`.** A pattern or a gap held
 within N reads each of the N bars against its own predecessor.
 
-Recipes — the level recipes on candle-homed levels:
-
-- **Price rejected the upper Bollinger band** — a `BB_UPPER × levelInteraction` column, header
-  `bbUpper20_lvl`; the clause `bbUpper20_lvl is "reject_from_below"`.
-- **Price touched or rejected VWAP from above** — `VWAP_lvl in ["touch_from_above","reject_from_above"]`,
-  with `buffer: 10` for a touch within 0.1% (header `VWAP_lvl_b10`).
-- **Price broke the 20 EMA** — `dist_EMA20 crossesAbove 0`, the `distance` column over the same level.
-- **Touched the 20 EMA within half an ATR** — an `EMA20 × levelInteraction` column with `touchAtr: 0.5`,
-  header `EMA20_lvl_a0.5`; the clause `EMA20_lvl_a0.5 in ["touch_from_above","reject_from_above"]`. The
-  column carries `buffer` or `touchAtr`, never both.
-- **Retested the broken 20-bar high and held** — a `DONCHIAN_BROKEN_HI_PRIOR × levelInteraction` column
-  with `buffer: 20`, header `donchianBrkHiPrior20_lvl_b20`; the clause
-  `donchianBrkHiPrior20_lvl_b20 in ["touch_from_above","reject_from_above"]`. The twin is the break that
-  stood when the bar opened, so a bar whose own close records a newer break is still judged against the
-  older one.
-- **Failed breakout: lost the broken 20-bar high** — `dist_donchianBrkHiPrior20 crossesBelow 0`: the bar
-  closed back under the break that stood when it opened; `dist_donchianBrkHiPrior20 lt 0` is the state.
-  On that bar the memory itself (`donchianBrkHi20`) reads no value, because the close cleared it.
-- **Price rejected the top of the support zone** — a `ZONE_SUPPORT_HIGH × levelInteraction` column,
-  header `zoneSupHi_lvl`; the clause `zoneSupHi_lvl is "reject_from_above"`: the low pierced the nearest
-  support zone's high and the close came back above it.
-- **Price lost the support zone** — `dist_zoneSupLo crossesBelow 0`, the `distance` column over the zone's
-  low: the close through its far edge, the close that fills the zone. A close exactly on the low is not.
-  Author it on the `CONFIRMING_CLOSE` basis: on the `LIVE` basis the live price picks a zone it has not
-  passed, so `dist_zoneSupLo` reads `0` or above and never crosses below.
-- **Inside or near the support zone** — the nearest-zone distance reads `0` while price is inside the zone,
-  so "inside or within 1% above the nearest support zone" is `zones_support_dist between 0 1`;
-  `dist_zoneSupHi` is the signed distance to the zone's top and reads below `0` inside it.
-
-Confirmation recipes — each composed from `distance` and the hold, never from a label:
-
-- **Broke by at least X%** — `dist_EMA20 crossesAbove 0.5`: the close crossed 0.5% above the average.
-- **Broke and held 3 closes** — `dist_EMA20 crossesAbove 0` holding `{ "atLeast": 1, "of": 3 }` AND
-  `dist_EMA20 gt 0` holding `{ "atLeast": 3, "of": 3 }`: it crossed within the last 3 closes and closed
-  above on all 3.
-- **Above the level 3 closes in a row** — `dist_EMA20 gt 0` holding `{ "atLeast": 3, "of": 3 }` alone is a
-  state, never "broke and held": it holds on every close of a run that began long before.
-- **Rejected and closed back by X%** — `EMA20_lvl is "reject_from_below"` AND `dist_EMA20 lt -0.3`: the
-  high pierced the average and the close came back at least 0.3% under it.
-- **A bullish engulfing within the last 3 bars** — `engulf is "bullish"` holding
-  `{ "atLeast": 1, "of": 3 }`.
-- **An inside bar** — `barContain is "inside"`.
-- **A gap up** — `gap is "up"`; `gapClear is "up"` when the whole range must clear.
-- **A run of candles as a report column** — a `CANDLE_RUN` value column (`candleRun`) beside the
-  thesis columns; no clause needed.
-- **The 20-bar simple moving average of typical price** — `HLC3 × aggregate(20)` with
-  `aggregate: "mean"`, header `hlc3_mean20`.
+**The break memory and a zone loss.** The break memory (`donchianBrkHi20`) reads no value on the bar
+whose close cleared it. Author a zone loss on the `CONFIRMING_CLOSE` basis: on the `LIVE` basis
+the live price picks a zone it has not passed, so `dist_zoneSupLo` reads `0` or above and never crosses below.
 
 ## Swing structure
 
@@ -720,29 +635,6 @@ replaces it.
   state `dist_fractalHi_l5r5 gt 0`: the close stands above the last 5/5 swing high, from the break until
   the close falls back or the level steps.
 
-Recipes — the five structure reads are at the default pair; off it, read them through *Off 2/2* above:
-
-- **The swing structure is bullish** — `fractalLabel in ["HH","HL"]`.
-- **A higher high was confirmed on this bar** — `fractalHi increased` (it also catches a second
-  higher high in a row, which `fractalLabel enters "HH"` cannot); `fractalHi decreased` is a lower
-  high.
-- **Bullish break of structure** — a `SWING_FRACTAL_HIGH × distance` column, header `dist_fractalHi`;
-  the clause `dist_fractalHi crossesAbove 0`.
-- **Bearish break of structure** — `dist_fractalLo crossesBelow 0`.
-- **A break of the last swing low while the structure was bullish** — `dist_fractalLo crossesBelow 0`
-  together with `fractalLabel in ["HH","HL"]` holding `{ "atLeast": 1, "of": 3 }`, so the bullish
-  read may sit on the bars before the break.
-- **A hammer at a 21/21 swing low** (LuxAlgo *Swing Highs/Lows & Candle Patterns*, length 21) —
-  `fractalLoAgo_l21r21 between 21 21` AND `pin_o21 is "lower_wick"`; mirror with `fractalHiAgo_l21r21`
-  and `upper_wick` at a swing high, and `engulf_o21` for an engulfing. The whole conditions are
-  `references/recipes.md`, *Candle at a swing and liquidity-pool sweeps*.
-- **Pullback into the order block after a break of structure** — `obBullHi_lvl is "touch_from_above"` over
-  `SWING_BULL_OB_TOP × levelInteraction`, after `structEvt is "BOS↑"` inside an **In order**: the bar's low
-  trades back down into the newest bullish swing block and its close holds above the block's top. A close
-  into the block is `dist_obBullHi lt 0` AND `dist_obBullLo gt 0`. The whole condition is
-  `references/recipes.md`, *Order-block pullback*. A bar whose low goes below the block's bottom uses it up,
-  and from the next bar `obBullLo` reads the next newest bullish block, or nothing.
-
 ## Market structure levels (SMC)
 
 The Smart Money Concepts levels, at their defaults unless a column sets a knob:
@@ -794,29 +686,6 @@ Every reading in this section is therefore a state.
   candle its REJECT, and over two candles the close beyond followed by a close back, which the next bar
   reads through the retired pool — `poolAboveRetired` (the pool the last close took, on that bar only)
   and `poolAboveRecl` (this close is back at or under it).
-
-| Recipe | Column | Header |
-|---|---|---|
-| Distance to the pending swing high | `{ "metric": "SWING_PENDING_HIGH", "transformId": "distance", "timeframe": { "rel": "anchor" } }` | `dist_structHi` |
-| Rejection at the pending swing high | `{ "metric": "SWING_PENDING_HIGH", "transformId": "levelInteraction", "timeframe": { "rel": "anchor" } }` | `structHi_lvl` |
-| Sweep of the equal highs | `{ "metric": "EQH_LEVEL", "transformId": "levelInteraction", "timeframe": { "rel": "anchor" } }` | `eqhLvl_lvl` |
-| Sweep of the buyside liquidity pool | `{ "metric": "LIQUIDITY_POOL_ABOVE", "transformId": "levelInteraction", "timeframe": { "rel": "anchor" } }` | `poolAbove_lvl` |
-| Close back under the buyside pool the last bar retired | `{ "metric": "LIQUIDITY_POOL_ABOVE_RECLAIMED", "transformId": "value", "timeframe": { "rel": "anchor" } }` | `poolAboveRecl` |
-| Pullback into the newest bullish swing order block | `{ "metric": "SWING_BULL_OB_TOP", "transformId": "levelInteraction", "timeframe": { "rel": "anchor" } }` | `obBullHi_lvl` |
-| Distance to the pending internal low | `{ "metric": "INTERNAL_PENDING_LOW", "transformId": "distance", "timeframe": { "rel": "anchor" } }` | `dist_iStructLo` |
-| A swing length of 20 | `{ "metric": "SWING_PENDING_HIGH", "transformId": "distance", "timeframe": { "rel": "anchor" }, "swingLength": 20 }` | `dist_structHi_s20` |
-
-- **Approaching the swing high** — `dist_structHi gt -0.5` AND `dist_structHi lt 0` (Pine
-  `close < hi and close > hi * 0.995`).
-- **Swing break of structure** — `dist_structHi gt 0` (Pine `ta.crossover(close, hi)`, LuxAlgo's break
-  test). The pending high reads on the break bar only, so this state is the crossing. Pair it with
-  `structEvt is "BOS↑"` to drop the anchoring break and a CHoCH.
-- **Swept the equal highs and closed back** — `eqhLvl_lvl is "reject_from_below"` (Pine
-  `close[1] <= eqh and high >= eqh and close < eqh`).
-- **Swept the buyside liquidity pool and closed back** — `poolAbove_lvl is "reject_from_below"`; the
-  sellside sweep is `poolBelow_lvl is "reject_from_above"`. On the same or the next candle it is an `ANY`
-  of that clause and `poolAboveRecl is "true"` (sellside `poolBelowRecl`). The whole conditions are
-  `references/recipes.md`, *Candle at a swing and liquidity-pool sweeps*.
 
 ## Regime policy
 
@@ -1123,21 +992,51 @@ rejects an `offset`) belongs in prose above — those are permanent. A claim tha
 |---|---|---|
 | 100-period SMA | `SMA100` | close against it is exact: `CLOSE × spread` against the averaged operand `{ "metric": "CLOSE", "transformId": "aggregate", "window": 100 }` (`close_close_mean100_spread`) is (close − `ta.sma(close, 100)`) ÷ that average × 100 per bar, so `gt 0` is close above it, `lt 0` close below it, `crossesAbove 0` / `crossesBelow 0` the cross, and the value itself the percent gap. `CLOSE × aggregate` at window 100 (`close_mean100`) is the average's own value (`close_mean100 increased` is a rising average). Only `levelInteraction` against it — a touch or reject of the average as a level — uses the shipped 50- or 200-period simple average, whichever the thesis leans on |
 
-## Where the worked material lives
+## Index — find the construct by intent
 
-This skill's body is the contract — the axes, the header grammar, how conditions and trade levels behave,
-and the absence section above. The worked material is disclosed on demand, so it costs nothing until
-you ask for it. Read a reference with `read_skill_reference` when you reach the work it covers:
+Find the intent, then the construct, then the worked material. A Pine cell is exact at the recipe's
+boundaries; `—` means the body section or reference named under **Where** states the mapping. Read a
+reference with `read_skill_reference` when you reach the work it covers: it is disclosed on demand, so it
+costs nothing until you ask for it.
 
-- **`references/recipes.md`** — copy-adaptable column objects and condition fragments: cross
-  detection, recency and structure, a candle pattern at a swing and the sweep of a liquidity pool on one or two candles,
-  board-relative ranks, cross-venue basis, the market-regime and
-  stablecoin-peg sections, coin selection, and the discovery fields worth reading before you
-  compose.
-- **`references/playbooks.md`** — five validated desk-grade compositions end to end, and how to
-  adapt one rather than copy it.
-- **`references/tradingview-ports.md`** — per-script port recipes for the popular TradingView
-  strategies, each naming its substitutions where the catalog lacks a primitive.
+| I want to … | Pine | Construct | Where |
+|---|---|---|---|
+| A happened within the last N bars | `ta.barssince(A) < N` | `A within N`: A held `{ 1, N }` | `references/timing.md` § Recency and structure |
+| A within N bars, and B now | `ta.barssince(A) <= N and B` | `ALL(A within N+1, B)` | `references/timing.md` § Recency and structure |
+| A happened exactly N bars ago | `ta.barssince(A) == N` | `ALL(A within N+1, NOT(A within N))` | `references/timing.md` § Recency and structure |
+| A last happened between a and b bars ago | `ta.barssince(A) >= a and ta.barssince(A) <= b` | `ALL(A within b+1, NOT(A within a))` | `references/timing.md` § Recency and structure |
+| A has not happened for n bars — a cooldown | `na(ta.barssince(A)) or ta.barssince(A) >= n` | `ALL(A present, NOT(A within n))` | `references/timing.md` § Recency and structure |
+| The first A in N bars | `A and math.sum(A ? 1 : 0, N) == 1` | `ALL(A, NOT(A held { 2, N }))`; for an edge, the level clause held `{ N−1, N }` | `references/timing.md` § Recency and structure |
+| A on at least k of the last N bars | — | A held `{ k, N }` | § Conditions |
+| A on every one of the last N bars | — | A held `{ N, N }` | § Conditions |
+| The value back at an event k bars ago | `ta.valuewhen(A, x, 0)` at a fixed lag | `roc(k)` for price; a `value` column at `offset` k for any other value | `references/timing.md` § Recency and structure |
+| A value N bars ago | — | a `value` column at `offset` N | § Header grammar (system-generated — never named by the author) |
+| A, then B on a strictly later bar | — | *In order* [A, B] | `references/timing.md` § In order — worked sequences |
+| A lower-timeframe trigger inside the decided bar | — | *In order*, the lower-timeframe step last | `references/timing.md` § In order — worked sequences |
+| k lower highs in N bars | — | `fractalHi decreased` held `{ k, N }` | `references/timing.md` § Recency and structure |
+| Close crossed a level or an average | — | `dist_<level> crossesAbove 0`; a `spread` for a length with no stored point | `references/recipes.md` § One-clause condition recipes |
+| Close above the prior N-bar high | — | `dist_donchianHiPrior20 crossesAbove 0` | `references/recipes.md` § One-clause condition recipes |
+| A zero-line cross of an oscillator | — | a `crossDetect` event column, read as a trigger | `references/recipes.md` § Cross detection |
+| A column to compose a thesis from | — | a column object for `columns[]` | `references/recipes.md` § Column recipes |
+| Price touched or rejected a level | — | a `levelInteraction` clause on the level | `references/levels.md` § Level recipes |
+| Broke a level and held | — | a `distance` cross held, with the state held `{ n, n }` | `references/levels.md` § Confirmation recipes |
+| Swing structure, break of structure | — | `fractalLabel`; `dist_fractalHi crossesAbove 0` | `references/levels.md` § Swing structure recipes |
+| Smart-money structure levels and order blocks | — | `dist_structHi`, `structEvt`, `obBullHi_lvl` | `references/levels.md` § Market structure recipes |
+| A candle pattern at a swing; a liquidity-pool sweep | — | the swing age pinned to `rightBars` AND the pattern at that offset; the pool’s REJECT | `references/levels.md` § Candle at a swing and liquidity-pool sweeps |
+| The best and worst coins on the board | — | a `rank` column, `lte N` for the top N | `references/recipes.md` § Board-relative rank recipes |
+| Perp against spot, or venue against venue | — | a basis `spread` column | `references/recipes.md` § Cross-venue and perp/spot basis |
+| Another coin’s reading on every row, such as BTC’s | `request.security("BTC", …)` | a section with `benchmarkTicker` set | § Report sections |
+| A market or stablecoin gate | — | a section bound to a `marketScope` or a stablecoin pair | `references/recipes.md` § Market and stablecoin subjects |
+| Which coins a strategy sees | — | `coinSelection` | `references/recipes.md` § Coin selection |
+| Which discovery fields to read first | — | the served fields of the discovery calls | `references/recipes.md` § Discovery fields worth reading |
+| Every exit a strategy sets | `strategy.exit` | the bracket, position management and exit rules | `references/exits.md` § How a position leaves |
+| Exit when price reclaims an event’s level | `strategy.exit(stop = level)` | a `LEVEL` stop at the event bar’s offset, with `decisionInvalidationExitEnabled` | `references/exits.md` § Thesis-level exits |
+| Why a rolling-window exit drifts after entry | — | anchor the exit to a level or to the event’s age | `references/exits.md` § Exit rules that drift |
+| Exit a set number of bars after the event | — | an exit rule `ALL(A present, NOT(A within n))` | `references/exits.md` § Event-age exits |
+| Close N hours after the fill | `bar_index - strategy.opentrades.entry_bar_index(0) >= N` | the event-age exit, with its limit | `references/exits.md` § Event-age exits |
+| A whole strategy to adapt | — | a validated playbook | `references/playbooks.md` § Playbooks (validated compositions) |
+| Adapting a playbook rather than copying it | — | change its thesis columns, keep its shape | `references/playbooks.md` § Using a playbook |
+| A TradingView script by name | — | its port | `references/tradingview-ports.md` § TradingView ports — familiar processes, studio vocabulary |
 
 Every rule about how a column *behaves* is in this body, not in a reference. If a reference seems to
 state one, the body is the authority.

@@ -86,6 +86,33 @@ UP — refs plus an `N_OF(2)` quorum over `buyPres gte 0.55` / `RVOL20 gte 1.2` 
 `zones_htf_resist_dist between -2 0` + `RVOL20 gte 1.3`). Levels 0.5–1.2 ATR, RR 1.5, ATR floor
 0.4%. PM: BE 0.7R; trail 0.9R, trail distance 30% of target, buffer 0.15; timeDecay ON aggressive (45/15, 15→60, stale 30).
 
+### 6 · Delayed Event Fade — 1h
+
+Short a coin the day after it pumped, while the pump has not held. Custom `Pump` on the anchor timeframe:
+`CLOSE roc w24`→`close_roc24`, `RVOL value @ offset 24`→`RVOL20_o24` (the pump bar's relative volume),
+`CLOSE rollingMax w24 @ offset 1` chained into `distance`→`dist_close_o1_max24`, and
+`CLOSE value @ offset 24`→`close_o24`, the stop level. Conditions: `PUMPED_24H_AGO` building block
+(`ALL[close_roc24 crossesAbove 5 within 25, NOT[close_roc24 crossesAbove 5 within 24]]` — the pump was
+exactly 24 bars ago); `PUMP_VOLUME` (`RVOL20_o24 gte 1.5`); `STILL_RED` (`close_roc24 lte -1`: the pump was
+exactly 24 bars ago, so this compares the decided close with the pump bar's close); `LOWER_HIGH`
+(`dist_close_o1_max24 lte -2`); `FADE_SHORT` verdict DOWN, required
+(`ALL[ref PUMPED_24H_AGO, ref PUMP_VOLUME, ref STILL_RED, ref LOWER_HIGH]`); `PUMP_AGED_OUT` exit rule,
+`exitSide` `SHORT` (`ALL[close_roc24 gte -100, NOT[close_roc24 crossesAbove 5 within 48]]`). The exit
+closes the short once the latest qualifying pump is 48 bars old, which is 24 bars after the entry bar when no
+second pump came; a second qualifying cross while the short is open restarts the count, and
+`close_roc24 gte -100` keeps a missing value from closing it. Bracket: `SHORT` stop `LEVEL` on `close_o24`
+(`CLOSE`, anchor, offset 24) with `bufferAtrMultiple` 0.25 and one target, 1.5R closing 100%; `LONG` keeps
+the seed, since the `DOWN` verdict admits no long. Entry `ON_CANDLE_CLOSE`, so the short fills on the decided
+bar, 24 bars after the pump, and its stop is the pump bar's close. Levels 0.5–3.0 ATR, RR 1.5, ATR floor 0.3% — the stop
+band also bounds how far the fade may already have run. PM: `decisionInvalidationExitEnabled` on, BE 1R, no
+trail, timeDecay off; the event-age exit bounds the holding period.
+
+The compile gate checks that this playbook's sections assemble and that each header it names resolves to
+one section. It builds no condition and reads no bracket or dial. Its conditions are the evaluated timing
+recipes instantiated — `PUMPED_24H_AGO` is *between* at a = b = 24, `STILL_RED` the value-at-event recipe,
+`PUMP_AGED_OUT` the exit-rule recipe (`timing.md`, *Recency and structure*) — and its `LEVEL` stop is
+`exits.md`, *Thesis-level exits*.
+
 ## Using a playbook
 
 Discover → confirm headers (`get_strategy_column_contract`, or one `preview_strategy_report` at
