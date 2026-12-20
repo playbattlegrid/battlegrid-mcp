@@ -38,6 +38,40 @@ Seeing package `31.x` alongside handshake `battlegrid@33.x` — the package **be
 
 **What this changes for you:** nothing about how you call anything. Upgrading the package no longer waits on a server deploy, and a server deploy no longer strands you on a package that names the wrong contract — reconnect and the announcement follows. **Contract breaking-change notes are no longer keyed to package versions**, since a contract move is no longer a release here; the v11-and-earlier notes below are kept as history, and the live vocabulary is always discovery.
 
+## Contract history — v217 (the review slices split decisions long against short)
+
+**v217 is MAJOR: a grouped review slices read's member no longer serves the whole section's slices.** Nothing v216
+accepted is refused and no input moves, but a client that read a member's regime, hour, weekday or coin slice breaks.
+Both reads also split every decision by the side it was decided on, and each coin by regime.
+
+### Reshaped output — keys a client must stop reading
+
+- **`get_agent_review_slices`** and **`get_review_slices_breakdown`**: a grouped read's member serves its `overall`
+  figures and its `side` slice only. Its other slices are its own read: `get_agent_review_slices` for an agent,
+  `get_review_slices_breakdown` with `teamId` for a team.
+
+### Widened output
+
+- Both reads serve `side`: exactly two rows, `LONG` then `SHORT`, the side each decision recorded, a skip included.
+- Every regime and coin row serves `sides`, the same split over the row's decisions.
+- Every coin row serves `regimes`, one entry per selectable structure in `SELECTABLE_MARKET_REGIMES` order,
+  zero-filled, and `otherRegimes`, its decisions under every other regime key. The four entries and `otherRegimes`
+  account for the row exactly, as the two sides do.
+- Every row's own figures, the side slice's and a member's serve `averageNetUsd`: the row's exact net over its closed
+  trades, discriminated on `readiness` at `minSampleSize`. A split inside a row serves the market figures without it.
+
+`get_agent_review_analytics` is unchanged.
+
+### Large results
+
+- Both reads declare the configured result cap. A read refused as larger than the cap names `nextAct: narrow`: by
+  `period` on `get_agent_review_slices`, and by `period`, `groupBy` and `teamId` on `get_review_slices_breakdown`.
+
+### Changed text
+
+- Both descriptions name the new fields, a member's `overall` and `side`, and the inputs that narrow. The
+  `battlegrid-trade-analysis` skill names the side slice and the coin regime split.
+
 ## Contract history — v216 (a player holds several named lineups in a Trade Arena arena)
 
 **v216 is MAJOR: a lineup save names the lineup it writes, so a save v215 accepted is refused.** A player holds up to
