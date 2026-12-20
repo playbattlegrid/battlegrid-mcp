@@ -38,6 +38,44 @@ Seeing package `31.x` alongside handshake `battlegrid@33.x` — the package **be
 
 **What this changes for you:** nothing about how you call anything. Upgrading the package no longer waits on a server deploy, and a server deploy no longer strands you on a package that names the wrong contract — reconnect and the announcement follows. **Contract breaking-change notes are no longer keyed to package versions**, since a contract move is no longer a release here; the v11-and-earlier notes below are kept as history, and the live vocabulary is always discovery.
 
+## Contract history — v218 (a strategy's exit policy gains the time exit)
+
+**v218 is MAJOR: a `POSITION_MANAGEMENT` stage v217 accepted is refused.** The exit policy gains a fifth mechanism,
+the time exit, which closes a position on the first closed strategy bar at or after a set time since its fill, when
+the price is on the side of break-even the author chose. Its three fields are required on every stage of the axis.
+
+### Rejected input — a call v217 accepted is refused
+
+- **`stage_strategy_draft`**: the `POSITION_MANAGEMENT` axis requires `timeExitEnabled` (boolean),
+  `timeExitAfterMinutes` (an integer; the commit holds it to 5 through 10,080 on a 5-minute grid) and
+  `timeExitProfitGate` (`ANY`, `IN_PROFIT` or `AT_LOSS`) beside its thirteen fields. An axis staged with the
+  thirteen alone is refused at the schema, naming each missing field. The axis is still staged whole: sixteen
+  fields.
+
+### Widened enum — a decoder must tolerate a new member
+
+- **`closeReason: TIME_EXIT`**: the platform closed the position because its time exit fell due on a closed strategy
+  bar whose soft stop held and whose exit rules fired nothing. It is served wherever a close reason is, and accepted
+  by the `closeReason` filters of `get_public_agent_open_positions`, `get_public_agent_realized_trades` and
+  `get_public_agent_signal_logs`.
+
+### Widened output
+
+- Every strategy read that serves the exit policy (`get_strategy`, `archive_strategy`, `restore_strategy`,
+  `commit_strategy_draft` and `get_public_strategy`) serves the three fields.
+- A closed position's `closedProtection.policy` (`get_signal_log`) serves them too.
+
+### Changed values — the same schemas serve a different value
+
+- `exitTally.total` counts five mechanisms where it counted four, on every strategy read that serves it. Its shape is
+  unchanged.
+
+### Changed text
+
+- `stage_strategy_draft` says the `POSITION_MANAGEMENT` axis carries all sixteen exit-policy fields. The
+  `battlegrid-strategy-examples` skill teaches "close N hours after the fill" as the time exit, and its delayed-event
+  fade playbook closes through it; `battlegrid-strategy-officer` counts sixteen members.
+
 ## Contract history — v217 (the review slices split decisions long against short)
 
 **v217 is MAJOR: a grouped review slices read's member no longer serves the whole section's slices.** Nothing v216
