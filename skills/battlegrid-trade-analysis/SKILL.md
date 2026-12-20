@@ -52,9 +52,11 @@ Not "what were its returns" — whether it did *the thing it was told to do*.
   `signalSource`, and quote its KPIs as served — win rate, net P&L, best and worst trade, entry
   rate, average conviction and risk/reward, durations — recomputing none. `get_agent_performance`
   measures from the budget baseline, not over a period. A `{ profile: null }` result is
-  **UNDETERMINED** for that agent: the read serves the player's own private agents only. The regime,
-  hour, weekday and coin slices of the decisions made over a period are
-  `get_agent_review_slices`'s, not this read's.
+  **UNDETERMINED** for that agent: the read serves the player's own private agents only. The side,
+  regime, hour, weekday and coin slices of the decisions made over a period are
+  `get_agent_review_slices`'s, not this read's: its `side` slice and each regime and coin row's `sides`
+  compare longs with shorts, and each coin's `regimes` and `otherRegimes` tell a losing coin from a
+  coin that only traded in losing regimes.
 - `get_agent_conditions` when the question is whether the mandate's conditions are doing their job: each
   condition the agent's decisions cited over the last 90 days (the served `window`), by verdict against what
   those decisions became — one row per strategy revision, because a revision may redefine a condition, so never
