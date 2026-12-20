@@ -58,11 +58,16 @@ the override's lineup while an override is set, else the active lineup. Three to
 
 - A sixth lineup in an arena, and a name another of the player's lineups in the arena holds.
 - A copy naming no lineup while the player holds one.
+- An override naming the active lineup, and an override set while the arena is inactive. An activation and a cleared
+  override are still accepted while it is inactive.
 - A lineup holding a readiness blocker named active or as the override while the entry is on, unless it is already
   the active lineup or the override's. The refusal names the blocker.
 - The removal of the active lineup, of the player's only lineup and of the override's lineup.
 - A write read before another write, or before a bell's entry, changed the enlistment. A bell's lock refuses every
   lineup and entry command of the arena, a save of a lineup that is not in play included.
+
+A `lineupId` that is not one of the player's lineups in the arena is `NOT_FOUND`, on the two lineup reads, the save
+and its preview, the agent copy, the activation, the override and the removal, a repeated removal included.
 
 ### Added tools — each `mcp:wager`
 
@@ -70,8 +75,10 @@ the override's lineup while an override is set, else the active lineup. Three to
   the enlistment.
 - **`set_trade_arena_lineup_override({ arenaId, lineupId, matches })`**: plays a saved lineup for 1 to 24 entered
   matches, or clears the override with both `null`, and answers the enlistment and the readiness of the lineup now in
-  play. Only a bell that enters the player's entry spends a match of it; a match that does not start, a sit-out and
-  a blocked bell spend none.
+  play. Each bell that enters the player's entry with the override's lineup spends one match; a bell that sits the
+  lineup out, leaves it out for a blocker, or does not start its match spends none. The bell that enters the entry
+  spends its match whatever then becomes of that match: a match that then does not start, or is cancelled, is
+  still spent.
 - **`delete_trade_arena_lineup({ arenaId, lineupId })`**, a destructive write: removes a saved lineup and answers its
   `lineupId`.
 
@@ -86,8 +93,9 @@ the override's lineup while an override is set, else the active lineup. Three to
 
 - `get_trade_arena_lineup` and `get_trade_arena_lineup_readiness` take an optional `lineupId`, and read the lineup in
   play without one.
-- `get_trade_arena_lineup` serves the lineup's `name` and `position`, the player's `enlistment`, `savedLineups` and
-  `canAddLineup`; `get_trade_arena_lineup_readiness` serves `canPutInPlay`.
+- `get_trade_arena_lineup` serves the lineup's `name` and `position`, the player's `enlistment`, `inPlayLineupName`,
+  `activeLineupName`, `savedLineups` (each row's `isActive`, `inPlay`, `isOverride`, `removable` and `isServed` among
+  its fields) and `canAddLineup`; `get_trade_arena_lineup_readiness` serves `canPutInPlay`.
 - `list_trade_arena_lineups` rows serve `inPlayLineupName`, `savedLineupCount` and `override`.
 - The receipt of the save and of the two copies serves `inPlay`; `preview_trade_arena_lineup_save` serves `name` and
   `inPlay`.
@@ -98,6 +106,84 @@ the override's lineup while an override is set, else the active lineup. Three to
   fee is asked, and the bell that enters the entry uses it, whatever then becomes of that match. The switch's audit
   event records the arena and the lineup in play. The Trade Arena workflow card and the `battlegrid-trade-arena`
   skill name the saved lineups, the active lineup and the override.
+
+## Contract history — v215 (a Trade Arena entry is for every match or for one)
+
+**v215 is MAJOR: the entry switch names a scope, so a switch v214 accepted is refused.** A lineup's entry is
+`STANDING` (in for every match of the arena until switched off) or `ONE_MATCH` (in for one match: the bell that enters
+the lineup switches the entry off). Four writes and two reads serve the entry as one value, `enlistment`, where they
+served a timestamp or a boolean. No tool is added or removed.
+
+### Rejected input — a call v214 accepted is refused
+
+- **`set_trade_arena_standing_entry`**: `enlisted` is refused, and `scope` and `forMatchId` are required. `scope` is
+  `STANDING`, `ONE_MATCH` or `null` (switch the entry off). `forMatchId` is the arena's pending match, read from
+  `card.upcoming.matchId` of `list_trade_arenas`, when `scope` is `ONE_MATCH`, and `null` otherwise. A call naming a
+  match beside any other scope, or none beside `ONE_MATCH`, is refused at the schema naming `forMatchId`. Switch the
+  entry off with `{ arenaId, scope: null, forMatchId: null }`.
+
+### New refusal
+
+- **`set_trade_arena_standing_entry`**: a `ONE_MATCH` call whose `forMatchId` is no longer the arena's pending match
+  (its bell has rung, or it belongs to another arena) is a `CONFLICT` naming the match. Read the arena again and show
+  the player what the lineup holds. A repeated `ONE_MATCH` call therefore enters at most one match; calling again for
+  the next match is a new entry, and needs the player's word.
+
+### Reshaped output — keys a client must stop reading
+
+- **`save_trade_arena_lineup`**, **`copy_agent_radar_coins_to_trade_arena_lineup`**,
+  **`copy_radar_team_to_trade_arena_lineup`** and **`set_trade_arena_standing_entry`**: the receipt serves
+  `enlistment` in place of `enlistedAt`: `{ scope, since }` while the entry is on, `null` while it is off. `since` is
+  the instant the entry was switched on; a change of scope keeps it.
+- **`get_trade_arena_lineup`**: the lineup's `enlistment` in place of `enlistedAt`.
+- **`preview_trade_arena_lineup_save`**: `enlistment` in place of `standingEntryOn`. A save never changes it.
+- **`get_trade_arena_not_started_match`**: `callerEnlistment` in place of `callerStandingEntryOn`, and a new
+  `callerEntryOffAfterEntering`: true when the bell froze the caller an entry in that match and their entry is off
+  now. A `ONE_MATCH` entry is used by the bell that froze it, also for a match that then did not start.
+
+### Changed text
+
+- `list_trade_arenas` states that an `ENLISTED` lineup has its entry on, for every match or for one, and that
+  `card.upcoming.matchId` is the match a `ONE_MATCH` switch-on names. `get_trade_arena_lineup_readiness` states that
+  `canEnlist` holds for either scope. The switch's audit event records `enlistmentScope` in place of `enlisted`. The
+  Trade Arena workflow card and the `battlegrid-trade-arena` skill state both scopes.
+
+## Contract history — v214 (a Trade Arena lineup names its selection)
+
+**v214 is MAJOR: a lineup save requires one new input, so a save v213 accepted is refused.** A lineup is `FIXED` (every
+agent enters at each bell) or a `ROSTER` with three terms: at the opening bell the server fields the agents that qualify
+for that match, and the roster sits the match out, with no fee taken, when too few qualify. One tool is added, and no
+served field is removed, narrowed or retyped.
+
+### Rejected input — a call v213 accepted is refused
+
+- **`save_trade_arena_lineup`** and **`preview_trade_arena_lineup_save`**: `selection` is required. It is
+  `{ mode: "FIXED" }`, or `{ mode: "ROSTER", terms }` with `terms` the whole numbers `minimumCoinsPerAgent`,
+  `minimumAgentsPerHour` and `minimumCoveredPercent`. A call that omits it is refused at the schema. Read the lineup's
+  `selection` from `get_trade_arena_lineup` and name it whole on the next save. A `ROSTER` lineup may name more agents
+  than the arena's lineup size; `get_trade_arena_lineup`'s `rosterCapacity` states how many.
+
+### Added tool
+
+- **`get_trade_arena_match_selection`** (`mcp:read`): the caller's own selection record for one match, by `matchId`:
+  what its opening bell decided for the caller's `ROSTER` lineup, fielded or sat out, with every agent's verdict.
+  `selection` is `null` while the caller holds no record there: a `FIXED` lineup, no lineup, or a match that did not
+  start at its bell. A `NOT_ACTIVE` agent was judged on no coin and lists none. The record is written at the bell and
+  never changes.
+
+### Added output
+
+- **`get_trade_arena_lineup`**: the lineup's `selection`, and `rosterCapacity` beside it.
+- **`get_trade_arena_lineup_readiness`**: a seventh check, `ROSTER`, and `rosterForecast`: what the next bell would
+  decide for a `ROSTER` lineup on the latest regime readings, `null` for a `FIXED` lineup and while the arena has no
+  pending match. A forecast of a sit-out blocks nothing: `blockers` and `canEnlist` do not read it.
+- **`preview_trade_arena_lineup_save`**: the previewed lineup's `selection` and the same `rosterForecast`.
+
+### Changed text
+
+- `set_trade_arena_standing_entry` states that a switched-on lineup is in for every match and that the fee is taken at
+  the bell of each match the lineup enters. `get_trade_arena_field` states that a listed lineup is switched on, not
+  entered. The Trade Arena workflow card names the selection and the selection read.
 
 ## Contract history — v211 (the grid prompt is no longer served)
 
