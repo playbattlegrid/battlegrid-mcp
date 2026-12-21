@@ -38,6 +38,28 @@ Seeing package `31.x` alongside handshake `battlegrid@33.x` — the package **be
 
 **What this changes for you:** nothing about how you call anything. Upgrading the package no longer waits on a server deploy, and a server deploy no longer strands you on a package that names the wrong contract — reconnect and the announcement follows. **Contract breaking-change notes are no longer keyed to package versions**, since a contract move is no longer a release here; the v11-and-earlier notes below are kept as history, and the live vocabulary is always discovery.
 
+## Contract history — v219 (War Bonds are points only)
+
+**v219 is MAJOR: a served field is removed and a served enum narrows.** War Bonds hold no money: no share of an entry
+fee goes to them and no pool pays a prize from them. Every recorded Trade Arena match earns bonds into one weekly
+campaign, whatever its length, hosted or not.
+
+### Reshaped output — keys a client must stop reading
+
+- **`list_trade_arenas`**: a match's `feeSplit` no longer serves `warBondPercent`. A fee splits into
+  `prizePoolPercent`, `jackpotPercent`, `hostPercent` and `platformPercent`.
+
+### Narrowed enum — a member is no longer served
+
+- **`noSurvivorsPoolHome`**: `WAR_BOND_POOL` is no longer served. A No Survivors winners pool goes to the match's
+  jackpot pool (`JACKPOT_POOL`), or back to its entrants in a hosted match (`ENTRANTS`).
+
+### Changed text
+
+- `get_trade_arena_match_report`'s `warBonds` is null only for a cancelled match.
+- `save_trade_arena_lineup` says a match a roster sits out is passed over: the play streak and the Heroes streak
+  carry on from the match before it.
+
 ## Contract history — v218 (a strategy's exit policy gains the time exit)
 
 **v218 is MAJOR: a `POSITION_MANAGEMENT` stage v217 accepted is refused.** The exit policy gains a fifth mechanism,
