@@ -2,7 +2,7 @@
   "digestVersion": 2,
   "server": {
     "name": "battlegrid",
-    "contractVersion": "217.1.0"
+    "contractVersion": "218.1.0"
   },
   "axes": {
     "create": [
@@ -29,6 +29,9 @@
       "timeDecayMaxTightenPct",
       "timeDecayStaleThresholdTpProgressPct",
       "timeDecayTightenPct",
+      "timeExitAfterMinutes",
+      "timeExitEnabled",
+      "timeExitProfitGate",
       "timeframe",
       "tradeBracket",
       "trailingBufferPct",
@@ -89,6 +92,9 @@
       "timeDecayMaxTightenPct",
       "timeDecayStaleThresholdTpProgressPct",
       "timeDecayTightenPct",
+      "timeExitAfterMinutes",
+      "timeExitEnabled",
+      "timeExitProfitGate",
       "trailingBufferPct",
       "trailingEnabled",
       "trailingGivebackPct",
@@ -191,6 +197,11 @@
       "min": 0.5,
       "max": 50,
       "step": 0.5
+    },
+    "timeExitAfterMinutes": {
+      "min": 5,
+      "max": 10080,
+      "step": 5
     },
     "trailingBufferPct": {
       "min": 0.01,

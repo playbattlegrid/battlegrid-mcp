@@ -32,11 +32,12 @@ every way a position can close.
 | Exit-plan targets | price against each target | intrabar, as resting take-profit orders | closes each target's share | `## Trade levels` |
 | Break-even and trailing | progress in R | once its trigger is reached | moves the stop | `## Position management` |
 | Time decay | minutes since the fill, and take-profit progress | each interval after its grace period | moves the stop toward the fill by at most its maximum tighten share; never closes | `## Position management` |
+| Time exit (`timeExitEnabled`) | minutes since the fill, and — when `timeExitProfitGate` is not `ANY` — the close against break-even | the first closed strategy candle at or after `timeExitAfterMinutes` past the fill, then each later one until the gate holds | closes | `## Position management` |
 | Exit rule (`exitSide` set) | the coin's report bars | each completed strategy bar | closes the side it names on a settled TRUE; while TRUE, refuses entry on that side | `## Conditions`, *Exit rules* |
 
 A condition reads the coin's report bars, never a position, so nothing a condition reads changes with a
 fill. An exit rule therefore measures the market, and an exit tied to the entry is a stop the bracket
-prices and the position-management dials move.
+prices and the position-management dials move, or the time exit, which counts from the fill.
 
 ## Thesis-level exits
 
@@ -80,6 +81,6 @@ The exit rule *Bars since A is at least n, as an exit rule* (`timing.md`, *Recen
 - While it reads TRUE it refuses entry on its side, which is harmless when the entry needs the event inside
   the window.
 
-To close a position N hours after it fills: time decay only tightens the stop, by at most its maximum
-tighten share, and never closes a position; and a condition reads the coin's report bars, never a position.
-The event-age exit, with the limit above, is the nearest construct.
+Use it when the thesis is the event's age. When it is the position's age — close N hours after the fill —
+use the time exit (`timeExitAfterMinutes` N × 60, the skill body, `## Position management`): it counts from
+the fill and no later event restarts it.

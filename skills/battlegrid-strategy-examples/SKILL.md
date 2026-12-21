@@ -958,8 +958,8 @@ activates as it engages; a trigger below its lock point has no effect and saves 
 `{ breakEvenEnabled, breakEvenTriggerR, trailingEnabled, trailingTriggerR, trailingGivebackPct,
 trailingBufferPct, timeDecayEnabled, timeDecayGracePeriodMinutes, timeDecayIntervalMinutes,
 timeDecayTightenPct, timeDecayMaxTightenPct, timeDecayStaleThresholdTpProgressPct,
-decisionInvalidationExitEnabled }` — how the stop moves after entry, and when a position is
-closed for reasons other than its stop. The policy is stamped on each position when it opens: an
+decisionInvalidationExitEnabled, timeExitEnabled, timeExitAfterMinutes, timeExitProfitGate }` — how
+the stop moves after entry, and when a position is closed for reasons other than its stop. The policy is stamped on each position when it opens: an
 edit applies to positions opened after it, and an open position keeps the policy it opened with.
 
 Validated bounds: break-even trigger 0.5–2R step 0.01; trailing trigger 0–2R step 0.01 (0 = no
@@ -967,12 +967,19 @@ threshold: the trail activates at its lock point alone),
 trail distance (`trailingGivebackPct`) 25–55% of the distance to the last target step 1,
 buffer 0.01–1% step 0.01; timeDecay grace 5–1440 min step 5, interval 5–480 min step 5,
 grace ≥ interval while time decay is armed, tighten 0.5–50% step 0.5,
-max tighten 1–100% step 1, stale threshold 0–100% of TP progress step 1. Per-mechanism flags; no
-umbrella switch.
+max tighten 1–100% step 1, stale threshold 0–100% of TP progress step 1;
+time exit after 5–10080 min step 5. Per-mechanism flags; no umbrella switch.
 
 `decisionInvalidationExitEnabled` is the post-fill invalidation exit: a **closed**
 strategy-timeframe candle beyond the decision's invalidation level closes the position
 reduce-only. Bar-close only — the protective stop still owns intrabar moves.
+
+`timeExitEnabled` is the time exit, off by default. Once `timeExitAfterMinutes` have passed since the
+fill's minute, the first **closed** strategy-timeframe candle at or after that time closes the whole
+position reduce-only; it never moves a stop. `timeExitProfitGate` is `ANY` (close whatever the price),
+`IN_PROFIT` (only beyond break-even) or `AT_LOSS` (only short of it) — break-even is the entry plus the
+round-trip costs, never the entry price — and a gate that does not hold is judged again on each later
+closed candle until it holds. On one candle the invalidation exit and the exit rules are judged first. Armed, `1440` / `ANY`.
 
 Persona presets: scalper (5m/15m) stops 0.5–1.2 ATR, RR 1.5, BE 0.7R, trail 0.9R/trail distance 30%,
 timeDecay ON (45/15, tighten 15→60, stale 30) · intraday mean-revert (1h) 1.0–2.5 ATR, RR 1.5,
@@ -1033,7 +1040,7 @@ costs nothing until you ask for it.
 | Exit when price reclaims an event’s level | `strategy.exit(stop = level)` | a `LEVEL` stop at the event bar’s offset, with `decisionInvalidationExitEnabled` | `references/exits.md` § Thesis-level exits |
 | Why a rolling-window exit drifts after entry | — | anchor the exit to a level or to the event’s age | `references/exits.md` § Exit rules that drift |
 | Exit a set number of bars after the event | — | an exit rule `ALL(A present, NOT(A within n))` | `references/exits.md` § Event-age exits |
-| Close N hours after the fill | `bar_index - strategy.opentrades.entry_bar_index(0) >= N` | the event-age exit, with its limit | `references/exits.md` § Event-age exits |
+| Close N hours after the fill | `bar_index - strategy.opentrades.entry_bar_index(0) >= N` | the time exit: `timeExitAfterMinutes` N × 60, gated by `timeExitProfitGate` | § Position management |
 | A whole strategy to adapt | — | a validated playbook | `references/playbooks.md` § Playbooks (validated compositions) |
 | Adapting a playbook rather than copying it | — | change its thesis columns, keep its shape | `references/playbooks.md` § Using a playbook |
 | A TradingView script by name | — | its port | `references/tradingview-ports.md` § TradingView ports — familiar processes, studio vocabulary |
