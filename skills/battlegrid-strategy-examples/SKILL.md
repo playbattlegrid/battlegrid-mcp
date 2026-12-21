@@ -975,11 +975,13 @@ strategy-timeframe candle beyond the decision's invalidation level closes the po
 reduce-only. Bar-close only — the protective stop still owns intrabar moves.
 
 `timeExitEnabled` is the time exit, off by default. Once `timeExitAfterMinutes` have passed since the
-fill's minute, the first **closed** strategy-timeframe candle at or after that time closes the whole
-position reduce-only; it never moves a stop. `timeExitProfitGate` is `ANY` (close whatever the price),
+fill's minute, the first **closed 1-minute candle** at or after that time closes the whole position
+reduce-only, whatever the strategy's timeframe — `120` on a `4h` strategy closes two hours after the fill,
+not at the next 4h close; it never moves a stop. `timeExitProfitGate` is `ANY` (close whatever the price),
 `IN_PROFIT` (only beyond break-even) or `AT_LOSS` (only short of it) — break-even is the entry plus the
 round-trip costs, never the entry price — and a gate that does not hold is judged again on each later
-closed candle until it holds. On one candle the invalidation exit and the exit rules are judged first. Armed, `1440` / `ANY`.
+closed minute until it holds. On a strategy candle's close the invalidation exit and the exit rules are
+judged first. Armed, `1440` / `ANY`.
 
 Persona presets: scalper (5m/15m) stops 0.5–1.2 ATR, RR 1.5, BE 0.7R, trail 0.9R/trail distance 30%,
 timeDecay ON (45/15, tighten 15→60, stale 30) · intraday mean-revert (1h) 1.0–2.5 ATR, RR 1.5,

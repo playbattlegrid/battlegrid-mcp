@@ -1,6 +1,6 @@
 {
   "generator": "battlegrid-app/server/scripts/export-mcp-skills.mjs",
-  "contractVersion": "218.1.0",
+  "contractVersion": "218.3.0",
   "files": {
     "battlegrid-agent-management/SKILL.md": "1673c6223ce4f851547c6c6d8afc96252db20a8c78b2231d089bf9a435ab255d",
     "battlegrid-agent-management/references/agent-stage-examples.md": "dffcc353d61dfc7b5bb6a2b3077fc6bf8c760a34c287cafb3b59b99306f24195",
@@ -13,8 +13,8 @@
     "battlegrid-strategy-authoring/SKILL.md": "5922593fcc50a25bc9b3a49d5f5d921b2711c9e1ddd32f6106da7bd90f100cb4",
     "battlegrid-strategy-authoring/references/strategy-stage-examples.md": "c9a67390a92666e01158dcc57ef8f507ad68d6a4c7bebfec5379ad8ef9721a54",
     "battlegrid-strategy-doctor/SKILL.md": "c1a413ea8b4e14fa60e5e606cd82cf89aec4c1a32c537ce365628a9d7f07c04c",
-    "battlegrid-strategy-examples/SKILL.md": "55170bda7bd439f5b70d99708c20c26fb9d802168eac84f6b521123aaf3c11b6",
-    "battlegrid-strategy-examples/references/exits.md": "20387005c4f5f590a9910bd3c8499727a68a73b7c7f5a9820973c0c71b0253f5",
+    "battlegrid-strategy-examples/SKILL.md": "798cb2cdeccd7be8509ff916fb39dfa85eeafa644647ca453b6b7082d2ff99fa",
+    "battlegrid-strategy-examples/references/exits.md": "a8e97523ea644d0aa83493545d904874773803c21f15153b47b3c343973c41d1",
     "battlegrid-strategy-examples/references/levels.md": "d5d6338d6aba580febbd63b9d71ac2f7f340021bda429d1ea631de1a49445c7b",
     "battlegrid-strategy-examples/references/playbooks.md": "b32f1aedc0a1495d3055ec11ccba3adbfa280e8d93167a5411212e97a15ae7cd",
     "battlegrid-strategy-examples/references/recipes.md": "7bace1bda4e96ef50a996f66c6284cd844d762d1927b0c900b401f9404358d07",
