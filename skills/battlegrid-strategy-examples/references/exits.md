@@ -32,7 +32,7 @@ every way a position can close.
 | Exit-plan targets | price against each target | intrabar, as resting take-profit orders | closes each target's share | `## Trade levels` |
 | Break-even and trailing | progress in R | once its trigger is reached | moves the stop | `## Position management` |
 | Time decay | minutes since the fill, and take-profit progress | each interval after its grace period | moves the stop toward the fill by at most its maximum tighten share; never closes | `## Position management` |
-| Time exit (`timeExitEnabled`) | minutes since the fill, and — when `timeExitProfitGate` is not `ANY` — the close against break-even | the first closed strategy candle at or after `timeExitAfterMinutes` past the fill, then each later one until the gate holds | closes | `## Position management` |
+| Time exit (`timeExitEnabled`) | minutes since the fill, and — when `timeExitProfitGate` is not `ANY` — the close against break-even | the first closed 1-minute candle at or after `timeExitAfterMinutes` past the fill, whatever the strategy's timeframe, then each later minute until the gate holds | closes | `## Position management` |
 | Exit rule (`exitSide` set) | the coin's report bars | each completed strategy bar | closes the side it names on a settled TRUE; while TRUE, refuses entry on that side | `## Conditions`, *Exit rules* |
 
 A condition reads the coin's report bars, never a position, so nothing a condition reads changes with a
