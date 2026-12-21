@@ -76,6 +76,17 @@ the price is on the side of break-even the author chose. Its three fields are re
   `battlegrid-strategy-examples` skill teaches "close N hours after the fill" as the time exit, and its delayed-event
   fade playbook closes through it; `battlegrid-strategy-officer` counts sixteen members.
 
+### Since v218, without a break (v218.3 is MINOR)
+
+- **v218.3, changed values**: a position's time exit is judged on the first closed 1-minute candle at or after its due
+  time — the fill floored to its minute, plus `timeExitAfterMinutes` — whatever the strategy's timeframe, where v218
+  judged it on the first closed strategy candle. A 120-minute time exit on a `4h` strategy filled at 12:02 closes on
+  the minute closing 14:02, not at 16:00. `IN_PROFIT` and `AT_LOSS` are judged on that minute's close against
+  break-even, and again on each later minute while the gate holds. The soft stop and the exit rules still come first,
+  on the strategy candle; a position whose soft stop stands on the wrong side of its entry is now closed by its time
+  exit; and paper positions close on the same minute. The `TIME_EXIT` close reason's description names the 1-minute
+  candle. No request or response schema moves.
+
 ## Contract history — v217 (the review slices split decisions long against short)
 
 **v217 is MAJOR: a grouped review slices read's member no longer serves the whole section's slices.** Nothing v216
