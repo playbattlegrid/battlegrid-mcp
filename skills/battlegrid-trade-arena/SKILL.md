@@ -70,6 +70,11 @@ and its funds are set there and by no tool. When readiness names a wallet blocke
   position already open runs to the final bell. `terms.entryCutoffMinutes` of `0` is a match with no entry cutoff, whose
   `entryCutoffAt` equals its `closesAt`. A decision the cutoff stopped reads `ENTRY_CUTOFF`, and an order decided after
   it reads the entry verdict `AFTER_LAST_ENTRY_MINUTE`.
+- Each match's `terms.jackpotLineTerms` is the jackpot line rule the match froze from its arena, the one its live lines,
+  its settlement and its final grid are judged by: `cellMinRiskMultiple` is the multiple of a cell's risk its win must
+  capture for the cell to count toward a line (one of 0.25, 0.5, 0.75, 1, 1.5, 2), and `requiresCaptainTrade` says
+  whether a line needs a captain trade. It is `null` for a match with no jackpot. Read it from the match, never from
+  another match of the arena: an arena's rule can change between matches, and a match keeps the one it froze.
 - Name arenas by their `displayName` and fee to the player; carry the `arenaId` into every other call.
 
 ## 2. Read the lineup and its agents

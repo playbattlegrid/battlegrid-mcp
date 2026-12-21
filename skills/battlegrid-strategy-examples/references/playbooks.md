@@ -96,22 +96,18 @@ Short a coin the day after it pumped, while the pump has not held. Custom `Pump`
 exactly 24 bars ago); `PUMP_VOLUME` (`RVOL20_o24 gte 1.5`); `STILL_RED` (`close_roc24 lte -1`: the pump was
 exactly 24 bars ago, so this compares the decided close with the pump bar's close); `LOWER_HIGH`
 (`dist_close_o1_max24 lte -2`); `FADE_SHORT` verdict DOWN, required
-(`ALL[ref PUMPED_24H_AGO, ref PUMP_VOLUME, ref STILL_RED, ref LOWER_HIGH]`); `PUMP_AGED_OUT` exit rule,
-`exitSide` `SHORT` (`ALL[close_roc24 gte -100, NOT[close_roc24 crossesAbove 5 within 48]]`). The exit
-closes the short once the latest qualifying pump is 48 bars old, which is 24 bars after the entry bar when no
-second pump came; a second qualifying cross while the short is open restarts the count, and
-`close_roc24 gte -100` keeps a missing value from closing it. Bracket: `SHORT` stop `LEVEL` on `close_o24`
+(`ALL[ref PUMPED_24H_AGO, ref PUMP_VOLUME, ref STILL_RED, ref LOWER_HIGH]`). Bracket: `SHORT` stop `LEVEL` on `close_o24`
 (`CLOSE`, anchor, offset 24) with `bufferAtrMultiple` 0.25 and one target, 1.5R closing 100%; `LONG` keeps
 the seed, since the `DOWN` verdict admits no long. Entry `ON_CANDLE_CLOSE`, so the short fills on the decided
 bar, 24 bars after the pump, and its stop is the pump bar's close. Levels 0.5–3.0 ATR, RR 1.5, ATR floor 0.3% — the stop
 band also bounds how far the fade may already have run. PM: `decisionInvalidationExitEnabled` on, BE 1R, no
-trail, timeDecay off; the event-age exit bounds the holding period.
+trail, timeDecay off; the time exit on at `timeExitAfterMinutes` `1440` / `timeExitProfitGate` `ANY` closes the
+short one day after it fills, whatever its price.
 
 The compile gate checks that this playbook's sections assemble and that each header it names resolves to
 one section. It builds no condition and reads no bracket or dial. Its conditions are the evaluated timing
-recipes instantiated — `PUMPED_24H_AGO` is *between* at a = b = 24, `STILL_RED` the value-at-event recipe,
-`PUMP_AGED_OUT` the exit-rule recipe (`timing.md`, *Recency and structure*) — and its `LEVEL` stop is
-`exits.md`, *Thesis-level exits*.
+recipes instantiated — `PUMPED_24H_AGO` is *between* at a = b = 24, `STILL_RED` the value-at-event recipe
+(`timing.md`, *Recency and structure*) — and its `LEVEL` stop is `exits.md`, *Thesis-level exits*.
 
 ## Using a playbook
 
