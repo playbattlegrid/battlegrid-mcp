@@ -224,8 +224,10 @@ describe('published skill states no unverifiable vocabulary absence', () => {
 
 describe('the contract check fails on the drift it was written for', () => {
   // A gate never seen to reject anything is not evidence that it works.
-  it('reports the keys the pre-contract-44 recipe omitted', () => {
-    const stale = '\n## X\n\n`{ conditionKey, name, definition, verdict, required }` — five.\n';
+  it('reports the one key a recipe omits', () => {
+    // Built from the vendored digest, so a field the contract adds is stated here and never read as omitted.
+    const stated = digest.axes.condition.filter((key) => key !== 'exitSide');
+    const stale = `\n## X\n\n\`{ ${stated.join(', ')} }\` — one key short.\n`;
     expect(missingFrom(digest.axes.condition, braceListKeys(stale, '## X')).sort()).toEqual(['exitSide']);
   });
 
