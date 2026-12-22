@@ -33,11 +33,13 @@ every way a position can close.
 | Break-even and trailing | progress in R | once its trigger is reached | moves the stop | `## Position management` |
 | Time decay | minutes since the fill, and take-profit progress | each interval after its grace period | moves the stop toward the fill by at most its maximum tighten share; never closes | `## Position management` |
 | Time exit (`timeExitEnabled`) | minutes since the fill, and — when `timeExitProfitGate` is not `ANY` — the close against break-even | the first closed 1-minute candle at or after `timeExitAfterMinutes` past the fill, whatever the strategy's timeframe, then each later minute until the gate holds | closes | `## Position management` |
-| Exit rule (`exitSide` set) | the coin's report bars | each completed strategy bar | closes the side it names on a settled TRUE; while TRUE, refuses entry on that side | `## Conditions`, *Exit rules* |
+| Exit rule (`exitSide` set) | the coin's report bars, and — when `exitProfitGate` is not `ANY` — the strategy bar's close against break-even | each completed strategy bar | closes the side it names on a settled TRUE its gate admits; while TRUE, refuses entry on that side whatever the gate | `## Conditions`, *Exit rules* |
 
 A condition reads the coin's report bars, never a position, so nothing a condition reads changes with a
-fill. An exit rule therefore measures the market, and an exit tied to the entry is a stop the bracket
-prices and the position-management dials move, or the time exit, which counts from the fill.
+fill. An exit rule therefore measures the market, and only its `exitProfitGate` reads the trade: it holds the
+rule's close to the side of break-even it names, and never changes what the condition reads. An exit tied to
+the entry in any other way is a stop the bracket prices and the position-management dials move, or the time
+exit, which counts from the fill.
 
 ## Thesis-level exits
 

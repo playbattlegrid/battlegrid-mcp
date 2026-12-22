@@ -46,7 +46,7 @@ fields the qualified agents in roster order, up to the arena's lineup size. The 
 qualifies, or when fewer than `minimumCoveredPercent` of the match's hours have `minimumAgentsPerHour` agents on
 duty. A sit-out takes no fee, and the player is told in-app. What it costs:
 
-> In an arena with War Bonds, a match your roster sits out is a skipped match: once it is played, it resets your play streak and your Heroes streak.
+> A match your roster sits out is passed over: your play streak and your Heroes streak carry on from the match before it.
 
 The bell may wait a short, bounded time for the regime readings a roster needs; a reading that still has not arrived
 counts as a coin that does not fit, and the selection record marks it.
@@ -84,9 +84,9 @@ and its funds are set there and by no tool. When readiness names a wallet blocke
   the player builds one; it carries its `lineupId`, `name`, `position`, `revision` and `selection`. Beside it:
   `enlistment` — the player's entry in the arena: `activeLineupId`, `inPlayLineupId`, `switchedOn` (scope and since, or
   null), `locked` and `override` — `inPlayLineupName` and `activeLineupName`, `savedLineups`, every lineup they hold
-  there in position order with its name, agent count, captain, `isActive`, `inPlay`, `isOverride`, `removable` (whether
-  a removal would be accepted while the entry is not locked) and `isServed` (the lineup the read serves), `canAddLineup`, and the `rosterCapacity` (how
-  many agents a lineup may name).
+  there in position order with its name, agent count, captain, `selectionMode` (FIXED or ROSTER), `isActive`, `inPlay`,
+  `isOverride`, `removable` (whether a removal would be accepted while the entry is not locked) and `isServed` (the
+  lineup the read serves), `canAddLineup`, and the `rosterCapacity` (how many agents a lineup may name).
   Its `agents` carry each agent's status, captaincy, the coins it is paired on, and the strategy it runs
   (`strategyId`, `strategyName`, `strategyTimeframe`, `strategyRevision`, `strategyFitsMatch`), and the hours it plays
   (`schedulePolicy`). Beside the lineup: the arena's `pool` (each coin's `id` and `ticker`), the agents the player can

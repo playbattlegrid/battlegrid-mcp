@@ -36,7 +36,7 @@ recipe copied as a required gate reads FALSE, never TRUE, when the value is miss
 **Bars since A is under n** — RSI was oversold within the last 5 closes:
 
 ```json
-{ "conditionKey": "OVERSOLD_WITHIN_5", "name": "Oversold within 5 closes", "verdict": null, "required": true, "exitSide": null,
+{ "conditionKey": "OVERSOLD_WITHIN_5", "name": "Oversold within 5 closes", "verdict": null, "required": true, "exitSide": null, "exitProfitGate": null,
   "definition": { "kind": "clause", "column": { "sectionKey": null, "header": "RSI14_now" }, "op": "lt", "value": 30, "hold": { "atLeast": 1, "of": 5 } } }
 ```
 
@@ -44,7 +44,7 @@ recipe copied as a required gate reads FALSE, never TRUE, when the value is miss
 on a coin with no RSI, so `RSI14_now gte 0` requires the value to be there:
 
 ```json
-{ "conditionKey": "NOT_OVERSOLD_FOR_5", "name": "Not oversold for 5 closes", "verdict": null, "required": true, "exitSide": null,
+{ "conditionKey": "NOT_OVERSOLD_FOR_5", "name": "Not oversold for 5 closes", "verdict": null, "required": true, "exitSide": null, "exitProfitGate": null,
   "definition": { "kind": "group", "op": "ALL", "hold": { "atLeast": 1, "of": 1 }, "members": [
     { "kind": "clause", "column": { "sectionKey": null, "header": "RSI14_now" }, "op": "gte", "value": 0, "hold": { "atLeast": 1, "of": 1 } },
     { "kind": "group", "op": "NOT", "hold": { "atLeast": 1, "of": 1 }, "members": [
@@ -59,7 +59,7 @@ recipe reads TRUE there too.
 not within `a` = 3. The `NOT` reads TRUE with no value, and the first member then reads FALSE:
 
 ```json
-{ "conditionKey": "OVERSOLD_3_TO_6_BARS_AGO", "name": "Oversold 3 to 6 closes ago", "verdict": null, "required": true, "exitSide": null,
+{ "conditionKey": "OVERSOLD_3_TO_6_BARS_AGO", "name": "Oversold 3 to 6 closes ago", "verdict": null, "required": true, "exitSide": null, "exitProfitGate": null,
   "definition": { "kind": "group", "op": "ALL", "hold": { "atLeast": 1, "of": 1 }, "members": [
     { "kind": "clause", "column": { "sectionKey": null, "header": "RSI14_now" }, "op": "lt", "value": 30, "hold": { "atLeast": 1, "of": 7 } },
     { "kind": "group", "op": "NOT", "hold": { "atLeast": 1, "of": 1 }, "members": [
@@ -75,7 +75,7 @@ decided bar itself reads above 50). A cross is an edge, so it holds Once; the le
 count:
 
 ```json
-{ "conditionKey": "FIRST_CROSS_ABOVE_50_IN_6", "name": "First cross above 50 in 6 closes", "verdict": null, "required": true, "exitSide": null,
+{ "conditionKey": "FIRST_CROSS_ABOVE_50_IN_6", "name": "First cross above 50 in 6 closes", "verdict": null, "required": true, "exitSide": null, "exitProfitGate": null,
   "definition": { "kind": "group", "op": "ALL", "hold": { "atLeast": 1, "of": 1 }, "members": [
     { "kind": "clause", "column": { "sectionKey": null, "header": "RSI14_now" }, "op": "crossesAbove", "value": 50, "hold": { "atLeast": 1, "of": 1 } },
     { "kind": "clause", "column": { "sectionKey": null, "header": "RSI14_now" }, "op": "lte", "value": 50, "hold": { "atLeast": 5, "of": 6 } } ] } }
@@ -86,7 +86,7 @@ or more of the newest 6 closes, so this is its first oversold close in 6. With n
 reads FALSE:
 
 ```json
-{ "conditionKey": "FIRST_OVERSOLD_IN_6", "name": "First oversold close in 6", "verdict": null, "required": true, "exitSide": null,
+{ "conditionKey": "FIRST_OVERSOLD_IN_6", "name": "First oversold close in 6", "verdict": null, "required": true, "exitSide": null, "exitProfitGate": null,
   "definition": { "kind": "group", "op": "ALL", "hold": { "atLeast": 1, "of": 1 }, "members": [
     { "kind": "clause", "column": { "sectionKey": null, "header": "RSI14_now" }, "op": "lt", "value": 30, "hold": { "atLeast": 1, "of": 1 } },
     { "kind": "group", "op": "NOT", "hold": { "atLeast": 1, "of": 1 }, "members": [
@@ -99,7 +99,7 @@ column (header `fractalHi`). `decreased` is not an edge, so it counts like any c
 step down of the decided pivot, which is a lower high against the pivot before it:
 
 ```json
-{ "conditionKey": "TWO_LOWER_HIGHS_IN_8", "name": "Two lower highs in 8 closes", "verdict": null, "required": true, "exitSide": null,
+{ "conditionKey": "TWO_LOWER_HIGHS_IN_8", "name": "Two lower highs in 8 closes", "verdict": null, "required": true, "exitSide": null, "exitProfitGate": null,
   "definition": { "kind": "clause", "column": { "sectionKey": null, "header": "fractalHi" }, "op": "decreased", "hold": { "atLeast": 2, "of": 8 } } }
 ```
 
@@ -111,7 +111,7 @@ oversold close is the decided bar itself, where `ta.barssince` is 0. *In order* 
 one bar, so it is not this construct. There is no `NOT`, so a coin with no RSI value reads FALSE:
 
 ```json
-{ "conditionKey": "OVERSOLD_WITHIN_3_RISING", "name": "Oversold on this close or the 3 before, rising now", "verdict": null, "required": true, "exitSide": null,
+{ "conditionKey": "OVERSOLD_WITHIN_3_RISING", "name": "Oversold on this close or the 3 before, rising now", "verdict": null, "required": true, "exitSide": null, "exitProfitGate": null,
   "definition": { "kind": "group", "op": "ALL", "hold": { "atLeast": 1, "of": 1 }, "members": [
     { "kind": "clause", "column": { "sectionKey": null, "header": "RSI14_now" }, "op": "lt", "value": 30, "hold": { "atLeast": 1, "of": 4 } },
     { "kind": "clause", "column": { "sectionKey": null, "header": "RSI14_now" }, "op": "increased", "hold": { "atLeast": 1, "of": 1 } } ] } }
@@ -128,7 +128,7 @@ forms of `ta.valuewhen`: the swing high and low, the prior swing, and the break 
 `NOT` reads TRUE with no RSI value, and the cross member then reads FALSE:
 
 ```json
-{ "conditionKey": "POP_4_BARS_AGO_FADED", "name": "Crossed above 70 exactly 4 closes ago, close 1% under it since", "verdict": null, "required": true, "exitSide": null,
+{ "conditionKey": "POP_4_BARS_AGO_FADED", "name": "Crossed above 70 exactly 4 closes ago, close 1% under it since", "verdict": null, "required": true, "exitSide": null, "exitProfitGate": null,
   "definition": { "kind": "group", "op": "ALL", "hold": { "atLeast": 1, "of": 1 }, "members": [
     { "kind": "clause", "column": { "sectionKey": null, "header": "RSI14_now" }, "op": "crossesAbove", "value": 70, "hold": { "atLeast": 1, "of": 5 } },
     { "kind": "group", "op": "NOT", "hold": { "atLeast": 1, "of": 1 }, "members": [
@@ -137,15 +137,16 @@ forms of `ta.valuewhen`: the swing high and low, the prior swing, and the break 
 ```
 
 **Bars since A is at least n, as an exit rule** — close the long once the latest oversold close is 7 closes
-old. It is the *at least n* recipe with `exitSide` set, `verdict: null` and `required: false`, the shape every
-exit rule takes (the skill body, `## Conditions`, *Exit rules*). It counts from the LATEST bar A read TRUE,
-so a later oversold close while the position is open restarts it. While it reads TRUE it refuses entry on
-its side, which is harmless when the entry needs A inside the window. The `NOT` reads TRUE on a coin with no
-RSI value, so `RSI14_now gte 0` is what keeps a missing value from closing a position. `exits.md`,
-*Event-age exits*, says what this bound measures:
+old. It is the *at least n* recipe with `exitSide` and `exitProfitGate` set, `verdict: null` and
+`required: false`, the shape every exit rule takes (the skill body, `## Conditions`, *Exit rules*). `ANY`
+closes whatever the price; `IN_PROFIT` closes only while the close is beyond break-even. It counts from the
+LATEST bar A read TRUE, so a later oversold close while the position is open restarts it. While it reads TRUE
+it refuses entry on its side, which is harmless when the entry needs A inside the window. The `NOT` reads TRUE
+on a coin with no RSI value, so `RSI14_now gte 0` is what keeps a missing value from closing a position.
+`exits.md`, *Event-age exits*, says what this bound measures:
 
 ```json
-{ "conditionKey": "OVERSOLD_7_BARS_OLD_EXIT", "name": "Exit the long 7 closes after the latest oversold close", "verdict": null, "required": false, "exitSide": "LONG",
+{ "conditionKey": "OVERSOLD_7_BARS_OLD_EXIT", "name": "Exit the long 7 closes after the latest oversold close", "verdict": null, "required": false, "exitSide": "LONG", "exitProfitGate": "ANY",
   "definition": { "kind": "group", "op": "ALL", "hold": { "atLeast": 1, "of": 1 }, "members": [
     { "kind": "clause", "column": { "sectionKey": null, "header": "RSI14_now" }, "op": "gte", "value": 0, "hold": { "atLeast": 1, "of": 1 } },
     { "kind": "group", "op": "NOT", "hold": { "atLeast": 1, "of": 1 }, "members": [
