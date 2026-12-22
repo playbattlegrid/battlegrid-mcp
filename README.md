@@ -38,6 +38,44 @@ Seeing package `31.x` alongside handshake `battlegrid@33.x` — the package **be
 
 **What this changes for you:** nothing about how you call anything. Upgrading the package no longer waits on a server deploy, and a server deploy no longer strands you on a package that names the wrong contract — reconnect and the announcement follows. **Contract breaking-change notes are no longer keyed to package versions**, since a contract move is no longer a release here; the v11-and-earlier notes below are kept as history, and the live vocabulary is always discovery.
 
+## Contract history — v221 (a coin qualifies only when its trade setup builds)
+
+**v221 is MAJOR: the qualification gate enum gains two members, and a pair v220 served as qualifying may not qualify
+now.** Nothing v220 accepted is refused and no input moves. A direction's one trade setup is now the last thing its
+qualification judges, where v220 judged it only after a radar close had fired.
+
+### Widened enum — a decoder must tolerate a new member
+
+- **`RISK_REWARD_BELOW_MIN`**: the direction's setup was refused because its reward is under the agent's minimum
+  risk-reward.
+- **`NO_VALID_TRADE_SETUPS`**: the direction's setup did not build for another reason. A target had no positive price,
+  the targets ran out of order, or a target's share of the smallest order fell below the exchange minimum.
+
+Both rank after every other gate, and are served wherever a qualification gate code is:
+
+- `firstFailReason`, on the coin and on each direction: `get_agent_coin_qualification`, `preview_radar_resolution`,
+  `get_radar_close_decisions` and `list_gate_blocks`. On a rejected row: `scan_agent_coins` and `scan_coin_agents`.
+- An on-duty agent's `qualificationBlock` and its last close's `gate`: `list_radar_deployments`,
+  `get_radar_deployment`, `get_radar_deployment_draft`, `preview_radar_resolution` and `list_officer_reviews`.
+- `blockingGate`, `prevBlockingGate` and `gateCode`: `get_radar_activity`. `gateCode`: `get_radar_activity_summary`.
+- The `close_refused` card's `gate`: `get_trade_conversation`.
+
+`screenReason`, and the reason a Trade Arena decision was screened out, already served both.
+
+### Changed values — the same schemas serve a different value
+
+- `qualifies` is true for a direction only when its setup also builds, and for a coin only when one of its directions
+  qualifies.
+- A radar close whose only admitted sides build no setup fires nothing and spends no cooldown. It is decided
+  `NOT_QUALIFIED`, naming the code. Under v220 it fired, and the decision then ended with no trade.
+- `levels.verdict` still states whether trade levels construct, so it can read `CLEARED` beside either code. The gate
+  that blocks is the one `firstFailReason` names, and `firstFailProgress` is `null` for both.
+- `sinceClose.gates.tradeLevelsChanged` is also true when a side's setup refusal appeared, cleared or changed code.
+
+### Changed text
+
+- `get_agent_coin_qualification` names the trade setup among its gates, with both codes.
+
 ## Contract history — v220 (an exit rule names the side of break-even it closes on)
 
 **v220 is MAJOR: a `CONDITIONS` stage or a report preview v219 accepted is refused.** Every condition gains one
