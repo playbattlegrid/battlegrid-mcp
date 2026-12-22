@@ -117,11 +117,20 @@ Name the `coinTicker` and the `teamId` on every call below, spelled the same eac
    (`admission.coinCapReached` true means the commit will be refused until a deployment is un-deployed;
    a coin deployed for two teams counts twice).
    Do not offer to commit a draft whose diagnostics carry an error: stage a fix.
+   One error names an agent that is on as many coins as one agent can be on (below).
 3. `preview_radar_resolution({ coinTicker, teamId, request: { kind: "DRAFT", draftVersion } })` at the version that
    read returned. It composes the draft over the deployed policy **exactly as the commit will write it**,
    and refuses a draft no longer at that version with `DRAFT_VERSION_MOVED`. Its
    `resolvesNow.dutyOutcomes` says, for each listed active agent, why it is or is not on duty
    (below).
+
+**One agent can be on only so many coins at once.** The limit is a platform setting that applies on every plan,
+apart from the plan's coin cap; an admin can change it, so read it where it is served —
+`agentCoins.limit` on `preview_agent_radar_deploy`, or the refusal itself — and never quote a number from
+memory. Paused coins count. An agent already past it keeps every coin it is on and trades them; it only cannot be
+added to another. A save that adds no agent is never refused by it, so a reorder or taking an agent off
+always works. To make room, take the agent off coins it no longer needs with `withdraw_agent_from_radar`,
+or put a different agent on the new coin: ask the player which.
 
 To try a slot set without touching the draft, preview `{ kind: "SLOTS", slots }` — it resolves
 explicit slots and nothing can commit it.
@@ -190,7 +199,8 @@ on (the preview names it; there is no `teamId` to pass).
 1. `preview_agent_radar_deploy({ agentId, coinTickers })`, with `coinTickers` the coins by the player's tickers.
    One coin the server cannot resolve refuses the whole preview naming it. It writes nothing. Each coin
    is `PLACED` with its served `placement`, `priority` and `enabledAfterCommit`, or `REFUSED` with the
-   reason a Save of that coin would give; `admission` is the plan's coin cap for the new coins.
+   reason a Save of that coin would give; `admission` is the plan's coin cap for the new coins, and
+   `agentCoins` is the agent's own coin limit for every placed coin.
 2. Read every coin's placement — never work it out yourself:
    - `FIRST_DEPLOYMENT`: a new, active deployment holding just this slot, at place 1;
    - `APPEND_SLOT`: the slot goes last, after the last place the coin holds. No existing slot changes.
@@ -260,10 +270,8 @@ resolver:
   on a reading. Quote it; never compare the two readings yourself.
 
 An `UNSCORABLE` entry is an on-duty agent the preview could not read on the coin, with
-`coinDataStopped` when the coin's data explains why; it never fails the preview. `readings` is null
-under a simulated reading: duty is simulated there, and every reading would judge the real one. A simulated
-reading is whole — `{ regime, volatility, warnings }`, the warnings only those its structure can carry (a crash on any,
-momentum divergence on a trend only) — and is judged at maximum conviction.
+`coinDataStopped` when the coin's data explains why; it never fails the preview. `readings` is empty when
+no agent is on duty.
 
 There is no `conditionReach` list and no `blocksScanGate` flag (contract 74.0.0). A condition's reach
 reason is its `UNEVALUATED` entry's `reachReason` in
@@ -304,8 +312,9 @@ under this rule:
 - **One agent onto several Radar coins** → the statement groups the coins by served placement and
   names every coin, with its place in the order and whether it will trade (a paused coin stays paused);
   on each `APPEND_SLOT` coin, that the agent is offered the fire after the agents ahead of it; every
-  refused coin with its reason; and the `admission`. When `admission.fits` is false, do not offer the
-  deploy: the player drops new coins and you preview again. On the player's approval, call
+  refused coin with its reason; and the `admission` and `agentCoins`. When `admission.fits` is false, do not
+  offer the deploy: the player drops new coins and you preview again. When `agentCoins.fits` is false, the same,
+  dropping any of the coins. On the player's approval, call
   `deploy_agent_to_radar({ agentId, coins })`, naming **only the PLACED
   coins**, each by the `coinTicker` its preview row served, with the `expectedPolicyId` and
   `expectedRevision` the preview returned (both null for a coin with no policy). A refusal whose `details.reason` is `RADAR_DEPLOY_REFUSED` wrote **nothing**:

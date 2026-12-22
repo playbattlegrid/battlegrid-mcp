@@ -99,10 +99,11 @@ the platform's recorded forward marks, never from today's price.
 
 - Select the decisions with `list_signal_logs`, then read each one's `get_signal_debrief` (the row's
   `agentId`, and its `id` as `logId`). When the question is the agent-wide pattern rather than named
-  decisions, read `get_agent_decision_quality`: one row per model the agent's decisions ran on under
-  `quality.rows`, the `isCurrentModel` row being the model it runs now — name a row's model beside every
-  figure quoted from it, and never pool two rows. For your account, a team or a strategy cohort, read
-  `get_decision_quality_breakdown`.
+  decisions, read `get_agent_brain`: one entry per strategy the agent decided on under `brain.strategies` (the
+  `isCurrent` entry is the one it runs now), one row per model under its `models` (the `isCurrentModel` row is the
+  model it runs now), and one reading per place under `quality` — `TRADE_ARENA`, `PAPER_WALLET` and `LIVE`, null
+  where it decided nothing. Name the strategy, the model and the place beside every figure quoted from it, and
+  never pool two of them. The read is one agent's: to compare agents, read each and set them side by side.
 - **Never mark a past decision against a current price.** A market-context read, a live mark or any
   price read now answers a different question. The debrief's marks are anchored at the decision
   (`decisionAnchor`) and, for a closed trade, at the exit (`exitAnchor`). A setup taken at a level is
