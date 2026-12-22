@@ -163,7 +163,7 @@ one and `bearish` for the mirror, so that defect never arises here. An offset co
 A hammer at the swing low:
 
 ```json
-{ "conditionKey": "HAMMER_AT_SWING_LOW", "name": "Hammer at a 21/21 swing low", "verdict": "UP", "required": false, "exitSide": null,
+{ "conditionKey": "HAMMER_AT_SWING_LOW", "name": "Hammer at a 21/21 swing low", "verdict": "UP", "required": false, "exitSide": null, "exitProfitGate": null,
   "definition": { "kind": "group", "op": "ALL", "hold": { "atLeast": 1, "of": 1 }, "members": [
     { "kind": "clause", "column": { "sectionKey": null, "header": "fractalLoAgo_l21r21" }, "op": "between", "low": 21, "high": 21, "hold": { "atLeast": 1, "of": 1 } },
     { "kind": "clause", "column": { "sectionKey": null, "header": "pin_o21" }, "op": "is", "label": "lower_wick", "hold": { "atLeast": 1, "of": 1 } } ] } }
@@ -172,7 +172,7 @@ A hammer at the swing low:
 A shooting star at the swing high, the mirror:
 
 ```json
-{ "conditionKey": "SHOOTING_STAR_AT_SWING_HIGH", "name": "Shooting star at a 21/21 swing high", "verdict": "DOWN", "required": false, "exitSide": null,
+{ "conditionKey": "SHOOTING_STAR_AT_SWING_HIGH", "name": "Shooting star at a 21/21 swing high", "verdict": "DOWN", "required": false, "exitSide": null, "exitProfitGate": null,
   "definition": { "kind": "group", "op": "ALL", "hold": { "atLeast": 1, "of": 1 }, "members": [
     { "kind": "clause", "column": { "sectionKey": null, "header": "fractalHiAgo_l21r21" }, "op": "between", "low": 21, "high": 21, "hold": { "atLeast": 1, "of": 1 } },
     { "kind": "clause", "column": { "sectionKey": null, "header": "pin_o21" }, "op": "is", "label": "upper_wick", "hold": { "atLeast": 1, "of": 1 } } ] } }
@@ -181,7 +181,7 @@ A shooting star at the swing high, the mirror:
 A bullish engulfing at the swing low:
 
 ```json
-{ "conditionKey": "BULLISH_ENGULFING_AT_SWING_LOW", "name": "Bullish engulfing at a 21/21 swing low", "verdict": "UP", "required": false, "exitSide": null,
+{ "conditionKey": "BULLISH_ENGULFING_AT_SWING_LOW", "name": "Bullish engulfing at a 21/21 swing low", "verdict": "UP", "required": false, "exitSide": null, "exitProfitGate": null,
   "definition": { "kind": "group", "op": "ALL", "hold": { "atLeast": 1, "of": 1 }, "members": [
     { "kind": "clause", "column": { "sectionKey": null, "header": "fractalLoAgo_l21r21" }, "op": "between", "low": 21, "high": 21, "hold": { "atLeast": 1, "of": 1 } },
     { "kind": "clause", "column": { "sectionKey": null, "header": "engulf_o21" }, "op": "is", "label": "bullish", "hold": { "atLeast": 1, "of": 1 } } ] } }
@@ -190,7 +190,7 @@ A bullish engulfing at the swing low:
 A bearish engulfing at the swing high, the mirror:
 
 ```json
-{ "conditionKey": "BEARISH_ENGULFING_AT_SWING_HIGH", "name": "Bearish engulfing at a 21/21 swing high", "verdict": "DOWN", "required": false, "exitSide": null,
+{ "conditionKey": "BEARISH_ENGULFING_AT_SWING_HIGH", "name": "Bearish engulfing at a 21/21 swing high", "verdict": "DOWN", "required": false, "exitSide": null, "exitProfitGate": null,
   "definition": { "kind": "group", "op": "ALL", "hold": { "atLeast": 1, "of": 1 }, "members": [
     { "kind": "clause", "column": { "sectionKey": null, "header": "fractalHiAgo_l21r21" }, "op": "between", "low": 21, "high": 21, "hold": { "atLeast": 1, "of": 1 } },
     { "kind": "clause", "column": { "sectionKey": null, "header": "engulf_o21" }, "op": "is", "label": "bearish", "hold": { "atLeast": 1, "of": 1 } } ] } }
@@ -208,12 +208,12 @@ retired pool is a level, so `poolAboveRetired_lvl is "reject_from_above"` reads 
 the breakout, and `dist_poolAboveRetired` how far the close sits from it.
 
 ```json
-{ "conditionKey": "BUYSIDE_POOL_SWEPT", "name": "Swept the buyside pool and closed back under it", "verdict": "DOWN", "required": false, "exitSide": null,
+{ "conditionKey": "BUYSIDE_POOL_SWEPT", "name": "Swept the buyside pool and closed back under it", "verdict": "DOWN", "required": false, "exitSide": null, "exitProfitGate": null,
   "definition": { "kind": "clause", "column": { "sectionKey": null, "header": "poolAbove_lvl" }, "op": "is", "label": "reject_from_below", "hold": { "atLeast": 1, "of": 1 } } }
 ```
 
 ```json
-{ "conditionKey": "SELLSIDE_POOL_SWEPT", "name": "Swept the sellside pool and closed back over it", "verdict": "UP", "required": false, "exitSide": null,
+{ "conditionKey": "SELLSIDE_POOL_SWEPT", "name": "Swept the sellside pool and closed back over it", "verdict": "UP", "required": false, "exitSide": null, "exitProfitGate": null,
   "definition": { "kind": "clause", "column": { "sectionKey": null, "header": "poolBelow_lvl" }, "op": "is", "label": "reject_from_above", "hold": { "atLeast": 1, "of": 1 } } }
 ```
 
@@ -224,7 +224,7 @@ pivot, restarting with whichever pool is nearest — so "a pool held 20 bars" is
 "age increased". Old, untouched liquidity on its first sweep:
 
 ```json
-{ "conditionKey": "SELLSIDE_FIRST_SWEEP_OF_STANDING_POOL", "name": "First sweep of a sellside pool that has stood 20 bars", "verdict": "UP", "required": false, "exitSide": null,
+{ "conditionKey": "SELLSIDE_FIRST_SWEEP_OF_STANDING_POOL", "name": "First sweep of a sellside pool that has stood 20 bars", "verdict": "UP", "required": false, "exitSide": null, "exitProfitGate": null,
   "definition": { "kind": "group", "op": "ALL", "hold": { "atLeast": 1, "of": 1 }, "members": [
     { "kind": "clause", "column": { "sectionKey": null, "header": "poolBelow_lvl" }, "op": "is", "label": "reject_from_above", "hold": { "atLeast": 1, "of": 1 } },
     { "kind": "clause", "column": { "sectionKey": null, "header": "poolBelowTouch" }, "op": "lte", "value": 1, "hold": { "atLeast": 1, "of": 1 } },
@@ -234,14 +234,14 @@ pivot, restarting with whichever pool is nearest — so "a pool held 20 bars" is
 The same or next candle, on either side:
 
 ```json
-{ "conditionKey": "BUYSIDE_POOL_SWEPT_TWO_BAR", "name": "Swept the buyside pool and closed back under it, on the same or the next candle", "verdict": "DOWN", "required": false, "exitSide": null,
+{ "conditionKey": "BUYSIDE_POOL_SWEPT_TWO_BAR", "name": "Swept the buyside pool and closed back under it, on the same or the next candle", "verdict": "DOWN", "required": false, "exitSide": null, "exitProfitGate": null,
   "definition": { "kind": "group", "op": "ANY", "hold": { "atLeast": 1, "of": 1 }, "members": [
     { "kind": "clause", "column": { "sectionKey": null, "header": "poolAbove_lvl" }, "op": "is", "label": "reject_from_below", "hold": { "atLeast": 1, "of": 1 } },
     { "kind": "clause", "column": { "sectionKey": null, "header": "poolAboveRecl" }, "op": "is", "label": "true", "hold": { "atLeast": 1, "of": 1 } } ] } }
 ```
 
 ```json
-{ "conditionKey": "SELLSIDE_POOL_SWEPT_TWO_BAR", "name": "Swept the sellside pool and closed back over it, on the same or the next candle", "verdict": "UP", "required": false, "exitSide": null,
+{ "conditionKey": "SELLSIDE_POOL_SWEPT_TWO_BAR", "name": "Swept the sellside pool and closed back over it, on the same or the next candle", "verdict": "UP", "required": false, "exitSide": null, "exitProfitGate": null,
   "definition": { "kind": "group", "op": "ANY", "hold": { "atLeast": 1, "of": 1 }, "members": [
     { "kind": "clause", "column": { "sectionKey": null, "header": "poolBelow_lvl" }, "op": "is", "label": "reject_from_above", "hold": { "atLeast": 1, "of": 1 } },
     { "kind": "clause", "column": { "sectionKey": null, "header": "poolBelowRecl" }, "op": "is", "label": "true", "hold": { "atLeast": 1, "of": 1 } } ] } }
@@ -254,7 +254,7 @@ within the last N closes" is one held clause, never N offset columns. A held swe
 counted close:
 
 ```json
-{ "conditionKey": "SELLSIDE_POOL_SWEPT_WITHIN_20", "name": "Swept the sellside pool and closed back over it, within the last 20 closes", "verdict": "UP", "required": false, "exitSide": null,
+{ "conditionKey": "SELLSIDE_POOL_SWEPT_WITHIN_20", "name": "Swept the sellside pool and closed back over it, within the last 20 closes", "verdict": "UP", "required": false, "exitSide": null, "exitProfitGate": null,
   "definition": { "kind": "clause", "column": { "sectionKey": null, "header": "poolBelow_lvl" }, "op": "is", "label": "reject_from_above", "hold": { "atLeast": 1, "of": 20 } } }
 ```
 
@@ -264,7 +264,7 @@ inside the last 12 closes. The buyside mirror reads `reject_from_below` over `po
 `CHoCH↓`.
 
 ```json
-{ "conditionKey": "SELLSIDE_SWEEP_THEN_CHOCH_UP", "name": "Swept the sellside pool, then the internal structure changed character up, within 12 closes", "verdict": "UP", "required": false, "exitSide": null,
+{ "conditionKey": "SELLSIDE_SWEEP_THEN_CHOCH_UP", "name": "Swept the sellside pool, then the internal structure changed character up, within 12 closes", "verdict": "UP", "required": false, "exitSide": null, "exitProfitGate": null,
   "definition": { "kind": "group", "op": "SEQUENCE", "within": 12, "hold": { "atLeast": 1, "of": 1 }, "members": [
     { "kind": "group", "op": "ANY", "hold": { "atLeast": 1, "of": 1 }, "members": [
       { "kind": "clause", "column": { "sectionKey": null, "header": "poolBelow_lvl" }, "op": "is", "label": "reject_from_above", "hold": { "atLeast": 1, "of": 1 } },
@@ -281,7 +281,7 @@ step tests that block. `obBullAge lte 24` keeps the step on a block no older tha
 up, and from the next bar the columns read the next newest block of the bias, or nothing.
 
 ```json
-{ "conditionKey": "BOS_UP_THEN_PULLBACK_INTO_ORDER_BLOCK", "name": "Broke structure up, then pulled back into the order block it formed, within 24 closes", "verdict": "UP", "required": false, "exitSide": null,
+{ "conditionKey": "BOS_UP_THEN_PULLBACK_INTO_ORDER_BLOCK", "name": "Broke structure up, then pulled back into the order block it formed, within 24 closes", "verdict": "UP", "required": false, "exitSide": null, "exitProfitGate": null,
   "definition": { "kind": "group", "op": "SEQUENCE", "within": 24, "hold": { "atLeast": 1, "of": 1 }, "members": [
     { "kind": "clause", "column": { "sectionKey": null, "header": "structEvt" }, "op": "is", "label": "BOS↑", "hold": { "atLeast": 1, "of": 1 } },
     { "kind": "group", "op": "ALL", "hold": { "atLeast": 1, "of": 1 }, "members": [

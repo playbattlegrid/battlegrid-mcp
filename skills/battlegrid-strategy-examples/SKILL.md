@@ -124,11 +124,12 @@ because there is no earlier bar to cut back to.
 
 ## Conditions
 
-`{ conditionKey, name, definition, verdict, required, exitSide }` — all six
+`{ conditionKey, name, definition, verdict, required, exitSide, exitProfitGate }` — all seven
 required, no defaults. A `clock` key is REFUSED (the per-condition evidence clock was retired in
 contract `61.0.0`), so is a condition-level `closes` key — the hold lives on each clause and each
 group (contract `84.0.0`) — and so is a boolean `exit` key: the side an exit closes is its own
-`exitSide` (contract `88.0.0`). Clauses — the operator a header takes is served per header
+`exitSide` (contract `88.0.0`), and which of its readings close is its `exitProfitGate` (contract
+`220.0.0`). Clauses — the operator a header takes is served per header
 (`conditionOperators`), by its output kind: numeric headers take the comparisons
 `lt|lte|gte|gt|between` and the prior-bar operators `crossesAbove|crossesBelow|increased|decreased`;
 rank headers take the comparisons only; classification, direction and boolean headers take
@@ -412,11 +413,15 @@ refused, so it never reaches the agents.
 
 **Exit rules.** A condition is an entry condition (`exitSide: null`) or an exit rule, never both.
 An exit rule's `exitSide` names the side it closes — `LONG`, `SHORT` or `BOTH` — and it has two
-effects: a settled TRUE on a completed bar closes the agent's open position on that side, and while it
-reads TRUE that side is not offered for entry (a scan qualification or a compose refusal under
+effects: a settled TRUE on a completed bar closes the agent's open position on that side when its
+`exitProfitGate` admits the price, and while it reads TRUE that side is not offered for entry (a scan qualification or a compose refusal under
 `CONDITION_EXIT_RULE_CLOSES_DIRECTION`, after any verdict refusal of the same side). No verdict chooses
 the side: an exit rule carries `verdict: null` and `required: false` (`CONDITION_EXIT_RULE_CARRIES_VERDICT`,
-`CONDITION_EXIT_RULE_REQUIRED`). An entry condition cannot reference an exit rule
+`CONDITION_EXIT_RULE_REQUIRED`). `exitProfitGate` is `ANY` (close whatever the price), `IN_PROFIT`
+(only beyond break-even) or `AT_LOSS` (only short of it), judged at the strategy candle's close; break-even
+is the entry plus the round-trip costs, never the entry price. A TRUE its gate does not admit closes
+nothing and is judged again on the next strategy candle, and it still refuses entry on its side. An entry
+condition carries `null`; either mismatch is refused (`CONDITION_EXIT_RULE_GATE`). An entry condition cannot reference an exit rule
 (`CONDITION_ENTRY_REFERENCES_EXIT_RULE`), so editing an exit rule never changes what the agent enters;
 an exit rule may reference anything, so "exit when the entry setup stops holding" is an exit rule
 whose definition is `NOT` a `conditionRef` to the entry condition. An exit rule is legal only over a
