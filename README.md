@@ -55,6 +55,51 @@ real money, deploy it on a paper wallet.
 - **`preview_radar_resolution`**: `readings` is always a list, one entry per on-duty agent in on-duty order, and empty
   when no agent is on duty. It was `null` only under a simulated regime.
 
+## Contract history — v222 (one read of an agent's brain, over Trade Arena, paper and live)
+
+**v222 is MAJOR: four tools retire and one replaces them.** An agent's decision quality and conviction accuracy leave
+the account's breakdown for `get_agent_brain`, one read of one agent over every place it decides. No surviving tool's
+input moves.
+
+### Retired tools — absent from discovery, refused if called
+
+- **`get_agent_decision_quality`** and **`get_agent_conviction_calibration`**: call `get_agent_brain` with the same
+  `agentId`.
+- **`get_decision_quality_breakdown`** and **`get_conviction_calibration_breakdown`**: no read ranks agents or models
+  against each other any more. Call `get_agent_brain` once per agent and set the answers side by side. It takes no team,
+  strategy or revision filter.
+
+### Added tool
+
+- **`get_agent_brain`** (`mcp:read`) takes `agentId` alone and answers `brain`: `agentId`, `window` (the evidence
+  window, the 90 days ending at the read) and `strategies`. It reads Trade Arena, paper wallets and live whatever the
+  caller asks, and takes no wallet selector.
+  - `strategies` holds one entry per strategy the agent decided on in the window, at any revision, never pooled. The
+    one it runs now is first (`isCurrent`), present even with no decision.
+  - `record` is the forecast record the agent's next decision on that strategy starts from. `figures` is
+    `takeProfitFirstRate` over `sampleSize` forecasts, with no rate while `readiness` is `INSUFFICIENT_DATA`.
+    `gradedByVenue` counts the forecasts made in `TRADE_ARENA`, `PAPER_WALLET` and `LIVE`.
+  - `models` holds one row per model, unranked, with `isCurrentModel`, `conviction` and `quality`. `quality` has one
+    reading per place, `null` where the model decided nothing. A result in R depends on a place's fills, so compare the
+    places and never average them.
+
+### Changed figures — what to read instead
+
+- A conviction band serves `takeProfitFirstRate`, the share of its forecasts whose take-profit the market reached before
+  the stop. The retired tools served `winRate`, `winRatePercent`, `averageGrossR` and `rTradeCount` over closed trades.
+- `sampleSize`, `totalSampleSize`, `excludedEarlierRubricCount` and `brierScore` count graded forecasts, skipped setups
+  included, where they counted closed trades. Do not compare them with a value read before v222.
+
+### Narrowed enum — members no longer served
+
+- `highlights` on the twelve breakdown section tools loses the policies `DECISION_QUALITY_NEGATIVE_GROSS_R` and
+  `CALIBRATION_WORSE_THAN_NO_SKILL`, and the subject kind `BRAIN_ROW`. None of the twelve ever served one.
+
+### Changed text
+
+- `get_agent_review_slices` and `get_signal_debrief` name `get_agent_brain` where they named a retired tool. The skills
+  that read the retired tools read the new one.
+
 ## Contract history — v221 (a coin qualifies only when its trade setup builds)
 
 **v221 is MAJOR: the qualification gate enum gains two members, and a pair v220 served as qualifying may not qualify
