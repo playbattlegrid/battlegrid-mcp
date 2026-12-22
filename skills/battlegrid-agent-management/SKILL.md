@@ -193,8 +193,11 @@ State the blast radius **from server fields, as numbers**, before the call:
   (`fromStrategyName`) and the one it binds (`toStrategyName`, at `toStrategyRevision`). Say that
   the target strategy's report, conditions, trade levels, prose and timeframe **replace** the ones
   materialized on the agent (this is not a merge), naming both strategies. Agent-owned settings are
-  untouched. The commit checks the new strategy against the coins the radar acts on for this agent;
-  a refusal names the coin and the condition — surface it, never retry it unchanged.
+  untouched. Say too that the agent's conviction starts from the new strategy's own track record, and that
+  the record on the strategy it leaves is kept and counts again if the agent returns to it, each decision
+  for as long as it is inside the evidence window. The Brain tab of the agent's page shows both. The commit
+  checks the new strategy against the coins the radar acts on for this agent; a refusal names the coin and
+  the condition — surface it, never retry it unchanged.
 - **Any other draft commit** — the concrete diff from the read: each field, from what, to what. And
   the read's `impact`: its open positions,
   the ENABLED radar coins it is armed on (`radarArmedCoinCount` — a paused deployment still holding

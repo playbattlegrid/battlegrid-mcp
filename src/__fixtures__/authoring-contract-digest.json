@@ -2,7 +2,7 @@
   "digestVersion": 2,
   "server": {
     "name": "battlegrid",
-    "contractVersion": "220.0.0"
+    "contractVersion": "223.0.0"
   },
   "axes": {
     "create": [
