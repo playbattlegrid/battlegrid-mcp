@@ -38,13 +38,13 @@ Seeing package `31.x` alongside handshake `battlegrid@33.x` — the package **be
 
 **What this changes for you:** nothing about how you call anything. Upgrading the package no longer waits on a server deploy, and a server deploy no longer strands you on a package that names the wrong contract — reconnect and the announcement follows. **Contract breaking-change notes are no longer keyed to package versions**, since a contract move is no longer a release here; the v11-and-earlier notes below are kept as history, and the live vocabulary is always discovery.
 
-## Contract history — v222 (the radar preview takes no simulated regime)
+## Contract history — v223 (the radar preview takes no simulated regime)
 
-**v222 is MAJOR: a `preview_radar_resolution` call v221 accepted is refused when it names a regime.** The preview
+**v223 is MAJOR: a `preview_radar_resolution` call v222 accepted is refused when it names a regime.** The preview
 answers one question, which agents are on duty now, and takes no regime from its caller. To rehearse an agent without
 real money, deploy it on a paper wallet.
 
-### Rejected input — a call v221 accepted is refused
+### Rejected input — a call v222 accepted is refused
 
 - **`preview_radar_resolution`**: `simulatedRegime` leaves all three requests, `DRAFT`, `COMMITTED` and `SLOTS`. Each is
   a strict object, so a call that still sends the key is refused at the schema, naming it. Drop the key: every other
