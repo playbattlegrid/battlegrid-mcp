@@ -38,6 +38,38 @@ Seeing package `31.x` alongside handshake `battlegrid@33.x` — the package **be
 
 **What this changes for you:** nothing about how you call anything. Upgrading the package no longer waits on a server deploy, and a server deploy no longer strands you on a package that names the wrong contract — reconnect and the announcement follows. **Contract breaking-change notes are no longer keyed to package versions**, since a contract move is no longer a release here; the v11-and-earlier notes below are kept as history, and the live vocabulary is always discovery.
 
+## Contract history — v220 (an exit rule names the side of break-even it closes on)
+
+**v220 is MAJOR: a `CONDITIONS` stage or a report preview v219 accepted is refused.** Every condition gains one
+required field, `exitProfitGate`. An exit rule can now close only while the trade is in profit, or only while it is at
+a loss.
+
+### Rejected input — a call v219 accepted is refused
+
+- **`stage_strategy_draft`** (the `CONDITIONS` axis) and **`preview_strategy_report`** (`conditions`): every condition
+  carries `exitProfitGate` beside `conditionKey`, `name`, `definition`, `verdict`, `required` and `exitSide`. An exit
+  rule sends `ANY`, `IN_PROFIT` or `AT_LOSS`; an entry condition sends `null`. A condition without the key is refused at
+  the schema, naming it. Send `ANY` to keep the rule closing as it did.
+- **`CONDITION_EXIT_RULE_GATE`** is a new refusal code: an exit rule whose gate is `null`, or an entry condition that
+  carries a gate.
+
+### Changed behaviour
+
+- An exit rule under `IN_PROFIT` or `AT_LOSS` that reads TRUE closes the position only while the strategy candle's close
+  is on the side of break-even the gate names. Break-even is the entry plus the round-trip costs, never the entry price.
+  A TRUE the gate does not admit closes nothing, and the next strategy candle is judged afresh.
+- Whatever its gate, an exit rule reading TRUE still refuses entry on the side it closes.
+- Every exit rule authored before v220 reads `ANY` and closes as it did.
+
+### Widened output
+
+- Every strategy read that serves the conditions (`get_strategy`, `archive_strategy`, `restore_strategy`,
+  `commit_strategy_draft` and `get_public_strategy`) serves `exitProfitGate` on each condition, `null` on an entry
+  condition.
+- `get_signal_log` serves it on each rule of `conditionState.rules`, and `get_agent_coin_qualification` on each
+  exit-rule row of its condition roster; on both it is never `null`. A rule whose gate does not admit the price is
+  served reading TRUE, and `conditionState.firing` does not name it.
+
 ## Contract history — v219 (War Bonds are points only)
 
 **v219 is MAJOR: a served field is removed and a served enum narrows.** War Bonds hold no money: no share of an entry
