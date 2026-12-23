@@ -1,6 +1,6 @@
 ---
 name: battlegrid-onboarding
-description: Walk the player through setting up their account — from nothing to an agent armed on Radar — one step at a time, in the order the server serves. Reads the player's readiness, does each step the Commander can do through the skill that owns it, hands each step only the player can do to the app, and stops when the account is battle-ready. Activate whenever the player asks to get set up, to start, what to do next, to walk them through setup, or why their agents cannot trade yet.
+description: Walk the player through setting up their account — from nothing to an agent on Radar, on paper money first if they like — one step at a time, in the order the server serves. Reads the player's readiness, does each step the Commander can do through the skill that owns it, hands each step only the player can do to the app, and stops when the account is battle-ready. Activate whenever the player asks to get set up, to start, what to do next, to walk them through setup, or why their agents cannot trade yet.
 ---
 
 # Onboarding
@@ -41,18 +41,20 @@ chose it, and the app's setup bar names the same step from the same read.
      that it is done, and offer to check again.
 3. **Re-read the ladder** after any step completes, and continue from whatever it then serves.
 
-## Before the first deposit
+## Practice, before a deposit
 
-While the deposit is still open and the player's agent already exists, prepare the radar ahead
-of it: have the `radar-deployment` skill stage the deployment as a draft and show its preview,
-and do **not** commit it. Committing arms the agent, and an agent on Main with no equity trades
-nothing. Arm it when the ladder's `next` reaches it, after the deposit lands.
+A paper wallet lets the player's agent trade paper money before any deposit. When the ladder serves
+`practiceNext`, the player can take that step now, whoever performs `next`. Say both in one turn: the
+step `next` names, which starts live trading, and the step `practiceNext` names, which needs no
+deposit. Offer the practice step with `ask_user`; if the player says yes, take it by its `remedy` as
+above, and go on with `practiceNext` until the ladder no longer serves it. The skill that owns each
+step places the agent; choose no wallet here. Before the first deposit an agent runs on BattleGrid's
+default agent model alone.
 
-A paper wallet is the exception, and only when the player asks to trade before depositing. Its
-agents trade paper equity, and before the first deposit their decisions run on BattleGrid's
-default agent model, paid by the player's welcome grant or their own key. With the player's
-go-ahead, have the `radar-deployment` skill arm an agent on a paper wallet now. An agent on any
-other model is refused until the first deposit, so say so rather than arming it.
+When `status` is `ON_PRACTICE`, say `practiceRun`'s sentence, that this is paper money, and then the step `next`
+names. When it is `READY_TO_GO_LIVE`, say that sentence and that setup is done; moving the agent to
+a live wallet is the player's act in the app, on the setup window, so say where it is and end your
+turn. Never call paper trading live.
 
 ## Tone
 

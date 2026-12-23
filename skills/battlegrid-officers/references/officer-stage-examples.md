@@ -7,7 +7,8 @@ Every `<UPPER_SNAKE>` value is a placeholder. Replace it with the id a read retu
 
 - `<OFFICER_ID>` comes from `list_officers` or the draft you are editing.
 - `<AGENT_ID>` and `<OTHER_AGENT_ID>` come from `list_intelligence_agents`.
-- `<MODEL_ID>` is the row's `modelId` from `list_approved_models`.
+- `<MODEL_ID>` is a `modelId` from `list_approved_models` that Commander can run. When an officer cannot run it, the
+  refusal's `details.allowedDomain` lists the ids to choose from.
 
 Never send a placeholder as written, and never invent an id. `draftVersion` is the version `get_officer_draft`
 returned: 0 when there was no draft, and for a new create draft. Each axis you send is written whole, and an axis

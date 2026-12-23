@@ -65,6 +65,15 @@ Not "what were its returns" — whether it did *the thing it was told to do*.
   add two rows of one condition together. `get_agent_entry_discipline` answers what waiting for confirmation cost
   over the same window. For every agent on one strategy, pass its `strategyId` to `get_conditions_breakdown` or
   `get_entry_discipline_breakdown`.
+- `get_agent_columns` when the question is which of the report's columns carried information: each numeric
+  column the agent's reports stated about the decided coin over the same window, read against what the market
+  did after the decision — one row per strategy revision, section and column header, with six cells (LONG then
+  SHORT, each at 1h, 4h and 24h). A cell is the rank correlation between the reading and the direction-signed
+  move: positive means a higher reading went with a move the agent's way. Never add the two sides together — a
+  column that helps longs can hurt shorts. A cell whose `beyondNoise` is false is inside the noise and is not a
+  finding, whatever its size, and a cell below `minSampleSize` carries no value at all. Skipped decisions count,
+  before costs, and a correlation is not a cause. For every agent on one strategy, pass its `strategyId` to
+  `get_columns_breakdown`.
 - `get_trade_outcome_by_decision` (a trade row's `decisionId`) / `get_trade_chart` when a specific trade
   needs explaining: the outcome carries the fills, fees, slippage, leverage, duration and exit label. A
   measurable trade's `tradeExcursion` reads in R: `mfeR` and `maeR` (the best and worst it reached),

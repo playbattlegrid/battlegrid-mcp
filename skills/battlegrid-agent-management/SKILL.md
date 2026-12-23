@@ -102,9 +102,12 @@ configuration will carry, or that it will take the platform seed, with the small
 the floor — and, on the player's approval as step 4 describes, call `commit_agent_draft` with the
 `agentId`, that read's `draftVersion`, `expectedRevision: null` and the `teamId` of the team the
 agent is created on.
-**The team is the commit's, never the draft's**: read `get_account_state`, which lists the player's
-`teams`, name the team in the statement — the agent trades on that team's wallet and spends its
-balance — and default to the Main team unless the player names another. An open paper wallet from
+**The commit decides the team**: read `get_account_state`, which lists the player's `teams`, and name the
+team in the statement — the agent trades on that team's wallet and spends its balance. When the draft
+holds `TEAM`, that is the wallet the player chose on the create screen: offer that one. Otherwise use the
+team `get_account_state` serves as `newAgentTeamId` unless the player names another: it is their paper wallet
+while their main wallet is empty, where the agent can trade at once. No stage writes `TEAM`, and a commit
+never takes the team from it. An open paper wallet from
 `get_account_state`'s `paperWallets` (every one listed there is open; `list_closed_paper_wallets` lists the closing and
 closed ones, with their final funds) is a team too: the agent is placed on it with no wallet, key or
 approval and trades simulated money there under its own risk settings. Its trades, its budget and its loss
