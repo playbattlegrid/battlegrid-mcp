@@ -38,37 +38,9 @@ Seeing package `31.x` alongside handshake `battlegrid@33.x` — the package **be
 
 **What this changes for you:** nothing about how you call anything. Upgrading the package no longer waits on a server deploy, and a server deploy no longer strands you on a package that names the wrong contract — reconnect and the announcement follows. **Contract breaking-change notes are no longer keyed to package versions**, since a contract move is no longer a release here; the v11-and-earlier notes below are kept as history, and the live vocabulary is always discovery.
 
-## Contract history — v225 (an open paper position is priced)
+## Contract history — v226.4 (the breakdown's report columns are read over MCP)
 
-**v225 is MAJOR: a pricing status is gone, and a paper position carries figures where it carried `null`.** An open
-position on a paper wallet is priced at the last minute its wallet settled, the price its loss stops are judged on. No
-tool's input moves and no field is added or removed.
-
-### Narrowed enum — a member no longer served
-
-- **`list_user_active_positions`**: a position's `pricingStatus` loses `NOT_MARKED`. A paper row is `LIVE` or
-  `STALE_MARK_PRICE`, as a live wallet's row is. `STALE_MARK_PRICE` on a paper row means that its wallet is behind, that
-  its entry or an exit filled after the settled minute, or that the minute has no stored price for its coin. A read a
-  minute later usually prices it.
-
-### Changed values — the shape is the same, the number is not
-
-- **`list_user_active_positions`** on a paper wallet: `markPrice`, `currentNotionalUsd`, `openValueUsd`,
-  `unrealizedPnlUsd`, `priceMovePct` and `roePct` are numbers on a `LIVE` row, and so are the distances from the mark in
-  `breakEvenGeometry` and `trailingGeometry`. All were always `null`. The totals and the per-agent figures sum them.
-  `unrealizedPnlUsd` is before fees and funding, as on a live row.
-- **`get_agent_profile`**: `openUnrealizedPnl` and `openUnpricedPositionCount` read the open positions of an agent that
-  is not public. Both read `0` for one before, whatever it held, on live and paper wallets alike. With `accountKind`
-  `SIMULATED` the positions are priced as above.
-
-### Unchanged
-
-- **`get_agents_portfolio_pnl`** and the period figures of a paper wallet still count closed trades alone, so an open
-  paper result shows in the two reads above and not in the series.
-
-## Contract history — v224.4 (the breakdown's report columns are read over MCP)
-
-**v224.4 is MINOR: two tools are added.** Nothing v224.3 accepted is refused, and no other tool's input, output or
+**v226.4 is MINOR: two tools are added.** Nothing v226.2 accepted is refused, and no other tool's input, output or
 description moves. The breakdown's Report Columns section — how each column of the report an agent read lined up with
 what the market did after the decision — has a read for one agent and a read for a strategy cohort.
 
@@ -104,6 +76,34 @@ what the market did after the decision — has a read for one agent and a read f
   `nextAct: narrow`: ask for one revision (`fromRevision` and `toRevision` the same), one team or one agent.
   `get_agent_columns` has no input that asks for less, so its refusal names no act: read one revision at a time with
   `get_columns_breakdown` narrowed to the agent. That read reaches the strategies you can still read, the active ones.
+
+## Contract history — v225 (an open paper position is priced)
+
+**v225 is MAJOR: a pricing status is gone, and a paper position carries figures where it carried `null`.** An open
+position on a paper wallet is priced at the last minute its wallet settled, the price its loss stops are judged on. No
+tool's input moves and no field is added or removed.
+
+### Narrowed enum — a member no longer served
+
+- **`list_user_active_positions`**: a position's `pricingStatus` loses `NOT_MARKED`. A paper row is `LIVE` or
+  `STALE_MARK_PRICE`, as a live wallet's row is. `STALE_MARK_PRICE` on a paper row means that its wallet is behind, that
+  its entry or an exit filled after the settled minute, or that the minute has no stored price for its coin. A read a
+  minute later usually prices it.
+
+### Changed values — the shape is the same, the number is not
+
+- **`list_user_active_positions`** on a paper wallet: `markPrice`, `currentNotionalUsd`, `openValueUsd`,
+  `unrealizedPnlUsd`, `priceMovePct` and `roePct` are numbers on a `LIVE` row, and so are the distances from the mark in
+  `breakEvenGeometry` and `trailingGeometry`. All were always `null`. The totals and the per-agent figures sum them.
+  `unrealizedPnlUsd` is before fees and funding, as on a live row.
+- **`get_agent_profile`**: `openUnrealizedPnl` and `openUnpricedPositionCount` read the open positions of an agent that
+  is not public. Both read `0` for one before, whatever it held, on live and paper wallets alike. With `accountKind`
+  `SIMULATED` the positions are priced as above.
+
+### Unchanged
+
+- **`get_agents_portfolio_pnl`** and the period figures of a paper wallet still count closed trades alone, so an open
+  paper result shows in the two reads above and not in the series.
 
 ## Contract history — v224.2 (a Strategy Officer reviews an agent over every place it trades)
 
