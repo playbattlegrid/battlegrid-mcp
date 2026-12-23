@@ -38,6 +38,45 @@ Seeing package `31.x` alongside handshake `battlegrid@33.x` — the package **be
 
 **What this changes for you:** nothing about how you call anything. Upgrading the package no longer waits on a server deploy, and a server deploy no longer strands you on a package that names the wrong contract — reconnect and the announcement follows. **Contract breaking-change notes are no longer keyed to package versions**, since a contract move is no longer a release here; the v11-and-earlier notes below are kept as history, and the live vocabulary is always discovery.
 
+## Contract history — v224.3 (the breakdown's report columns are read over MCP)
+
+**v224.3 is MINOR: two tools are added.** Nothing v224.2 accepted is refused, and no other tool's input, output or
+description moves. The breakdown's Report Columns section — how each column of the report an agent read lined up with
+what the market did after the decision — has a read for one agent and a read for a strategy cohort.
+
+### Added tools — each `mcp:read`
+
+- **`get_agent_columns`** takes `agentId` and an optional `accountKind`, and answers the scoped-section envelope
+  `columns` over the evidence window, the 90 days ending at the read.
+  - `pooled.revisions` holds one entry per strategy revision the agent's decisions were read under, by decisions
+    descending. Each has its report `sections` in the report's order, and each section its `columns` in the section's
+    order. A column row is keyed by strategy, revision, section and column header: a revision may redefine a column
+    under an unchanged header, so never add two revisions' rows together.
+  - `cells` is always six: `LONG` at `H1`, `H4` and `H24`, then `SHORT` at the same three. The two sides are never
+    added together.
+  - A cell is discriminated on `readiness`. Below `minSampleSize` it carries `sampleSize` and no value. From there it
+    carries `rankCorrelation`, the rank correlation between the column's reading at decision time and the decision's
+    direction-signed forward return, to two decimals — positive when a higher reading went with a move the agent's
+    way, `null` when the readings or the returns did not vary — and `beyondNoise`.
+  - A cell whose `beyondNoise` is `false` is inside the noise and is not a finding, whatever its size. The bar is
+    `noiseZ` standard errors on the cell's own sample. A correlation is not a cause.
+  - A decision that opened no position counts as one that did, before costs.
+  - Only numbers a report stated about the decided coin, in a unit comparable between coins and free of the coin's
+    size, are read. Prices, USD sizes, ranks, labels and sections that are not about the decided coin are left out.
+  - `unlistedColumns` counts the column rows with no cell at `minSampleSize`, which are never listed.
+    `unstampedDecisions` counts the decisions that recorded no strategy revision, which no row holds.
+  - `groupBy` is `null`, `members` is empty and `highlights` is always empty.
+- **`get_columns_breakdown`** answers the same envelope for a strategy cohort. It takes `strategyId`, the revisions
+  `fromRevision` to `toRevision` (each omitted end is the strategy's latest revision), and an optional `teamId` or
+  `agentId`, never both. `unstampedDecisions` is 0 there: a decision that names no strategy is in no cohort.
+
+### Large results
+
+- Both reads declare the configured result cap. `get_columns_breakdown` refused as larger than the cap names
+  `nextAct: narrow`: ask for one revision (`fromRevision` and `toRevision` the same), one team or one agent.
+  `get_agent_columns` has no input that asks for less, so its refusal names no act: read one revision at a time with
+  `get_columns_breakdown` narrowed to the agent. That read reaches the strategies you can still read, the active ones.
+
 ## Contract history — v223 (the radar preview takes no simulated regime)
 
 **v223 is MAJOR: a `preview_radar_resolution` call v222 accepted is refused when it names a regime.** The preview
