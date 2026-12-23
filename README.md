@@ -105,6 +105,54 @@ what the market did after the decision — has a read for one agent and a read f
   `get_agent_columns` has no input that asks for less, so its refusal names no act: read one revision at a time with
   `get_columns_breakdown` narrowed to the agent. That read reaches the strategies you can still read, the active ones.
 
+## Contract history — v224.2 (a Strategy Officer reviews an agent over every place it trades)
+
+**v224.2 is MINOR: one optional input is added, and outputs and enums widen.** Nothing v224.1 accepted is refused, and no
+figure served before moves. A Strategy Officer reviewed an agent on its live trades alone. It now reads the agent's
+entries live, on paper wallets and in the Trade Arena as one record, and its money on live accounts and on paper wallets
+apart.
+
+### Widened input
+
+- **`get_agent_review_analytics`** takes an optional `accountKind`: `REAL` (the default) for your wallets with money,
+  `SIMULATED` for every paper wallet. A call without it reads the live accounts, as before. The two are never summed, and
+  no Trade Arena trade is in either.
+
+### Widened output
+
+- **`get_agent_review_analytics`** serves `accountKind`, the kind it read, and `entryCalls`, which is the same for both
+  kinds: the agent's entries on the strategy it runs now, `strategyId`, over every place it decides.
+  - The same coin and direction counts once while its plan is open, wherever it was made. A call is counted once the 24
+    hours of its plan are over and the market graded it, and is `won` when the plan ended above zero, whatever its
+    position closed at.
+  - `overall` and each row of `regime`, `hourOfDay` and `weekday` carry `calls`, `won` and `callsByVenue`, how many of
+    those calls were made in `TRADE_ARENA`, `PAPER_WALLET` and `LIVE`.
+  - Each row carries `standing` against the agent's other calls: `TOO_FEW` when the row or the rest holds fewer than ten
+    calls, `CLEARLY_WORSE` when it wins two or more standard errors less often, else `NOT_CLEAR`. No rate is served: a
+    row that loses more often and reads `NOT_CLEAR` may be luck.
+- **`list_officer_reviews`**: each finding carries `accountKind`, the kind of account its figure was read for, or `null`
+  for a figure read over every place. A review recorded before v224.2 carries it too.
+
+### Widened enum — a decoder must tolerate a new member
+
+- **`list_officer_reviews`**: a finding's `figureId` may be `ENTRY_CALLS_WON`, the calls that won out of `sampleSize`,
+  and `noLeverReason` may be `PATTERN_NOT_CLEAR`: the officer would have dropped a regime, an hour or a weekday that is
+  not clearly worse than the rest.
+- The error `code` of a draft diagnostic gains `PATTERN_NOT_CLEAR` in the schemas of the `stage_*_draft` and
+  `get_*_draft` tools for agents, officers, strategies and Radar deployments. None of them serves it.
+
+### Changed values — the same schemas serve a different value
+
+- **`run_officer`** reviews an agent once ten new entry calls have settled since the officer's last review of it, in any
+  place, or once the officer's own setup changed. One closed live trade was enough before, so `NOTHING_TO_REVIEW` is a
+  more common answer, and an agent that trades only on paper or in the Trade Arena can now be reviewed.
+- **`list_officers`**: the `regimes` preset of `presets` names the strategy's regime policy and holds the `strategy`
+  lever, where it named a Radar rule and held the `radar-deployment` lever.
+
+### Changed text
+
+- `get_agent_review_analytics` and `run_officer`. The skill `battlegrid-officers` says what an officer's run covers now.
+
 ## Contract history — v223 (the radar preview takes no simulated regime)
 
 **v223 is MAJOR: a `preview_radar_resolution` call v222 accepted is refused when it names a regime.** The preview
