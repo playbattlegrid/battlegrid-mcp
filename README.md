@@ -38,9 +38,9 @@ Seeing package `31.x` alongside handshake `battlegrid@33.x` — the package **be
 
 **What this changes for you:** nothing about how you call anything. Upgrading the package no longer waits on a server deploy, and a server deploy no longer strands you on a package that names the wrong contract — reconnect and the announcement follows. **Contract breaking-change notes are no longer keyed to package versions**, since a contract move is no longer a release here; the v11-and-earlier notes below are kept as history, and the live vocabulary is always discovery.
 
-## Contract history — v224.3 (the breakdown's report columns are read over MCP)
+## Contract history — v224.4 (the breakdown's report columns are read over MCP)
 
-**v224.3 is MINOR: two tools are added.** Nothing v224.2 accepted is refused, and no other tool's input, output or
+**v224.4 is MINOR: two tools are added.** Nothing v224.3 accepted is refused, and no other tool's input, output or
 description moves. The breakdown's Report Columns section — how each column of the report an agent read lined up with
 what the market did after the decision — has a read for one agent and a read for a strategy cohort.
 
