@@ -35,7 +35,12 @@ rules about the columns themselves, not about porting — they live in the skill
 `## Header grammar` and `## Conditions`. Read those first; this document is the per-script recipes.
 
 - **Squeeze Momentum [LazyBear] / TTM Squeeze** → `KC_SQUEEZE is "on"` is the native one-condition
-  read: the Bollinger pair sitting inside the Keltner channel, at the script's own multiplier.
+  read: the Bollinger pair sitting inside the Keltner channel, at the lengths and multiples the script declares. Its four
+  inputs are the column's knobs: BB Length is `bollingerPeriod`, BB MultFactor `stdDev`, KC Length `period` and KC
+  MultFactor `multiplier`, and KC Length is also `SQZ_MOM`'s `period`. **The script's BB MultFactor does nothing**: its code
+  scales the bands by the KC multiple, so its dots at 2 and 1.5 are bands at 1.5. `KC_SQUEEZE` uses the band multiple you set,
+  so match the script's dots with `stdDev` equal to `multiplier`; a few bars still differ, because the script averages the
+  basis and the true range simply where the column uses an EMA and Wilder's average. `kcSqueeze exits "on"` is the release.
   The four boundaries stay addressable, so `BB_UPPER spread KC_UPPER` and
   `BB_LOWER spread KC_LOWER` still express the same reading at a threshold you choose. Release
   direction from the MACD trajectory, `bollinger_squeeze` Critical-required.
@@ -88,6 +93,10 @@ rules about the columns themselves, not about porting — they live in the skill
   At N = 20 it reads exactly the stored `DONCHIAN_UPPER_PRIOR` / `DONCHIAN_LOWER_PRIOR` rails. The offset
   must be at least 1 under `distance` (the save refuses offset 0, whose extreme includes the bar measured),
   and window plus offset must fit the column lookback cap.
+  **`PRICE_ZONE` at another length or band** is these reads, so it takes no knob: the break is the distance above, and
+  "near an edge" is Williams %R one bar longer than the channel, `WILLR14` at `period` N + 1 — `gte -20` is the top fifth
+  of the last N bars' range, `lte -80` the bottom fifth, and any other band another number. A custom `period` reads the
+  current bar only, so read the state, not `enters`.
   **Literal previous-day levels are native**: `dist_PDH gte 0` composes directly. They are TIMELESS
   and take `{rel: 'anchor'}` — see `## Header grammar` in the skill body. The previous UTC day is the
   00:00–24:00 UTC day, and a level read against a bar of the next day is `null`.
@@ -112,6 +121,14 @@ rules about the columns themselves, not about porting — they live in the skill
   is `obBullHi_lvl is "touch_from_above"` after `structEvt is "BOS↑"` (`references/levels.md`, *Order-block
   pullback*). The ATR(200) behind the high-volatility swap is windowed over 800 bars, so a candle whose range sits at
   2 × ATR can be read otherwise than on a whole-history chart.
+- **Smart Money Concepts [LuxAlgo] strong / weak high and low, premium / discount zones** → native: `SWING_RANGE_HIGH` /
+  `_LOW` (`structRngHi` / `structRngLo`) are the script's trailing top and bottom at its swing length 50, as it draws them on
+  each bar, and `SWING_RANGE_POSITION` (`structRngPos`) the close between them, 0 to 100. The script's `Strong Low` is the low
+  while `structTrend_o1 is "bullish"`. Its boxes are Premium `structRngPos gte 95`, Equilibrium `between 47.5 52.5` and
+  Discount `lte 5`; `structRngPos_zone` calls everything above the equilibrium premium and everything below it discount.
+- **LuxAlgo's fair value gap width filter** (Fair Value Gap Absorption Indicator, Liquidity Voids: `low - high[2] >
+  ta.atr(144) * k`) → `minGapAtr` on a structure-zone column (`zones_gap0.5…`). The platform's ATR length is 200, so a gap near
+  the threshold can be judged otherwise.
 - **ICT / SMC (fair value gaps, order blocks)** → `STRUCT_ZONES` is the native fair value gap engine:
   `zones_htf_support_type` (`bullish FVG`), `zones_htf_support_dist between 0 1.5`, `_age_bars gte 3`, HTF bias
   required via `MAalign_htf`. Its order block is the structure-break one above. A killzone is native in New York time,

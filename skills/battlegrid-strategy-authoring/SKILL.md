@@ -260,13 +260,14 @@ question you would otherwise guess — and a refusal you would otherwise earn:
   (`dist_fractalHi_l5r5 gt 0`). These, with the three transform refusals, are what "the same refusals as an
   authored swing pair" means below.
 - The market-structure metrics (`INTERNAL_STRUCTURE_*`, `SWING_STRUCTURE_*` event, trend and
-  level, the pending levels `INTERNAL_PENDING_HIGH`/`_LOW` and `SWING_PENDING_HIGH`/`_LOW`, `EQH`, `EQL`,
+  level, the pending levels `INTERNAL_PENDING_HIGH`/`_LOW` and `SWING_PENDING_HIGH`/`_LOW`, the swing range
+  `SWING_RANGE_HIGH`/`_LOW` and `SWING_RANGE_POSITION`, `EQH`, `EQL`,
   the equal-pivot levels `EQH_LEVEL`, `EQL_LEVEL`, and the liquidity pools `LIQUIDITY_POOL_ABOVE`/`_BELOW` with
   their `_INTACT`, `_TOUCHES`, `_AGE`, `_RETIRED` and `_RECLAIMED`) declare their own knobs, each served with its `bound`: `swingLength` (`depth`,
   default 50, minimum 10, maximum 100), `confluenceFilter` (`flag`, internal structure only), `equalBars` (`depth`,
   default 3) and `equalThreshold` (`range`: stage exactly one of the served steps, 0 to 0.5 by 0.1).
   Leave a knob off at its default. They read `null` until the column's bars prove a value, so a
-  short history reads more `null`. A trend reads `bullish` or `bearish`. A pending level is the active, not-yet-crossed high or low (`null` from the bar after a close crosses it); an equal-pivot level is the newer pivot of the latest pair that read equal, held until the side's next equal-length pivot (`EQH`/`EQL` reads true only on the deciding bar), and takes `equalBars` and `equalThreshold`. A liquidity pool is the nearest equal-high (above) or equal-low (below) pivot no close has gone beyond yet, several kept at once: `_INTACT` reads false on the bar whose close retires it, `_TOUCHES` counts the later bars whose `levelInteraction` against it is a touch or reject (at exact contact, in practice the wick sweeps it survived, so `poolBelowTouch lte 1` on a sweeping bar is its first sweep), `_AGE` counts the bars since it formed (0 on the bar that confirms it, `equalBars` bars after the newer pivot; it restarts with the nearest pool and is never below `_TOUCHES`), `_RETIRED` is the pool the previous bar's close retired (on the next bar only, a level the level verbs take) and `_RECLAIMED` reads true when this bar's close is back at or inside it; they take `equalBars` and `equalThreshold`. They never take `rank`, `relativeTo` or a depth-bounded window (an average or a statistic), and the server computes them over the column's own bars at every setting. A condition over one still holds, runs an In order sequence or reads a prior bar inside the 200-bar look-back reserve: its `conditionHold.maxWindow` serves 199 for a value and 198 for a `levelInteraction` at the defaults, less at a deeper knob set, where an authored swing pair holds Once.
+  short history reads more `null`. A trend reads `bullish` or `bearish`. A pending level is the active, not-yet-crossed high or low (`null` from the bar after a close crosses it); an equal-pivot level is the newer pivot of the latest pair that read equal, held until the side's next equal-length pivot (`EQH`/`EQL` reads true only on the deciding bar), and takes `equalBars` and `equalThreshold`. The swing range trails the highest high and lowest low since the latest swing high and swing low (a side resets only when a new pivot is recorded on it, never on a break); `SWING_RANGE_POSITION` is the close's place in it, 0 at the low and 100 at the high, and its `classifyZone` reads `discount` below 47.5, `equilibrium` to 52.5 and `premium` above. The low is the strong low and the high the weak high while the swing trend one bar back (`SWING_STRUCTURE_TREND` at `offset` 1) is `bullish`, and the reverse while it is `bearish`. A stop or target takes either extreme; `distance` and `levelInteraction` refuse them, because each holds its own bar's high or low. All three take `swingLength`. A liquidity pool is the nearest equal-high (above) or equal-low (below) pivot no close has gone beyond yet, several kept at once: `_INTACT` reads false on the bar whose close retires it, `_TOUCHES` counts the later bars whose `levelInteraction` against it is a touch or reject (at exact contact, in practice the wick sweeps it survived, so `poolBelowTouch lte 1` on a sweeping bar is its first sweep), `_AGE` counts the bars since it formed (0 on the bar that confirms it, `equalBars` bars after the newer pivot; it restarts with the nearest pool and is never below `_TOUCHES`), `_RETIRED` is the pool the previous bar's close retired (on the next bar only, a level the level verbs take) and `_RECLAIMED` reads true when this bar's close is back at or inside it; they take `equalBars` and `equalThreshold`. They never take `rank`, `relativeTo` or a depth-bounded window (an average or a statistic), and the server computes them over the column's own bars at every setting. A condition over one still holds, runs an In order sequence or reads a prior bar inside the 200-bar look-back reserve: its `conditionHold.maxWindow` serves 199 for a value and 198 for a `levelInteraction` at the defaults, less at a deeper knob set, where an authored swing pair holds Once.
 - The order blocks (`INTERNAL_BULL_OB_TOP`/`_BOTTOM`/`_AGE`, `INTERNAL_BEAR_OB_*`, `SWING_BULL_OB_*`,
   `SWING_BEAR_OB_*`) are the Smart Money Concepts structure-break order blocks: every break of a structure forms a
   block on the candle with the lowest low (bullish) or highest high (bearish) from the broken pivot to the bar before
@@ -281,11 +282,14 @@ question you would otherwise guess — and a refusal you would otherwise earn:
   fair value gaps alone. A chart draws an order-block top or bottom column as its structure's newest five active
   blocks.
 - The structure-zone columns (`STRUCT_ZONES` under its zone transforms, the edges `ZONE_SUPPORT_HIGH`/`_LOW`,
-  `ZONE_RESIST_HIGH`/`_LOW`, and the midpoints `ZONE_SUPPORT_MID`/`ZONE_RESIST_MID`) declare one knob, `usedUpOnClose` (`flag`, default false). Off, a zone is used up by a
+  `ZONE_RESIST_HIGH`/`_LOW`, and the midpoints `ZONE_SUPPORT_MID`/`ZONE_RESIST_MID`) declare two knobs. `usedUpOnClose` (`flag`, default false): off, a zone is used up by a
   wick past its far edge (a low below a support zone, a high above a resistance zone), as the stored sets are; on, by
   a close past it, computed by the server over the zone timeframe's own bars, and the header carries `_close`
-  (`zones_close…`, `zoneSupLo_close`). Leave it off for the wick rule. On, a condition over the column reads one
-  bar, as over an authored swing pair.
+  (`zones_close…`, `zoneSupLo_close`). Leave it off for the wick rule. `minGapAtr` (`range`, default 0, 0 to 5 by 0.1) is the
+  minimum fair value gap size: a gap counts only when its height is above that multiple of ATR(200), and the header carries
+  `_gap<k>` (`zones_gap0.5…`, `zoneSupLo_close_gap0.5`); 0 counts every gap. On BTC, ETH and SOL at 4h about
+  half of all gaps are under 0.3 × ATR(200), so 0.3 to 0.5 drops the slivers. With either knob off its default the server computes the zones over the column's own
+  bars, and a condition over the column reads one bar, as over an authored swing pair.
 - The supply/demand levels (`PRIOR_DAY_SUPPLY_EDGE`/`_AVG`/`_WAVG`, `PRIOR_DAY_DEMAND_*`, and the same six for
   `PRIOR_ASIA_`, `PRIOR_LONDON_` and `PRIOR_NEW_YORK_`) declare two knobs, both `range`: `supplyDemandThreshold`
   (default 10, 0 to 100 by 0.5) and `supplyDemandResolution` (default 50, 2 to 500 by 1). Leave each off at its
@@ -326,6 +330,15 @@ question you would otherwise guess — and a refusal you would otherwise earn:
   lengths are `depth`-bounded; `stdDev` (0.1 to 5) and `multiplier` (0.1 to 10) are `range` knobs on a 0.1 step —
   any other value is refused. Leave them off at the defaults; once any is off, the header writes every setting
   (`bbUpper20_p30sd2.5`, `kcLower_p20atr14mult2`) and the same refusals apply.
+- The TTM squeeze (`KC_SQUEEZE`) declares `bollingerPeriod` and `stdDev`, its Bollinger Bands' length and multiple, then
+  `period` and `multiplier`, its channel's length (the EMA's and the ATR's alike) and multiple, at 20, 2, 20, 1.5; the
+  squeeze momentum (`SQZ_MOM`) declares `period`, at 20. Set `SQZ_MOM`'s `period` to the squeeze's own, or the two columns
+  read two squeezes. The lengths are `depth`-bounded (308 for the squeeze's `period`, 2,435 for `bollingerPeriod` and 1,218
+  for the momentum's at the shipped cap), the two multiples the `range` knobs above. Leave them off at the defaults; once
+  any is off, the header writes every setting (`kcSqueeze_bb30sd1.5_p30mult1.5`, `sqzMom20_p30`). `rank`, `relativeTo` and
+  the depth-bounded windows are refused off the defaults, but holds, In order steps and the prior-bar operators are not:
+  `kcSqueeze_bb30sd1.5_p30mult1.5 exits "on"` is the release at those settings, and `conditionHold.maxWindow` serves how
+  far back each length holds.
 - Supertrend (`ST_LINE`, `ST_DIR`) declares `atrPeriod` and `multiplier`, at 10, 3; the Parabolic SAR
   (`PSAR`) declares `accelerationStart`, `accelerationIncrement` and `accelerationMaximum`, at 0.02, 0.02, 0.2.
   `atrPeriod` is `depth`-bounded; `multiplier` is the 0.1-step range above, the start and increment are `range` knobs
