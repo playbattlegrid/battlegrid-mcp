@@ -223,13 +223,20 @@ with a bumped number — that is voting on a state you have not seen. A commit r
 `nextAct: stage` names the field the diagnostics named: fix it in a stage, read, and state it again.
 
 **A refused archive names its own blockers, and that list is complete.** The refusal carries typed
-`archiveBlockers[]` — DEPLOYED / OPEN_TRADES / RADAR_DEPLOYED, each with a count.
-Report every blocker with its count, exactly as served, as the reason, and name what would clear it
-(un-deploy via the deployment tools, close or let the positions resolve). RADAR_DEPLOYED counts
-paused radars too: a paused radar still holds the slot, so pausing does not clear it. Clearing it is the Radar & Deployment playbook's work, not this arc's: tell the
-player you are handing it to the Radar & Deployment playbook, activate `radar-deployment`, and let
-its holdings read and its one withdraw take the agent off every coin — never coin by coin. Never
-paraphrase the refusal into "it didn't work", and never retry it unchanged.
+`archiveBlockers[]` — OPEN_TRADES / RADAR_DEPLOYED / TRADE_ARENA_LINEUP, each with a count.
+Report every blocker with its count, exactly as served, as the reason, and name what would clear it:
+
+- OPEN_TRADES: close the positions, or let them resolve.
+- RADAR_DEPLOYED counts paused radars too: a paused radar still holds the slot, so pausing does not
+  clear it. Clearing it is the Radar & Deployment playbook's work, not this arc's: tell the player you
+  are handing it over, activate `radar-deployment`, and let its holdings read and its one withdraw take
+  the agent off every coin — never coin by coin.
+- TRADE_ARENA_LINEUP counts every saved lineup that holds the agent, in open and paused arenas, in play
+  or not: switching the entry off does not clear it. Clearing it is the Trade Arena playbook's work:
+  tell the player you are handing it over, activate `trade-arena`, and let its lineups read and its one
+  removal take the agent off every lineup — never lineup by lineup.
+
+Never paraphrase the refusal into "it didn't work", and never retry it unchanged.
 
 ### 5. Halt recovery: offer exactly the served verdict's exits
 

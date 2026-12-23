@@ -165,6 +165,12 @@ Say these whenever the player asks for one:
   coin is running, a later agent whose close qualifies waits; if that decision ends without a trade
   inside the later agent's window, the later agent fires on that same bar. It reads `CLAIMED` only when
   its window runs out first.
+- **One agent's coins on one bar are decided one at a time, the most 24h volume first.** The agent's other
+  coins wait their turn, and at its turn a coin is asked its limits again: one the agent has no room for
+  by then ends without a model call. A coin another agent's decision holds never holds the others up, and
+  goes last if it comes free. A coin still waiting when the agent's next bar closes ends with
+  `TURN_NOT_REACHED`; one past the agent's decisions for the hour ends with `HOURLY_FIRE_LIMIT_REACHED`.
+  Neither costs a model call. Volume ranks one agent's coins only: which agent takes a coin is the order's.
 - **A schedule is judged at the close of the agent's own strategy bar, in UTC.** An hour admits the bars
   of that timeframe that close in it. An agent joining duty decides nothing on the close it joins on, so
   the first close inside a window is not decided, and a daily strategy, which closes at 00:00 UTC only,

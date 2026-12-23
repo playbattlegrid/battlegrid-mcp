@@ -26,10 +26,12 @@ figure to make it add up.
 A paper wallet trades simulated USDC, so an agent can be judged there before it risks money.
 
 - `get_agents_hub` names each agent's `accountKind`: REAL for a wallet with money, SIMULATED for a paper wallet.
-- With no `teamId`, every owner read serves your wallets with money only. To read a paper agent, pass its
-  `tradingTeamId` from the hub as `teamId` to `list_agent_trades`, `list_signal_logs`, `list_agent_open_orders`,
-  `list_user_active_positions`, `get_agents_portfolio_pnl` and the breakdown reads. `get_agent_profile` takes
-  `accountKind` SIMULATED instead. Every row states its `accountKind` and `teamId`.
+- With no `teamId` and no `accountKind`, every owner read serves your wallets with money only. For every paper wallet at
+  once, pass `accountKind` SIMULATED; for one, pass its id (`tradingTeamId` on the hub's rows) as `teamId`. Never pass
+  both. `get_agents_hub`, `list_agent_trades`, `list_signal_logs`, `list_agent_open_orders`,
+  `list_user_active_positions`, `get_agents_portfolio_pnl` and the breakdown reads take either.
+- `get_agent_profile`, `list_gate_blocks` and the `get_agent_*` breakdown sections name an agent, so they take
+  `accountKind` alone. Every row states its `accountKind` and `teamId`.
 - A paper trade's detail is `get_signal_log` and `get_trade_chart` by its `signalLogId`; `get_trade_outcome_by_decision`
   reads a real trade only.
 - **Never sum SIMULATED and REAL figures**, and say "simulated" whenever you show a paper figure. A paper wallet's

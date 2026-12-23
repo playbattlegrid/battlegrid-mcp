@@ -648,19 +648,15 @@ ATR(200) (`equalThreshold`), confluence filter off. A header carries only a knob
 the default columns read `structHi`, `iStructLo`, `eqhLvl`. The server computes them over the column's
 own bars; nothing is stored, and none is ranked.
 
-**A condition over a market-structure column reads one bar**, at every setting, defaults included, as over a swing
-column off 2/2 (*Off 2/2* in `## Swing structure`, which names the refusal codes). Each bar needs the full readable
-depth behind it, so a condition over one admits:
-- no hold beyond one close;
-- no **In order** step;
-- no operator that reads the bar before: `crossesAbove`, `crossesBelow`, `increased`, `decreased`, `enters` and
-  `exits` are refused.
-
-Every reading in this section is therefore a state.
+**A condition over a market-structure column can hold, run an In order step and read the bar before** (`crossesAbove`,
+`enters` and their kin), inside a 200-bar look-back reserve: its `conditionHold.maxWindow` serves 199 for a value and 198
+for a `levelInteraction` at the defaults, and less at a deeper setting. The recipes below read states.
 
 | Key | Header | Reads |
 |---|---|---|
 | `SWING_PENDING_HIGH` / `_LOW` | `structHi` / `structLo` | the swing high / low the next swing break is tested against — the current level while no close has crossed it |
+| `SWING_RANGE_HIGH` / `_LOW` | `structRngHi` / `structRngLo` | the swing range: the highest high since the latest swing high, the lowest low since the latest swing low, wicks included — the strong and weak high and low of Smart Money Concepts |
+| `SWING_RANGE_POSITION` | `structRngPos` | where the close sits in that range, 0 at the low and 100 at the high; `classifyZone` (`structRngPos_zone`) reads `discount`, `equilibrium` or `premium` |
 | `INTERNAL_PENDING_HIGH` / `_LOW` | `iStructHi` / `iStructLo` | the same on the internal structure (length 5) |
 | `EQH_LEVEL` / `EQL_LEVEL` | `eqhLvl` / `eqlLvl` | the newer pivot of the latest equal-high / equal-low pair, held until the next equal-length pivot on its side |
 | `SWING_STRUCTURE_LEVEL` | `structLvl` | the level the latest swing break crossed |
@@ -679,6 +675,14 @@ Every reading in this section is therefore a state.
   pivot is recorded. So `dist_structHi gt 0` is true on that bar alone: every close through the pending swing
   high, the bar a break of structure (BOS) or change of character (CHoCH) is marked on. The state is the crossing. It also reads the first, anchoring break,
   which `structEvt` leaves untagged because its tag depends on a bias the column's bars have not yet proven.
+- **The swing range is not the pending level.** The pending high is the pivot, gone once a close crosses it; the range high
+  moves out with every new high and is always there. A side resets on the bar after a new pivot is recorded on it, and a
+  break resets neither.
+- **Strong or weak is the swing trend one bar back**, `SWING_STRUCTURE_TREND` at `offset` 1 (`structTrend_o1`): `bullish`
+  makes the low the strong low and the high the weak high, `bearish` the reverse. A stop goes beyond the strong side, a
+  target at the weak one.
+- **Discount is below 47.5, premium above 52.5, equilibrium between** (both ends included). A sharp midpoint is the number:
+  `structRngPos lt 50`. A Smart Money Concepts chart shades only the outer 5%: `structRngPos lte 5`, `gte 95`.
 - **An internal crossing the structure does not count stays pending**: where the internal level is the swing
   level's own price, or the confluence filter refuses the bar, the close goes through and the internal
   level still reads, so `dist_iStructHi` reads above 0 while the close stays through it, and the internal

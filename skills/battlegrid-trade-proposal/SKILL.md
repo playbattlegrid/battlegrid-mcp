@@ -120,13 +120,15 @@ Every request that is not withdrawn is answered exactly once, in the conversatio
   the decision that fired did not finish.
 - A bar the agent's own radar deployment decided first is reported from that deployment's decision,
   never decided again. It arrives as `close_fired_by_radar` — a trade taken in full — only when the
-  deployment's fire enqueued a trade decision. Otherwise it arrives as what stopped that fire, and
-  none of these is a trade: a fire admission refused arrives as the engine's block, exactly as when
-  the refused fire was the request's own; a fire the radar's own gates stopped — its own fire
-  cooldown, its hourly cap, post-close suppression, its own decision still running on the coin —
-  arrives as `close_refused` with no gate, because the close qualified and nothing was entered; and a
-  close whose coin another agent held until the bar's window ran out arrives as
-  `close_claimed_by_radar`.
+  deployment's fire is known to have enqueued a trade decision. When something is known to have
+  stopped that fire, it arrives as that, and none of these is a trade: a fire admission refused arrives
+  as the engine's block, exactly as when the refused fire was the request's own; a fire the radar's own
+  gates stopped — its own fire cooldown, its hourly cap, post-close suppression, its own decision still
+  running on the coin — arrives as `close_refused` with no gate, because the close qualified and nothing
+  was entered; and a close whose coin another agent held until the bar's window ran out arrives as
+  `close_claimed_by_radar`. When neither is known, it arrives as `EVALUATION_FAULTED`: the deployment
+  decided to fire the bar and no trade decision could be confirmed. Usually nothing was entered, but a
+  trade may still open, so check `list_user_active_positions` before asking again.
 - On an entry, read the decision with `get_entry_decision` and state the direction, the entry, stop
   and take-profit levels, the position size, the **`convictionPercent`**, and the position's state —
   placing, working, open, rejected or expired. The conviction is the agent's own reading; it sets

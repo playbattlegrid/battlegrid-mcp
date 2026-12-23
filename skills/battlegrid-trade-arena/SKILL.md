@@ -1,6 +1,6 @@
 ---
 name: battlegrid-trade-arena
-description: Build, enter, follow and read back the player's Trade Arena lineups and matches. Finds an arena, reads the player's saved lineups there with each agent's strategy, coins and arena record, builds, edits, names and removes lineups on the player's word, chooses which one is in play — the active lineup, or an override for a number of matches — reads what blocks it before the bell, and switches the player's entry in the arena on or off on the player's word — on in the scope they name: STANDING puts the entry in for every match of the arena until it is switched off, ONE_MATCH puts it in for one match and then switches itself off; the arena's USDC entry fee is taken from the arena wallet at the bell of each match the lineup in play enters; a roster lineup enters only the matches it qualifies for. Follows a live match — the player's grid, place, decisions and clock — stops one of their agents in it on their word, for the rest of the match, and reads a match back after the bell, with the boards and players' records. Activate whenever the player asks about the Trade Arena, an arena, a match, a lineup, a saved lineup, an active lineup, an override, a captain, entering or enlisting, withdrawing, an entry fee, a live match, stopping an agent in a match, a match's result or report, the boards, or how their agents have done in the arena.
+description: Build, enter, follow and read back the player's Trade Arena lineups and matches. Finds an arena, reads the player's saved lineups there with each agent's strategy, coins and arena record, builds, edits, names and removes lineups on the player's word, takes an agent off every lineup that holds it, chooses which one is in play — the active lineup, or an override for a number of matches — reads what blocks it before the bell, and switches the player's entry in the arena on or off on the player's word — on in the scope they name: STANDING puts the entry in for every match of the arena until it is switched off, ONE_MATCH puts it in for one match and then switches itself off; the arena's USDC entry fee is taken from the arena wallet at the bell of each match the lineup in play enters; a roster lineup enters only the matches it qualifies for. Follows a live match — the player's grid, place, decisions and clock — stops one of their agents in it on their word, for the rest of the match, and reads a match back after the bell, with the boards and players' records. Activate whenever the player asks about the Trade Arena, an arena, a match, a lineup, a saved lineup, an active lineup, an override, a captain, entering or enlisting, withdrawing, an entry fee, a live match, stopping an agent in a match, a match's result or report, the boards, or how their agents have done in the arena, and when an agent's archive or delete is refused with a TRADE_ARENA_LINEUP blocker.
 ---
 
 # Trade Arena
@@ -23,8 +23,12 @@ lock — is the player's in the arena, never a lineup's.
   than the arena fields, up to the read's `rosterCapacity`. A roster carries three terms: `minimumCoinsPerAgent`,
   `minimumAgentsPerHour` and `minimumCoveredPercent`;
 - a **captain**, one roster agent (a lineup with no captain cannot enter);
-- its **coins** — each coin it deploys, with its **pairings**: the roster agents that trade it, one pairing each;
-- its **coin order** — every coin of the arena's pool, each once, ranked.
+- its **coins** — each coin it deploys, with its **pairings**: the roster agents that trade it, one pairing each.
+
+**The roster order ranks the agents, and 24h volume ranks one agent's coins.** When several of one agent's coins fire on
+the same bar, the match decides the coin with the most 24h volume first, and the others wait behind it for a place it
+gives back. The player does not rank coins. `list_trade_arena_my_decisions` shows the volume each decision was ranked
+by as `coinVolume24hUsd`; null means the coin had none, which ranks last.
 
 **Entering names a scope.** `set_trade_arena_standing_entry` switches the player's entry in the arena on in the scope
 the player names, and it enters the lineup in play. The arena's entry fee is taken in USDC from the player's arena
@@ -110,12 +114,12 @@ and its funds are set there and by no tool. When readiness names a wallet blocke
 
 - **Preview, then show the whole lineup you will save.** Call
   `preview_trade_arena_lineup_save` with exactly the arguments you will save. It answers the lineup that save would
-  store, storing nothing: its `name`, the `selection`, the roster in order by name, the captain, every pairing as coin, slot and agent, the coin
-  order, `replacesRevision`, `inPlay` (whether it is the lineup in play), and the `readiness` that lineup would read, a roster's forecast included. It refuses whatever the save would refuse.
+  store, storing nothing: its `name`, the `selection`, the roster in order by name, the captain, every pairing as coin, slot and agent,
+  `replacesRevision`, `inPlay` (whether it is the lineup in play), and the `readiness` that lineup would read, a roster's forecast included. It refuses whatever the save would refuse.
   Show the player that preview — the name, the selection, the roster, the captain, the pairings and what blocks entering — and save only on
   their explicit word, with the SAME arguments: their approval card shows the preview of exactly that save. A save
   replaces the lineup it names whole.
-- `save_trade_arena_lineup({ arenaId, lineupId, name, agentIds, captainAgentId, selection, coins, coinOrder, expectedRevision })`:
+- `save_trade_arena_lineup({ arenaId, lineupId, name, agentIds, captainAgentId, selection, coins, expectedRevision })`:
   - `lineupId` with `expectedRevision` names the saved lineup to replace; both `null` store a new lineup, up to five
     per arena (`canAddLineup`), and the player's first becomes their active lineup. One named without the other is
     refused;
@@ -124,8 +128,6 @@ and its funds are set there and by no tool. When readiness names a wallet blocke
     minimumCoveredPercent } }`. It is saved whole with the lineup, and a save that does not name it is refused: name
     the selection the read returned unless the player asks to change it;
   - `coins` names each coin by `coinTicker`, with its `pairings` (one to ten, each `{ agentId }` of the roster);
-  - `coinOrder` names every pool coin, each once, by ticker. The read's `coinOrder` holds coin ids: map each to its
-    ticker through the read's `pool`;
   - `expectedRevision` is the `revision` the read returned for that lineup, or null beside `lineupId: null`.
 - To put one agent on the coins it holds on Radar:
   `copy_agent_radar_coins_to_trade_arena_lineup({ arenaId, lineupId, agentId, expectedRevision })`, naming the saved
@@ -139,6 +141,23 @@ and its funds are set there and by no tool. When readiness names a wallet blocke
   entry, it holds every lineup they saved in the arena, and a lineup write is a CONFLICT: try once the match has
   started. A name another of their lineups holds, and a sixth lineup, are CONFLICTs. A lineup that does not fit the arena is a VALIDATION_ERROR with the fit's reason, a roster whose terms no bell could
   meet among them, naming the term: say it as served.
+
+**Take one agent off its lineups** — when the player wants an agent out of the Trade Arena, or the agent's archive or
+delete is refused with a `TRADE_ARENA_LINEUP` blocker. Never do it lineup by lineup through the save: one read and one
+write cover every lineup.
+
+1. `list_trade_arena_agent_lineups({ agentId })` — every saved lineup that holds the agent, in open and paused arenas:
+   exactly what the archive refusal counts.
+2. Show the player every row: the lineup, its arena, and what the removal leaves, as served and never worked out —
+   `agentsLeft`; `nextCaptainName`, the agent that becomes captain, whose trades then score double; and `blocker`, why
+   the lineup then sits out every match, with no fee, until they edit it. A lineup left with no agent is kept, and its
+   terms start over. If they want another captain, save that lineup first, and read again.
+3. Say that an entry already in a match keeps the agent: only the next bells change.
+4. One `remove_agent_from_trade_arena_lineups({ agentId, lineups })` on the player's approval, naming every row as
+   `{ lineupId, expectedRevision }` with its served `revision`. All the lineups change, or none does.
+5. A CONFLICT means the lineups moved since the read, or a bell holds the player's entry in one of the arenas: read
+   again, show the player, and ask again — never retry with a bumped number. After it, hand an archive back to the
+   agent playbook.
 
 ## 4. Check readiness before the bell
 

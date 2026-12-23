@@ -2,7 +2,7 @@
   "digestVersion": 2,
   "server": {
     "name": "battlegrid",
-    "contractVersion": "223.0.0"
+    "contractVersion": "225.0.0"
   },
   "axes": {
     "create": [
@@ -771,6 +771,9 @@
     "SWING_FRACTAL_LOW_BARS_AGO",
     "SWING_PENDING_HIGH",
     "SWING_PENDING_LOW",
+    "SWING_RANGE_HIGH",
+    "SWING_RANGE_LOW",
+    "SWING_RANGE_POSITION",
     "SWING_STRUCTURE_EVENT",
     "SWING_STRUCTURE_LEVEL",
     "SWING_STRUCTURE_TREND",
@@ -1140,6 +1143,9 @@
     "SWING_FRACTAL_LOW_BARS_AGO",
     "SWING_PENDING_HIGH",
     "SWING_PENDING_LOW",
+    "SWING_RANGE_HIGH",
+    "SWING_RANGE_LOW",
+    "SWING_RANGE_POSITION",
     "SWING_STRUCTURE_EVENT",
     "SWING_STRUCTURE_LEVEL",
     "SWING_STRUCTURE_TREND",

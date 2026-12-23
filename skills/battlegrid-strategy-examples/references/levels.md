@@ -109,6 +109,10 @@ skill body's `## Market structure levels (SMC)`.
 | Sweep of the buyside liquidity pool | `{ "metric": "LIQUIDITY_POOL_ABOVE", "transformId": "levelInteraction", "timeframe": { "rel": "anchor" } }` | `poolAbove_lvl` |
 | Close back under the buyside pool the last bar retired | `{ "metric": "LIQUIDITY_POOL_ABOVE_RECLAIMED", "transformId": "value", "timeframe": { "rel": "anchor" } }` | `poolAboveRecl` |
 | Pullback into the newest bullish swing order block | `{ "metric": "SWING_BULL_OB_TOP", "transformId": "levelInteraction", "timeframe": { "rel": "anchor" } }` | `obBullHi_lvl` |
+| Price in the swing range | `{ "metric": "SWING_RANGE_POSITION", "transformId": "value", "timeframe": { "rel": "anchor" } }` | `structRngPos` |
+| Premium, equilibrium or discount | `{ "metric": "SWING_RANGE_POSITION", "transformId": "classifyZone", "timeframe": { "rel": "anchor" } }` | `structRngPos_zone` |
+| The swing range low, the strong low of an uptrend | `{ "metric": "SWING_RANGE_LOW", "transformId": "value", "timeframe": { "rel": "anchor" } }` | `structRngLo` |
+| Which side is strong | `{ "metric": "SWING_STRUCTURE_TREND", "transformId": "value", "timeframe": { "rel": "anchor" }, "offset": 1 }` | `structTrend_o1` |
 | Distance to the pending internal low | `{ "metric": "INTERNAL_PENDING_LOW", "transformId": "distance", "timeframe": { "rel": "anchor" } }` | `dist_iStructLo` |
 | A swing length of 20 | `{ "metric": "SWING_PENDING_HIGH", "transformId": "distance", "timeframe": { "rel": "anchor" }, "swingLength": 20 }` | `dist_structHi_s20` |
 
@@ -117,6 +121,9 @@ skill body's `## Market structure levels (SMC)`.
 - **Swing break of structure** — `dist_structHi gt 0` (Pine `ta.crossover(close, hi)`, LuxAlgo's break
   test). The pending high reads on the break bar only, so this state is the crossing. Pair it with
   `structEvt is "BOS↑"` to drop the anchoring break and a CHoCH.
+- **Buy in discount, with the swing trend** — `structTrend is "bullish"` AND `structRngPos_zone is "discount"`, the stop
+  beyond `SWING_RANGE_LOW` (the strong low) and the target at `SWING_RANGE_HIGH` (the weak high). The short is `"bearish"`
+  with `"premium"`, the two levels swapped.
 - **Swept the equal highs and closed back** — `eqhLvl_lvl is "reject_from_below"` (Pine
   `close[1] <= eqh and high >= eqh and close < eqh`).
 - **Swept the buyside liquidity pool and closed back** — `poolAbove_lvl is "reject_from_below"`; the

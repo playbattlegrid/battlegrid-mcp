@@ -62,8 +62,9 @@ stated first and runs only on the player's approval.
 ## 2. Run an officer now
 
 `run_officer` with the officer id, on the player's word. It runs exactly what the schedule runs — the officer's
-own model and brief, over the agents its scope covers that closed a decision or saw the officer's setup change
-since its last review — and answers before any review starts:
+own model and brief, over the agents its scope covers that settled at least ten entry calls since its last review —
+live, on paper wallets and in the Trade Arena together — or that it last reviewed under another setup — and answers
+before any review starts:
 
 - `QUEUED` with `agentCount`: the reviews arrive in `list_officer_reviews` as each finishes;
 - `NOTHING_TO_REVIEW`: no agent is under review, or the agents with something new are waiting on a proposal pushed
@@ -105,8 +106,8 @@ them as served, through their display names.
   dismiss it for a re-review; `AXIS_HELD` and `DRAFT_NOT_EMPTY` — the target's draft already holds work, so the
   player saves or discards it, or pushes instead of applying; `TARGET_NOT_OWNED` and `PROPOSAL_INVALID` — the target
   no longer accepts the proposal, so dismiss it. An action on a closed review is refused with its `reviewStatus`, and
-  a superseded one names its replacement as `supersededBy`: read that review instead. A dismissed review is not run again until the agent closes a new
-  decision or the officer's setup changes.
+  a superseded one names its replacement as `supersededBy`: read that review instead. A dismissed review is not run
+  again until ten more of the agent's entry calls settle or the officer's setup changes.
 
 ## Reporting discipline
 
