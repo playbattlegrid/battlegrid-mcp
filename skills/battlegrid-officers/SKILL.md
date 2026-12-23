@@ -31,7 +31,7 @@ stated first and runs only on the player's approval.
   `presets`, `list_officer_drafts` for setups part-way through, `get_officer_draft` for one draft.
 - **Create.** `stage_officer_draft` with **no** `officerId` and `draftVersion: 0` mints a new create draft; every
   later call names the minted id. Stage only what the player asked for — every axis the draft does not hold starts
-  at its default (name "Strategy Officer", the catalog's default model, no instructions, `DAILY` at 03:00 UTC, all
+  at its default (name "Strategy Officer", the account's Commander default model, no instructions, `DAILY` at 03:00 UTC, all
   active agents, all three levers). "Add an officer that reviews my agents every morning at six and focuses on
   stops" is `NAME`, `SCHEDULE` `{ cadence: 'DAILY', hourUtc: 6, weekdayUtc: null }` and `INSTRUCTIONS`
   `{ focusText }` in the player's words — and ask which timezone "six" means before converting it to a UTC hour.
@@ -41,7 +41,10 @@ stated first and runs only on the player's approval.
   officer remembers no preset.
 - **Axes are whole.** `SCHEDULE` carries `cadence`, `hourUtc` and `weekdayUtc` (`0` Sunday … `6` Saturday, for
   `WEEKLY` only, otherwise null); `SCOPE` carries both `agents` (`'ALL'` or agent ids from
-  `list_intelligence_agents`) and `levers`; `MODEL` names a `modelId` from `list_approved_models`. `INSTRUCTIONS`
+  `list_intelligence_agents`) and `levers`; `MODEL` names a `modelId` Commander can run for the player, because a review is a Commander turn.
+  `list_approved_models` also holds models an officer cannot run, so omit `MODEL` unless the player names one: a refused
+  one lists the ids they may choose in its `details.allowedDomain`, on the stage's diagnostics and on the commit.
+  An officer already on such a model takes no other change until its `MODEL` is changed too. `INSTRUCTIONS`
   are the player's brief in their own words: at most 2,000 characters, naming no tool and no id — the commit
   refuses either.
 - **Show, then commit on the player's approval.** Read `get_officer_draft` and show the diff, the diagnostics and the
@@ -74,7 +77,7 @@ before any review starts:
 A run is per officer: to run two, call it for each. While one is waiting or running, `pendingRun` on `list_officers`
 and `get_officer` names its state; read it again rather than calling `run_officer` twice. It follows
 `commanderAccess` from `get_account_state`, not `llmAccess`: show `deniedMessage` when it is not allowed. An
-archived officer is refused.
+archived officer is refused, and so is one whose model cannot run, with its `modelRefusal`.
 
 An officer waits on an agent whose review by it is pushed: the player is adopting that proposal in the draft, so the
 officer reviews that agent again only once the draft is saved or discarded.
@@ -84,9 +87,17 @@ the conversation, never a record.
 
 ## 3. Where each officer stands
 
-Read it, never compute it. `list_officers` serves each officer's `lastRunAt`, `nextRunAt` and `pendingRun`, and
-`list_officer_reviews` serves `openCountByOfficer`, each unarchived officer's reviews awaiting the player. Quote
-them as served, through their display names.
+Read it, never compute it. `list_officers` serves each officer's `lastRunAt`, `nextRunAt`, `pendingRun`, `lastRun` and
+`modelRefusal`, and `list_officer_reviews` serves `openCountByOfficer`, each unarchived officer's reviews awaiting the
+player. Quote them as served, through their display names.
+
+While `modelRefusal` is not null the officer runs nothing, whatever `nextRunAt` says: tell the player that sentence
+first. Change the model only to one they choose, because it changes what each review costs them.
+
+`lastRun` is what the officer's latest run did, or null when none is recorded. Report when it started, its
+`agents`, how they ended, and its `costUsd`. `withoutReview` ended with no error and no review,
+`unfinished` is still running or was cut off, and `failure` says why the latest failed one failed: quote it as served.
+`lastRunAt` later than `lastRun.startedAt` means a run since then found nothing to review.
 
 ## 4. Work the inbox
 

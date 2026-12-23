@@ -56,7 +56,8 @@ The bell may wait a short, bounded time for the regime readings a roster needs; 
 counts as a coin that does not fit, and the selection record marks it.
 
 **The arena wallet is the player's to set up, on the BattleGrid Wallet page.** Its creation, its arena-payment consent
-and its funds are set there and by no tool. When readiness names a wallet blocker, send the player there.
+and its funds are set there and by no tool. When readiness names a wallet blocker, send the player there. Arena payments
+are turned off in Settings › Wallet access.
 
 ## 1. Find the arena
 
@@ -67,8 +68,10 @@ and its funds are set there and by no tool. When readiness names a wallet blocke
   current match. A card's `upcoming.matchId` is the pending match a one-match switch-on names as `forMatchId`.
 - `list_trade_arena_lineups` lists the player's own arenas, one row per arena: the entry's status, the lineup in play
   by name (`inPlayLineupName`) with its agent count and captain, how many lineups they saved there
-  (`savedLineupCount`), the override (`lineupName` and `matchesLeft`) or none, and the current entry. It also lists a
-  platform arena that is no longer active where the player still holds a lineup.
+  (`savedLineupCount`), the override (`lineupName` and `matchesLeft`) or none, whether the arena takes a new lineup now
+  (`newLineup`: OPEN with the pending `matchId` it is built on, or REFUSED with a `reason` of INACTIVE, LOCKED, FULL or
+  NO_MATCH), and the current entry. It also lists a platform arena that is no longer active where the player still holds
+  a lineup.
 - Each match on a card carries `entryCutoffAt` and `terms.entryCutoffMinutes`: from `entryCutoffAt`, that many minutes
   before the match's `closesAt`, the match opens no new position, a waiting order still unfilled is cancelled, and a
   position already open runs to the final bell. `terms.entryCutoffMinutes` of `0` is a match with no entry cutoff, whose
@@ -172,7 +175,8 @@ write cover every lineup.
   forecast of `SAT_OUT` blocks nothing. Show it, and say that a sit-out takes no fee.
 - The schedule warning names an agent with no bar close to decide in the next match, whether its schedule admits none
   or its strategy's bar closes at no instant of the match.
-- Show the player its checks in order. A wallet blocker is fixed on the Wallet page; a lineup blocker is fixed by a save.
+- Show the player its checks in order. A wallet blocker is fixed where its
+  words say; a lineup blocker is fixed by a save.
 
 ## 5. Choose the lineup in play — on the player's word
 
