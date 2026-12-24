@@ -38,6 +38,55 @@ Seeing package `31.x` alongside handshake `battlegrid@33.x` — the package **be
 
 **What this changes for you:** nothing about how you call anything. Upgrading the package no longer waits on a server deploy, and a server deploy no longer strands you on a package that names the wrong contract — reconnect and the announcement follows. **Contract breaking-change notes are no longer keyed to package versions**, since a contract move is no longer a release here; the v11-and-earlier notes below are kept as history, and the live vocabulary is always discovery.
 
+## Contract history — v230 (a report section can read a coin pair)
+
+**v230 is MAJOR: a custom section has a new required field, `quoteTicker`, so a section an earlier contract accepted is
+refused without it.** It is the coin the section's readings are priced in, or `null` for dollars. With it, a section reads
+one coin priced in another, and "BTC/ETH 3% above its 7-day average" is one column and one condition. A pair is worked out
+from the two coins' own bars when it is read. No tool is added or removed.
+
+### Rejected input — a call an earlier contract accepted is refused
+
+- **`stage_strategy_draft`**, **`preview_strategy_report`** and **`save_report_section`**: a custom section carries
+  `quoteTicker`, a coin or `null`, beside `benchmarkTicker` and `marketScope`. A section that omits it is refused. To keep
+  a section as it is, send `null`.
+- **`relativeTo` over a price is no legal column.** It divided the coin's price by another coin's. Put the column in a
+  section priced in that coin instead: the numbers are the same, and the header loses the relation, so
+  `close_1d_ETH_rel_z7` becomes `close_1d_z7`. Over a unit two coins share, such as RSI or a percent, `relativeTo` is
+  unchanged. Sections already saved in the old form were converted by BattleGrid when v230 was deployed.
+- **`get_strategy_column_contract`**: a `benchmarkTicker` that names no known coin is refused as `VALIDATION_ERROR` at that
+  field. It used to compile. `quoteTicker` is held to the same rule.
+
+### Wider input
+
+- A section names a pair in one of two ways:
+  - `benchmarkTicker` and `quoteTicker` together are one fixed pair, `BTC/ETH`, read the same for every coin.
+  - `quoteTicker` alone prices each evaluated coin in that coin, so every coin has its own reading.
+- `quoteTicker` beside a `marketScope` is refused, and so is a coin priced in itself, an inactive coin, and a declared
+  reference pair such as `USDT_USD` on either side.
+- **`get_strategy_column_contract`** takes the section's `quoteTicker`, optional, beside `benchmarkTicker`.
+- A pair's bar has an open and a close and nothing else. A pair section takes `OPEN`, `CLOSE`, `CLOSE_CHANGE`, and the MACD,
+  PPO, Bollinger and Stochastic RSI metrics, with the transforms they allow, such as an average, a percent from it, RSI, a
+  rate of change or a z-score of the close. A metric that needs a high, a low or a volume is refused with
+  `REPORT_COLUMN_SUBJECT_METRIC_UNSUPPORTED` and `subjectKind` `pair`, and so are `rank`, `levelInteraction` and
+  `relativeTo`.
+
+### Widened output
+
+- Every read that serves a custom section serves its `quoteTicker`.
+- Each transform of **`list_strategy_vocabulary`** and **`get_metric_construction_hints`** carries `subjectKinds`, the
+  kinds of section it may be authored in, and the kinds gain `pair`. A chained `spread`'s operand list describes a coin's
+  bars: on a pair section, the `acceptedChains` of **`get_strategy_column_contract`** is the answer.
+- A condition's evidence names a fixed pair, `BTC/ETH`, where it names a benchmark coin today. A pair's price has no
+  currency sign and is stated in the unit `priceRatio`.
+
+### When a coin is missing
+
+- A pair has a bar only for a period both coins hold. While either coin's due bar is late or its feed has stopped, a
+  condition on the pair is unresolved and never decided.
+- A pair's MACD, PPO, Bollinger and Stochastic RSI are computed on the pair's own closes, so they need more history than a
+  coin's stored values. With too little, they read as warming up, not as a number.
+
 ## Contract history — v227.5 (a paper wallet's open trades count)
 
 **v227.5 is MINOR: a paper wallet's funds gain one field, and its open trades count wherever a live wallet's do.** Nothing
