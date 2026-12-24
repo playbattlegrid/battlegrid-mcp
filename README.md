@@ -38,6 +38,30 @@ Seeing package `31.x` alongside handshake `battlegrid@33.x` — the package **be
 
 **What this changes for you:** nothing about how you call anything. Upgrading the package no longer waits on a server deploy, and a server deploy no longer strands you on a package that names the wrong contract — reconnect and the announcement follows. **Contract breaking-change notes are no longer keyed to package versions**, since a contract move is no longer a release here; the v11-and-earlier notes below are kept as history, and the live vocabulary is always discovery.
 
+## Contract history — v227.5 (a paper wallet's open trades count)
+
+**v227.5 is MINOR: a paper wallet's funds gain one field, and its open trades count wherever a live wallet's do.** Nothing
+v227.3 accepted is refused, and no field is removed. Every new figure is as of the last minute the wallet settled.
+
+### Widened output
+
+- **`get_account_state`** and **`list_closed_paper_wallets`**: a paper wallet's `funds` carry `valueNowUsd`, what the
+  wallet would hold if every open trade were closed at `asOfMinute`, with fees and funding counted. It is `null` while an
+  open trade's coin has no known price at that minute. `equityUsd` keeps its meaning: closed trades alone, without
+  funding. Entries and the Balance floor are checked against it, so do not read `valueNowUsd` in its place.
+
+### Changed values — the shape is the same, the number is not
+
+- **`get_agent_budget`**, **`reset_agent_drawdown_baseline`** and **`get_agents_hub`** (`teamAccounts`): an agent on a
+  paper wallet reads the wallet's open P&L in `openUnrealizedPnlUsd`, before fees and funding. It was always `null`. It is
+  `null` now only while an open trade has no known result.
+- **`get_agents_portfolio_pnl`** on a paper wallet: every point and `pnlUsd` count open trades, as they do on a wallet
+  with money. They counted closed trades alone. A point is `null` where no open result is recorded for that instant.
+- **`list_user_active_positions`** and **`get_signal_log`** on a paper wallet: an open position's `excursion` states its
+  best and worst so far. It was always `null`, and stays `null` for a trade that was already open when this shipped.
+- **`get_signal_log`** on an open paper trade, one of your own Trade Arena match's included: the live overlay carries
+  `protection`, with the status and geometry of break-even and trailing, which was `null`, and `levels` holds their lines.
+
 ## Contract history — v226.4 (the breakdown's report columns are read over MCP)
 
 **v226.4 is MINOR: two tools are added.** Nothing v226.2 accepted is refused, and no other tool's input, output or
