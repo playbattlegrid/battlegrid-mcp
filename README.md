@@ -38,6 +38,62 @@ Seeing package `31.x` alongside handshake `battlegrid@33.x` — the package **be
 
 **What this changes for you:** nothing about how you call anything. Upgrading the package no longer waits on a server deploy, and a server deploy no longer strands you on a package that names the wrong contract — reconnect and the announcement follows. **Contract breaking-change notes are no longer keyed to package versions**, since a contract move is no longer a release here; the v11-and-earlier notes below are kept as history, and the live vocabulary is always discovery.
 
+## Contract history — v229 (a Trade Arena lineup has one selection)
+
+**v229 is MAJOR: a lineup's `selection` has a new shape, so a save an earlier contract accepted is refused.** The `FIXED`
+and `ROSTER` modes are gone. Every lineup states what the opening bell does when the lineup falls short, and three terms
+that say what counts as short. The bell judges every lineup in play the same way: it fields the agents that qualify, then
+the ones that could still come on duty in time to decide. A stored `FIXED` lineup now reads `ENTER_ANYWAY` with the terms
+at `1`, `1` and `1`; a stored `ROSTER` lineup reads `SIT_OUT` with the terms it had. No tool is added or removed.
+
+### Rejected input — a call an earlier contract accepted is refused
+
+- **`save_trade_arena_lineup`** and **`preview_trade_arena_lineup_save`**: `selection` is `{ whenShort, terms }`, both
+  required. A `selection` that names `mode` is refused at the schema.
+  - `whenShort` is `SIT_OUT`, skip the match with no fee, or `ENTER_ANYWAY`, enter it and pay the fee unless no agent of
+    the lineup could trade in it.
+  - `terms` holds the whole numbers `minimumCoinsPerAgent`, `minimumAgentsPerHour` and `minimumCoveredPercent`. At `1`,
+    `1` and `1` any coverage counts.
+
+### Reshaped output — keys and members a client must stop reading
+
+- `selection` has the input's shape wherever a lineup is served, and each `savedLineups` row of
+  **`get_trade_arena_lineup`** serves `whenShort` in place of `selectionMode`.
+- **`get_trade_arena_lineup`** no longer serves `activeAgentCount`. A lineup holds only active agents, so its number of
+  `agents` is that count.
+- The agents of **`get_trade_arena_lineup`** and **`preview_trade_arena_lineup_save`** no longer serve `status`, and
+  their `modelFunding` is never `null`.
+- An agent's `verdict`, in a forecast and in a selection record, is never `NOT_ACTIVE`, and a readiness `warnings` entry
+  is never `AGENT_ARCHIVED`.
+
+### Widened enum — a decoder must tolerate a new member
+
+- `verdict` gains `STANDBY`, an agent the bell fields although it does not qualify now, and `OFF_DUTY_ALL_MATCH`, one no
+  regime reading can put on duty in time to decide in the match. The agents a `FIELDED` resolution fields are its
+  `QUALIFIED` and its `STANDBY` ones.
+
+### Widened input and output
+
+- Any lineup may name up to ten agents, more than the arena's lineup size included. A `FIXED` one was held to that size.
+- A resolution, in a forecast and in a selection record, serves `shortfall`: why the lineup was short, on a sit-out and on
+  a short entry alike, and `null` when it was not.
+- `rosterForecast` serves `enterAnywayCanPayOff`, whether any agent of the lineup could trade in that match. While it is
+  `false`, `ENTER_ANYWAY` changes nothing.
+- A readiness serves `noSpareAgent`, which holds when one agent off duty is enough to sit the lineup out.
+
+### Changed values — the same schemas serve a different value
+
+- `rosterForecast` is served for every lineup while the arena has a pending match, and
+  **`get_trade_arena_match_selection`** answers a record for every lineup a bell judged with no blocker. A `FIXED` lineup
+  had neither.
+- A regime reading that has not arrived at the bell is unknown. It never counts as a coin that fits, and its agent may
+  still be fielded on standby; it used to count as a coin that does not fit.
+
+### Changed text
+
+- The lineup, entry and field tools state one lineup kind, and that a fee is taken only by a bell that enters the lineup.
+  The `battlegrid-trade-arena` skill names `whenShort`, standby and the shortfall.
+
 ## Contract history — v226.4 (the breakdown's report columns are read over MCP)
 
 **v226.4 is MINOR: two tools are added.** Nothing v226.2 accepted is refused, and no other tool's input, output or
