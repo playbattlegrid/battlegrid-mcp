@@ -38,6 +38,111 @@ Seeing package `31.x` alongside handshake `battlegrid@33.x` — the package **be
 
 **What this changes for you:** nothing about how you call anything. Upgrading the package no longer waits on a server deploy, and a server deploy no longer strands you on a package that names the wrong contract — reconnect and the announcement follows. **Contract breaking-change notes are no longer keyed to package versions**, since a contract move is no longer a release here; the v11-and-earlier notes below are kept as history, and the live vocabulary is always discovery.
 
+## Contract history — v230 (a report section can read a coin pair)
+
+**v230 is MAJOR: a custom section has a new required field, `quoteTicker`, so a section an earlier contract accepted is
+refused without it.** It is the coin the section's readings are priced in, or `null` for dollars. With it, a section reads
+one coin priced in another, and "BTC/ETH 3% above its 7-day average" is one column and one condition. A pair is worked out
+from the two coins' own bars when it is read. No tool is added or removed.
+
+### Rejected input — a call an earlier contract accepted is refused
+
+- **`stage_strategy_draft`**, **`preview_strategy_report`** and **`save_report_section`**: a custom section carries
+  `quoteTicker`, a coin or `null`, beside `benchmarkTicker` and `marketScope`. A section that omits it is refused. To keep
+  a section as it is, send `null`.
+- **`relativeTo` over a price is no legal column.** It divided the coin's price by another coin's. Put the column in a
+  section priced in that coin instead: the numbers are the same, and the header loses the relation, so
+  `close_1d_ETH_rel_z7` becomes `close_1d_z7`. Over a unit two coins share, such as RSI or a percent, `relativeTo` is
+  unchanged. Sections already saved in the old form were converted by BattleGrid when v230 was deployed.
+- **`get_strategy_column_contract`**: a `benchmarkTicker` that names no known coin is refused as `VALIDATION_ERROR` at that
+  field. It used to compile. `quoteTicker` is held to the same rule.
+
+### Wider input
+
+- A section names a pair in one of two ways:
+  - `benchmarkTicker` and `quoteTicker` together are one fixed pair, `BTC/ETH`, read the same for every coin.
+  - `quoteTicker` alone prices each evaluated coin in that coin, so every coin has its own reading.
+- `quoteTicker` beside a `marketScope` is refused, and so is a coin priced in itself, an inactive coin, and a declared
+  reference pair such as `USDT_USD` on either side.
+- **`get_strategy_column_contract`** takes the section's `quoteTicker`, optional, beside `benchmarkTicker`.
+- A pair's bar has an open and a close and nothing else. A pair section takes `OPEN`, `CLOSE`, `CLOSE_CHANGE`, and the MACD,
+  PPO, Bollinger and Stochastic RSI metrics, with the transforms they allow, such as an average, a percent from it, RSI, a
+  rate of change or a z-score of the close. A metric that needs a high, a low or a volume is refused with
+  `REPORT_COLUMN_SUBJECT_METRIC_UNSUPPORTED` and `subjectKind` `pair`, and so are `rank`, `levelInteraction` and
+  `relativeTo`.
+
+### Widened output
+
+- Every read that serves a custom section serves its `quoteTicker`.
+- Each transform of **`list_strategy_vocabulary`** and **`get_metric_construction_hints`** carries `subjectKinds`, the
+  kinds of section it may be authored in, and the kinds gain `pair`. A chained `spread`'s operand list describes a coin's
+  bars: on a pair section, the `acceptedChains` of **`get_strategy_column_contract`** is the answer.
+- A condition's evidence names a fixed pair, `BTC/ETH`, where it names a benchmark coin today. A pair's price has no
+  currency sign and is stated in the unit `priceRatio`.
+
+### When a coin is missing
+
+- A pair has a bar only for a period both coins hold. While either coin's due bar is late or its feed has stopped, a
+  condition on the pair is unresolved and never decided.
+- A pair's MACD, PPO, Bollinger and Stochastic RSI are computed on the pair's own closes, so they need more history than a
+  coin's stored values. With too little, they read as warming up, not as a number.
+
+## Contract history — v229 (a Trade Arena lineup has one selection)
+
+**v229 is MAJOR: a lineup's `selection` has a new shape, so a save an earlier contract accepted is refused.** The `FIXED`
+and `ROSTER` modes are gone. Every lineup states what the opening bell does when the lineup falls short, and three terms
+that say what counts as short. The bell judges every lineup in play the same way: it fields the agents that qualify, then
+the ones that could still come on duty in time to decide. A stored `FIXED` lineup now reads `ENTER_ANYWAY` with the terms
+at `1`, `1` and `1`; a stored `ROSTER` lineup reads `SIT_OUT` with the terms it had. No tool is added or removed.
+
+### Rejected input — a call an earlier contract accepted is refused
+
+- **`save_trade_arena_lineup`** and **`preview_trade_arena_lineup_save`**: `selection` is `{ whenShort, terms }`, both
+  required. A `selection` that names `mode` is refused at the schema.
+  - `whenShort` is `SIT_OUT`, skip the match with no fee, or `ENTER_ANYWAY`, enter it and pay the fee unless no agent of
+    the lineup could trade in it.
+  - `terms` holds the whole numbers `minimumCoinsPerAgent`, `minimumAgentsPerHour` and `minimumCoveredPercent`. At `1`,
+    `1` and `1` any coverage counts.
+
+### Reshaped output — keys and members a client must stop reading
+
+- `selection` has the input's shape wherever a lineup is served, and each `savedLineups` row of
+  **`get_trade_arena_lineup`** serves `whenShort` in place of `selectionMode`.
+- **`get_trade_arena_lineup`** no longer serves `activeAgentCount`. A lineup holds only active agents, so its number of
+  `agents` is that count.
+- The agents of **`get_trade_arena_lineup`** and **`preview_trade_arena_lineup_save`** no longer serve `status`, and
+  their `modelFunding` is never `null`.
+- An agent's `verdict`, in a forecast and in a selection record, is never `NOT_ACTIVE`, and a readiness `warnings` entry
+  is never `AGENT_ARCHIVED`.
+
+### Widened enum — a decoder must tolerate a new member
+
+- `verdict` gains `STANDBY`, an agent the bell fields although it does not qualify now, and `OFF_DUTY_ALL_MATCH`, one no
+  regime reading can put on duty in time to decide in the match. The agents a `FIELDED` resolution fields are its
+  `QUALIFIED` and its `STANDBY` ones.
+
+### Widened input and output
+
+- Any lineup may name up to ten agents, more than the arena's lineup size included. A `FIXED` one was held to that size.
+- A resolution, in a forecast and in a selection record, serves `shortfall`: why the lineup was short, on a sit-out and on
+  a short entry alike, and `null` when it was not.
+- `rosterForecast` serves `enterAnywayCanPayOff`, whether any agent of the lineup could trade in that match. While it is
+  `false`, `ENTER_ANYWAY` changes nothing.
+- A readiness serves `noSpareAgent`, which holds when one agent off duty is enough to sit the lineup out.
+
+### Changed values — the same schemas serve a different value
+
+- `rosterForecast` is served for every lineup while the arena has a pending match, and
+  **`get_trade_arena_match_selection`** answers a record for every lineup a bell judged with no blocker. A `FIXED` lineup
+  had neither.
+- A regime reading that has not arrived at the bell is unknown. It never counts as a coin that fits, and its agent may
+  still be fielded on standby; it used to count as a coin that does not fit.
+
+### Changed text
+
+- The lineup, entry and field tools state one lineup kind, and that a fee is taken only by a bell that enters the lineup.
+  The `battlegrid-trade-arena` skill names `whenShort`, standby and the shortfall.
+
 ## Contract history — v227.5 (a paper wallet's open trades count)
 
 **v227.5 is MINOR: a paper wallet's funds gain one field, and its open trades count wherever a live wallet's do.** Nothing
