@@ -61,7 +61,7 @@ Run these in order. Skip a step only when the player's question makes it irrelev
    never answered as an empty read — say the coin is not tracked rather than retrying it.
 4b. **How much of the FIELD is moving, not just this coin.** Add a custom section bound to the
    market at one breadth scope to the same `preview_strategy_report` call — `{ "kind": "custom",
-   "title": "Crypto breadth", "benchmarkTicker": null, "marketScope": "crypto", "notes": null,
+   "title": "Crypto breadth", "benchmarkTicker": null, "quoteTicker": null, "marketScope": "crypto", "notes": null,
    "columns": [ … ] }` — with the market columns the question needs: `MKT_NET` (`mktBreadth`, the
    up share less the down share) and `MKT_PPO_NET` (`mktPpoNet`, the same over positive versus
    negative momentum) for the two-axis read, and `MKT_ABOVE_EMA` under `classifyZone`
@@ -85,6 +85,13 @@ Run these in order. Skip a step only when the player's question makes it irrelev
    (`parDev_USDC_USDT_rel`) is USDT's deviation less USDC/USDT's, in points — money rotating
    between the two. A cross-venue price premium embeds this peg, so read it beside any premium you
    report.
+4d. **One coin against another.** When the question is a ratio ("is ETH/BTC stretched?", "what is
+   leading BTC?"), price the section in a coin with `quoteTicker`: `"benchmarkTicker": "ETH",
+   "quoteTicker": "BTC", "marketScope": null` is ETH/BTC on every row, and `"benchmarkTicker": null,
+   "quoteTicker": "BTC", "marketScope": null` prices each coin you asked about in BTC. Its columns are
+   ordinary close columns: `{ "metric": "CLOSE", "transformId": "roc", "timeframe": { "abs": "1d" },
+   "window": 7 }` (`close_1d_roc7`) is the ratio's change over seven days. A pair has no high, low or
+   volume, so read it on closes.
 5. **Close with what to watch.** Every answer ends with levels or conditions — the price that
    invalidates the read, the level that confirms it, the event that would change it. An analysis
    with no "what to watch" close is unfinished.

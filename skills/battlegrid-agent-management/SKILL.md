@@ -112,9 +112,10 @@ never takes the team from it. An open paper wallet from
 closed ones, with their final funds) is a team too: the agent is placed on it with no wallet, key or
 approval and trades simulated money there under its own risk settings. Its trades, its budget and its loss
 stops are held on the wallet's account, whose `funds` `get_account_state`
-serves once the wallet has settled a minute; its budget's `openUnrealizedPnlUsd` is `null` there. No tool serves its
-trades, signals, orders, positions or breakdown — those rows all state `REAL`, and a breakdown tool answers the wallet's
-id not found — so point the player to the wallet on My Agents for them. The
+serves once the wallet has settled a minute: `equityUsd` counts closed trades alone, and `valueNowUsd` counts open trades
+and funding too. Its budget's `openUnrealizedPnlUsd` is its open trades' at that minute, before fees and funding, and
+`null` while one of them has no known result. Its trades, signals, orders, positions and breakdown are served when the
+wallet is named: read them by the `trade-analysis` skill's paper wallet rules. The
 arena wallet holds no agent. A create commit without a team is refused. A reading with `feasible: false` is a create the
 commit will refuse: say so, and stage a larger ceiling or a looser configuration first. Where the player has the create screen open, their own Create is the
 other way to commit it.

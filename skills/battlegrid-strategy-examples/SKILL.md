@@ -1,6 +1,6 @@
 ---
 name: battlegrid-strategy-examples
-description: Full-surface composition patterns for the strategy studio — validated desk-grade examples of custom report sections, benchmark, market-breadth and stablecoin-peg sections, condition trees with verdicts and required enforcement, the entry-condition rule, ATR trade levels with the ATR floor, and position management. Activate beside strategy-authoring whenever a strategy is being composed or upgraded beyond a basic template.
+description: Full-surface composition patterns for the strategy studio — validated desk-grade examples of custom report sections, benchmark, coin-pair, market-breadth and stablecoin-peg sections, condition trees with verdicts and required enforcement, the entry-condition rule, ATR trade levels with the ATR floor, and position management. Activate beside strategy-authoring whenever a strategy is being composed or upgraded beyond a basic template.
 ---
 
 # Strategy Studio — full-power composition patterns
@@ -857,35 +857,36 @@ beside it.
 
 ## Report sections
 
-`{ kind, sectionKey, title, benchmarkTicker, marketScope, notes, columns }` — the custom section
+`{ kind, sectionKey, title, benchmarkTicker, quoteTicker, marketScope, notes, columns }` — the custom section
 shape. A section carries no `timeframe`: its relative columns resolve against the strategy timeframe,
 and a column reaches any other timeframe by pinning it (`timeframe: { abs: '4h' }`).
-`benchmarkTicker`, `marketScope` and `notes` are **required-nullable**: send an explicit `null` rather
-than omitting them, because the section is rebuilt whole on save and an omitted key clears the
+`benchmarkTicker`, `quoteTicker`, `marketScope` and `notes` are **required-nullable**: send an explicit
+`null` rather than omitting them, because the section is rebuilt whole on save and an omitted key clears the
 author's value silently. On a CREATE, omit `sectionKey` — it is derived from the section itself.
 
-**A section reads one subject**, named by its two subject keys — at most one of them set:
+**A section reads one subject**, named by its three subject keys:
 
-- both `null` — the coin under evaluation, one row per coin;
+- all `null` — the coin under evaluation, one row per coin;
 - `benchmarkTicker` — one bound instrument on every row: a roster coin (`"BTC"`, any spelling the
   coin resolves from), or a declared stablecoin pair, `"USDT_USD"` (USDT against USD) or
   `"USDC_USDT"` (USDC against USDT), spelled exactly as declared;
-- `marketScope` — the market at one breadth scope (`all`, `crypto`, `l1`, `memes`, `defi`,
-  `tradfi`, `stocks`, `indices`, `commodities`), one row for the whole field. Two scopes are two
-  sections.
+- `quoteTicker` — a coin pair, one coin priced in another. Beside a coin in `benchmarkTicker` it is that
+  pair on every row (`"BTC"` in `"ETH"` is BTC/ETH); alone it prices each evaluated coin in the quote;
+- `marketScope`, alone — the market at one breadth scope (`all`, `crypto`, `l1`, `memes`, `defi`,
+  `tradfi`, `stocks`, `indices`, `commodities`), one row for the whole field.
 
 What a section may hold follows its subject, and the save refuses anything else
-(`REPORT_COLUMN_SUBJECT_METRIC_UNSUPPORTED`, naming the `subjectKind` and the `metric`). A pair-bound
-section reads `OPEN`, `HIGH`, `LOW`, `CLOSE` and `PAR_DEV` — the close's signed % from its par —
-and a market section reads the `market` family (`MKT_NET` → `mktBreadth`, `MKT_ABOVE_EMA` →
-`mktAboveEma`, and the rest); a coin section, evaluated or bound, reads neither. Read each metric's
-`subjectKinds` from `get_metric_construction_hints` rather than this list. Neither a pair nor the
-market takes a cross-coin `rank`; a market column takes no `relativeTo`, and a pair column's
-`relativeTo` names the other declared pair and has no `BTC` default. Market and pair columns are
-series from the moment the platform began recording them: every series transform, timeframe and
-hold applies, and a window reaching before the first recorded bar reads absent. Headers carry no subject
-token (`mktBreadth`, `mktBreadth_htf`, `parDev_zone`), so the section is what says whose reading a
-header is. Worked sections and conditions: `references/recipes.md`, *Market and stablecoin subjects*.
+(`REPORT_COLUMN_SUBJECT_METRIC_UNSUPPORTED`, naming the `subjectKind` and the `metric`). A coin pair
+reads `OPEN`, `CLOSE`, `CLOSE_CHANGE` and the indicators computed from closes alone (MACD, PPO,
+Bollinger, Stochastic RSI); a stablecoin pair reads `OPEN`, `HIGH`, `LOW`, `CLOSE` and `PAR_DEV`, the
+close's signed % from its par; a market section reads the `market` family (`MKT_NET` → `mktBreadth`);
+a coin section reads neither `PAR_DEV` nor that family. Read each metric's and transform's
+`subjectKinds` from `get_metric_construction_hints` rather than this list. No bound section takes a
+cross-coin `rank`; a coin pair and the market take no `relativeTo`, and a stablecoin pair's names the
+other declared pair. Market and stablecoin columns are series from the moment the platform began
+recording them, so a window reaching before that reads absent. Headers carry no subject
+token (`mktBreadth`, `parDev_zone`, a pair's `close`), so the section is what says whose reading a
+header is. Worked sections: `references/recipes.md`, *Coin pairs* and *Market and stablecoin subjects*.
 
 ## Trade levels
 
@@ -1044,6 +1045,7 @@ costs nothing until you ask for it.
 | The best and worst coins on the board | — | a `rank` column, `lte N` for the top N | `references/recipes.md` § Board-relative rank recipes |
 | Perp against spot, or venue against venue | — | a basis `spread` column | `references/recipes.md` § Cross-venue and perp/spot basis |
 | Another coin’s reading on every row, such as BTC’s | `request.security("BTC", …)` | a section with `benchmarkTicker` set | § Report sections |
+| One coin's price in another, such as BTC/ETH | `request.security("BTCUSDT/ETHUSDT", …)` | a section with `quoteTicker` set | `references/recipes.md` § Coin pairs |
 | A market or stablecoin gate | — | a section bound to a `marketScope` or a stablecoin pair | `references/recipes.md` § Market and stablecoin subjects |
 | Which coins a strategy sees | — | `coinSelection` | `references/recipes.md` § Coin selection |
 | Which discovery fields to read first | — | the served fields of the discovery calls | `references/recipes.md` § Discovery fields worth reading |

@@ -18,6 +18,7 @@ engine) and names its substitutions where the catalog lacks a primitive.
 - Swing Highs/Lows & Candle Patterns [LuxAlgo]
 - Liquidity pools and their sweeps
 - Chaikin Money Flow
+- Ratio charts (`BTCUSDT/ETHUSDT`)
 - Now native, formerly substituted
 - Statistics over a series' own history
 
@@ -221,6 +222,15 @@ rules about the columns themselves, not about porting — they live in the skill
   20 closed bars and divided by their volume, −1 to +1. `CMF20 gt 0` is the accumulation state and
   `CMF20_cross is "Bullish"` the zero-line cross; a flat bar weighs 0, and a window that traded no volume
   reads no value, so a clause over it reads FALSE. It reads closed bars only, never the forming one.
+- **Ratio charts (`BTCUSDT/ETHUSDT`, `COINUSDT/BTCUSDT`)** → a pair section, never a column knob:
+  `"benchmarkTicker": "BTC", "quoteTicker": "ETH"` is the fixed chart, and `"quoteTicker": "BTC"` alone is
+  every evaluated coin's own `COINUSDT/BTCUSDT`. `ta.*` over the chart's `close` ports as on a coin:
+  `ta.rsi(close, 14)` is `CLOSE × rsi` at 14, `ta.macd(close, 12, 26, 9)` is `MACD_HIST`, and
+  `ta.crossover(close, ta.sma(close, 20))` is `CLOSE × spread` against `aggregate` at 20, `crossesAbove 0`.
+  TradingView draws a ratio chart's high and low by dividing the two coins' highs and lows, which no one
+  traded at, so the studio serves neither: a script that reads `high`, `low`, `ta.atr` or `volume` on a ratio
+  chart is ported onto closes, and the spec-lock question names that. Columns and whole sections:
+  `recipes.md`, *Coin pairs*.
 - **Now native, formerly substituted** — WaveTrend (`WT1`/`WT2`), QQE (`QQE_RSI_MA`/`QQE_STOP`),
   Hull (`HMA20`), Ichimoku (`ICHI_CONV`/`ICHI_BASE`/`ICHI_SPAN_A`/`ICHI_SPAN_B`/`ICHI_LAG`),
   Parabolic SAR (`PSAR`), Keltner (`KC_UPPER`/`KC_LOWER`, its basis is `EMA20`), the MACD and PPO lines

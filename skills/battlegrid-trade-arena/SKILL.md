@@ -1,6 +1,6 @@
 ---
 name: battlegrid-trade-arena
-description: Build, enter, follow and read back the player's Trade Arena lineups and matches. Finds an arena, reads the player's saved lineups there with each agent's strategy, coins and arena record, builds, edits, names and removes lineups on the player's word, takes an agent off every lineup that holds it, chooses which one is in play — the active lineup, or an override for a number of matches — reads what blocks it before the bell, and switches the player's entry in the arena on or off on the player's word — on in the scope they name: STANDING puts the entry in for every match of the arena until it is switched off, ONE_MATCH puts it in for one match and then switches itself off; the arena's USDC entry fee is taken from the arena wallet at the bell of each match the lineup in play enters; a roster lineup enters only the matches it qualifies for. Follows a live match — the player's grid, place, decisions and clock — stops one of their agents in it on their word, for the rest of the match, and reads a match back after the bell, with the boards and players' records. Activate whenever the player asks about the Trade Arena, an arena, a match, a lineup, a saved lineup, an active lineup, an override, a captain, entering or enlisting, withdrawing, an entry fee, a live match, stopping an agent in a match, a match's result or report, the boards, or how their agents have done in the arena, and when an agent's archive or delete is refused with a TRADE_ARENA_LINEUP blocker.
+description: Build, enter, follow and read back the player's Trade Arena lineups and matches. Finds an arena, reads the player's saved lineups there with each agent's strategy, coins and arena record, builds, edits, names and removes lineups on the player's word, takes an agent off every lineup that holds it, chooses which one is in play — the active lineup, or an override for a number of matches — reads what blocks it before the bell, and switches the player's entry in the arena on or off on the player's word — on in the scope they name: STANDING puts the entry in for every match of the arena until it is switched off, ONE_MATCH puts it in for one match and then switches itself off; the arena's USDC entry fee is taken from the arena wallet at the bell of each match the lineup in play enters, and a match its lineup sits out takes no fee. Follows a live match — the player's grid, place, decisions and clock — stops one of their agents in it on their word, for the rest of the match, and reads a match back after the bell, with the boards and players' records. Activate whenever the player asks about the Trade Arena, an arena, a match, a lineup, a saved lineup, an active lineup, an override, a captain, entering or enlisting, withdrawing, an entry fee, a live match, stopping an agent in a match, a match's result or report, the boards, or how their agents have done in the arena, and when an agent's archive or delete is refused with a TRADE_ARENA_LINEUP blocker.
 ---
 
 # Trade Arena
@@ -13,15 +13,15 @@ sections 7–9 follow a live match, stop an agent in it, and read a match back.
 **A player holds up to five named lineups per arena**, each with its own name and position. One of them is the
 **active lineup**, and the player may set an **override**: one saved lineup played in place of the active one for a
 number of entered matches. The **lineup in play** is the override's lineup while one is set, else the active lineup;
-it is the lineup every bell judges, enters and charges for. The player's entry — on or off, its scope, and the bell's
-lock — is the player's in the arena, never a lineup's.
+it is the lineup every bell judges, and the only one it enters or charges for. The player's entry — on or off, its
+scope, and the bell's lock — is the player's in the arena, never a lineup's.
 
 **A lineup belongs to one arena** and holds:
-- a **roster** — the player's agents in order;
-- a **selection** — `FIXED`, where every agent enters at each bell and the roster holds at most the arena's lineup
-  size; or `ROSTER`, where the bell fields the agents that qualify for that match and the roster may name more agents
-  than the arena fields, up to the read's `rosterCapacity`. A roster carries three terms: `minimumCoinsPerAgent`,
-  `minimumAgentsPerHour` and `minimumCoveredPercent`;
+- a **roster** — the player's agents in order, up to the read's `rosterCapacity`, which may be more than the arena
+  fields: the spare ones cover for an agent that does not qualify;
+- a **selection** — `whenShort`, what the bell does when the lineup falls short (`SIT_OUT`, the start, skips the match
+  with no fee; `ENTER_ANYWAY` enters it), and three terms: `minimumCoinsPerAgent`, `minimumAgentsPerHour` and
+  `minimumCoveredPercent`. They start at 1, 1 and 1, where any coverage counts; raised terms make a sit-out likelier;
 - a **captain**, one roster agent (a lineup with no captain cannot enter);
 - its **coins** — each coin it deploys, with its **pairings**: the roster agents that trade it, one pairing each.
 
@@ -41,19 +41,27 @@ wallet **at the bell of each match the lineup in play enters**:
 
 The switch answers the enlistment it wrote and the lineup in play's readiness; a withdraw answers no readiness.
 
-A `FIXED` lineup enters every match whose bell finds it with no blocker. A `ROSTER` lineup enters only the matches its
-roster qualifies for. Say which scope, and what it costs, every time you offer to switch it on.
+The lineup in play enters each match whose bell finds it with no blocker and fields it. Say which scope, and what it
+costs, every time you offer to switch it on.
 
-**A roster that does not qualify sits the match out.** At each bell a roster agent qualifies when it is active, has a
-bar close to decide in the match, and its regime policy fits at least `minimumCoinsPerAgent` of its coins. The bell
-fields the qualified agents in roster order, up to the arena's lineup size. The roster sits out when no agent
-qualifies, or when fewer than `minimumCoveredPercent` of the match's hours have `minimumAgentsPerHour` agents on
-duty. A sit-out takes no fee, and the player is told in-app. What it costs:
+**The bell fields the agents that qualify, then the ones that could still come on duty.** An agent qualifies when it is
+active, has a bar close to decide in the match, and its regime policy fits at least `minimumCoinsPerAgent` of its
+coins. The qualified agents take the places in roster order, up to the arena's lineup size. The places left go, in
+roster order, to agents on **standby**: they do not qualify now, and could still come on duty in time to decide.
 
-> A match your roster sits out is passed over: your play streak and your Heroes streak carry on from the match before it.
+**A lineup falls short** when no agent qualifies, or when fewer than `minimumCoveredPercent` of the match's hours have
+`minimumAgentsPerHour` qualified agents on duty. Then its `whenShort` decides:
+- `SIT_OUT` skips the match: no fee is taken, and the player is told in-app;
+- `ENTER_ANYWAY` enters it and pays the fee, unless no agent of the lineup could trade in that match, which it sits out
+  with no fee.
 
-The bell may wait a short, bounded time for the regime readings a roster needs; a reading that still has not arrived
-counts as a coin that does not fit, and the selection record marks it.
+What a sit-out costs:
+
+> A match your lineup sits out is passed over: your play streak and your Heroes streak carry on from the match before it.
+
+The bell may wait a short, bounded time for the regime readings a lineup needs. A reading that still has not arrived is
+unknown: it never counts as a coin that fits, its agent may still take a place on standby, and the selection record
+marks it.
 
 **The arena wallet is the player's to set up, on the BattleGrid Wallet page.** Its creation, its arena-payment consent
 and its funds are set there and by no tool. When readiness names a wallet blocker, send the player there. Arena payments
@@ -91,10 +99,10 @@ are turned off in Settings › Wallet access.
   the player builds one; it carries its `lineupId`, `name`, `position`, `revision` and `selection`. Beside it:
   `enlistment` — the player's entry in the arena: `activeLineupId`, `inPlayLineupId`, `switchedOn` (scope and since, or
   null), `locked` and `override` — `inPlayLineupName` and `activeLineupName`, `savedLineups`, every lineup they hold
-  there in position order with its name, agent count, captain, `selectionMode` (FIXED or ROSTER), `isActive`, `inPlay`,
+  there in position order with its name, agent count, captain, `whenShort` (SIT_OUT or ENTER_ANYWAY), `isActive`, `inPlay`,
   `isOverride`, `removable` (whether a removal would be accepted while the entry is not locked) and `isServed` (the
   lineup the read serves), `canAddLineup`, and the `rosterCapacity` (how many agents a lineup may name).
-  Its `agents` carry each agent's status, captaincy, the coins it is paired on, and the strategy it runs
+  Its `agents` carry each agent's captaincy, the coins it is paired on, how its model is funded, and the strategy it runs
   (`strategyId`, `strategyName`, `strategyTimeframe`, `strategyRevision`, `strategyFitsMatch`), and the hours it plays
   (`schedulePolicy`). Beside the lineup: the arena's `pool` (each coin's `id` and `ticker`), the agents the player can
   add (`agentChoices`, each with its `schedulePolicy` too), and — while they hold no lineup — the teams whose Radar can
@@ -118,7 +126,7 @@ are turned off in Settings › Wallet access.
 - **Preview, then show the whole lineup you will save.** Call
   `preview_trade_arena_lineup_save` with exactly the arguments you will save. It answers the lineup that save would
   store, storing nothing: its `name`, the `selection`, the roster in order by name, the captain, every pairing as coin, slot and agent,
-  `replacesRevision`, `inPlay` (whether it is the lineup in play), and the `readiness` that lineup would read, a roster's forecast included. It refuses whatever the save would refuse.
+  `replacesRevision`, `inPlay` (whether it is the lineup in play), and the `readiness` that lineup would read, its forecast included. It refuses whatever the save would refuse.
   Show the player that preview — the name, the selection, the roster, the captain, the pairings and what blocks entering — and save only on
   their explicit word, with the SAME arguments: their approval card shows the preview of exactly that save. A save
   replaces the lineup it names whole.
@@ -127,9 +135,12 @@ are turned off in Settings › Wallet access.
     per arena (`canAddLineup`), and the player's first becomes their active lineup. One named without the other is
     refused;
   - `name` is 1 to 32 characters, unique among the player's lineups in the arena. A rename is a save that changes it;
-  - `selection` is `{ mode: "FIXED" }`, or `{ mode: "ROSTER", terms: { minimumCoinsPerAgent, minimumAgentsPerHour,
-    minimumCoveredPercent } }`. It is saved whole with the lineup, and a save that does not name it is refused: name
-    the selection the read returned unless the player asks to change it;
+  - `selection` is `{ whenShort, terms: { minimumCoinsPerAgent, minimumAgentsPerHour, minimumCoveredPercent } }`. It is
+    saved whole with the lineup, and a save that does not name it is refused: name the selection the read returned
+    unless the player asks to change it, and `{ whenShort: "SIT_OUT", terms: { minimumCoinsPerAgent: 1,
+    minimumAgentsPerHour: 1, minimumCoveredPercent: 1 } }` for a new lineup unless they ask for another. Set
+    `ENTER_ANYWAY` only on the player's word, saying that it pays the fee for a match no agent qualifies for unless none
+    could trade in it;
   - `coins` names each coin by `coinTicker`, with its `pairings` (one to ten, each `{ agentId }` of the roster);
   - `expectedRevision` is the `revision` the read returned for that lineup, or null beside `lineupId: null`.
 - To put one agent on the coins it holds on Radar:
@@ -142,7 +153,7 @@ are turned off in Settings › Wallet access.
 - **Refusals.** A stale `expectedRevision` is a CONFLICT naming `expectedRevision` and `actualRevision`: read again, show
   the player what changed, and ask again — never retry with a bumped number. While a match's bell holds the player's
   entry, it holds every lineup they saved in the arena, and a lineup write is a CONFLICT: try once the match has
-  started. A name another of their lineups holds, and a sixth lineup, are CONFLICTs. A lineup that does not fit the arena is a VALIDATION_ERROR with the fit's reason, a roster whose terms no bell could
+  started. A name another of their lineups holds, and a sixth lineup, are CONFLICTs. A lineup that does not fit the arena is a VALIDATION_ERROR with the fit's reason, a lineup whose terms no bell could
   meet among them, naming the term: say it as served.
 
 **Take one agent off its lineups** — when the player wants an agent out of the Trade Arena, or the agent's archive or
@@ -170,9 +181,13 @@ write cover every lineup.
   fit), the `warnings` that do not stop it entering, the seven `checks` with their `headline` (`ROSTER` the seventh),
   the arena wallet's `walletBalanceUsd` against `entryFeeUsd`, `canEnlist`, and `canPutInPlay` (whether naming this
   lineup active or as the override would be accepted on its readiness now).
-- For a roster lineup, `rosterForecast` is what the next bell would decide on the latest regime readings: each agent's
-  verdict, the hours covered, and `FIELDED` or `SAT_OUT` with its reason. The bell decides again at the opening, and a
-  forecast of `SAT_OUT` blocks nothing. Show it, and say that a sit-out takes no fee.
+- `rosterForecast` is what the next bell would decide for the lineup on the latest regime readings: each agent's
+  verdict, the hours covered, and `FIELDED` or `SAT_OUT`. Its `shortfall` says why the lineup would sit out, or why it
+  would enter short and pay the fee. `enterAnywayCanPayOff` says whether any agent could trade in that match: while it is
+  false, `ENTER_ANYWAY` changes nothing, so do not offer it. The bell decides again at the opening, and a forecast blocks
+  nothing. Show it, and say that a sit-out takes no fee.
+- `noSpareAgent` holds when one agent off duty is enough to sit the lineup out. Say so before the player raises a term
+  or switches the entry on, and offer a spare agent.
 - The schedule warning names an agent with no bar close to decide in the next match, whether its schedule admits none
   or its strategy's bar closes at no instant of the match.
 - Show the player its checks in order. A wallet blocker is fixed where its
@@ -181,7 +196,7 @@ write cover every lineup.
 ## 5. Choose the lineup in play — on the player's word
 
 - **The active lineup** is the one the entry plays while no override is set. Name another saved lineup active with
-  `set_trade_arena_active_lineup({ arenaId, lineupId })`. For a roster, read
+  `set_trade_arena_active_lineup({ arenaId, lineupId })`. Read
   `get_trade_arena_lineup_readiness({ arenaId, lineupId })` first and show its `rosterForecast`; show the player the
   lineup and what it would enter, and call only on their explicit word. It answers the enlistment as written.
 - **An override** plays one saved lineup in place of the active one for a number of entered matches, 1 to 24:
@@ -192,7 +207,9 @@ write cover every lineup.
   does not start its match spends none, and the active lineup does not stand in for it. The bell that enters the entry
   spends its match whatever then becomes of that match: if the match then does not start (too few fees paid, or its
   opening took too long) or is cancelled, that match is still spent. Setting it again restarts its count.
-  It answers the enlistment and the lineup in play's `readiness`: show that readiness to the player.
+  It answers the enlistment and the lineup in play's `readiness`: show that readiness to the player. A forecast of
+  `SAT_OUT` in it means the lineup enters no match while the forecast holds, and one `FIELDED` with a `shortfall` means it
+  enters short and pays the fee.
 - **While the entry is on, a lineup with a blocker is refused into play** — as active or as the override — unless it is
   already in play: a CONFLICT whose `details.blocker` names its first blocker. `canPutInPlay` on that lineup's
   readiness says beforehand.
@@ -204,10 +221,11 @@ write cover every lineup.
 
 ## 6. Enlist or withdraw — on the player's word
 
-- **Before switching on**, show the lineup in play's readiness checks, the fee and the scope: `STANDING` takes the fee
+- **Before switching on**, show the lineup in play's readiness checks, its forecast, the fee and the scope: `STANDING` takes the fee
   at the bell of each match the lineup in play enters until the player switches it off; `ONE_MATCH` asks one entry
-  fee, and the bell that enters the entry uses it, whatever then becomes of that match; the entry is then off. For a
-  roster, show its forecast too. Switch on only on their explicit word naming the scope:
+  fee, and the bell that enters the entry uses it, whatever then becomes of that match; the entry is then off. With
+  `ENTER_ANYWAY`, say that a match no agent qualifies for is entered and charged for too, unless none could trade in it.
+  Switch on only on their explicit word naming the scope:
   `set_trade_arena_standing_entry({ arenaId, scope: "STANDING", forMatchId: null })`, or
   `set_trade_arena_standing_entry({ arenaId, scope: "ONE_MATCH", forMatchId })` with `forMatchId` the arena card's
   `upcoming.matchId` from `list_trade_arenas` (an arena with no upcoming match holds none to name).
@@ -227,13 +245,13 @@ write cover every lineup.
 
 - A lobby row's `callerInLiveMatch` says the player's entry is in an opening or live match; its `callerEntry.matchId`
   names it. Before the bell, `get_trade_arena_field({ arenaId })` lists each switched-on player's lineup in play, not
-  the lineups the bell will enter: a listed lineup enters only when the bell finds it with no blocker and, for a
-  roster, fields it.
+  the lineups the bell will enter: a listed lineup enters only when the bell finds it with no blocker and fields it.
   `get_trade_arena_opening({ matchId })` shows an opening match's frozen entries and the player's paid state.
 - From the bell on, `get_trade_arena_match_selection({ matchId })` reads the player's own selection record: why each
-  roster agent was fielded or benched, or why the roster sat the match out, which regime readings did not arrive, and
-  how long the bell waited. It is written at the bell and never changes, and it is `null` for a fixed lineup and for
-  a match that did not start at its bell.
+  roster agent was fielded (`QUALIFIED`), put on standby (`STANDBY`) or benched, why the lineup sat the match out or, as
+  `shortfall` on a fielded record, entered short, which regime readings did not arrive, and how long the bell waited. It
+  is written at the bell and never changes, and it is `null` for a lineup the bell left out for a blocker and for a match
+  that did not start at its bell.
 - `get_trade_arena_my_grid({ matchId })` is the player's grid: the score, the nine cells, the waiting orders, their
   `standing` and the jackpot lines still open. `get_trade_arena_my_cell({ matchId, cell })` is one cell's proof — its
   fills, costs, events and chart.

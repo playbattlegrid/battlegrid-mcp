@@ -18,6 +18,7 @@ rather than events all live there. This document assumes them.
 - One-clause condition recipes
 - Board-relative rank recipes
 - Cross-venue and perp/spot basis
+- Coin pairs
 - Market and stablecoin subjects
 - Coin selection
 - Discovery fields worth reading
@@ -37,9 +38,7 @@ rather than events all live there. This document assumes them.
 | One-bar volume concentration | `{ "metric": "VOLUME", "transformId": "maxShare", "timeframe": { "rel": "lower" }, "window": 4, "bars": "closed" }` | `volBase_ltf_maxShare` |
 | Room to structure | `{ "metric": "STRUCT_ZONES", "transformId": "nearestZoneDist", "timeframe": { "rel": "regime" }, "side": "resistance" }` | `zones_htf_resist_dist` |
 | Last **closed** daily read | `{ "metric": "RSI14", "transformId": "value", "timeframe": { "abs": "1d" }, "bars": "closed" }` | `RSI14_1d` — the newest completed daily bar |
-| Price in BTC (relative value) | `{ "metric": "CLOSE", "transformId": "relativeTo", "timeframe": { "rel": "anchor" } }` | `close_BTC_rel` — SOL ÷ BTC, TradingView's `SOLUSDT/BTCUSDT` |
-| Stretched vs ETH | `{ "metric": "CLOSE", "transformId": "relativeTo", "chainedTransformId": "zscore", "timeframe": { "rel": "anchor" }, "instrument": "ETH", "window": 20 }` | `close_ETH_rel_z20` — the ratio's z-score; above 2 is rich vs ETH |
-| Momentum lead over BTC | `{ "metric": "RSI14", "transformId": "relativeTo", "timeframe": { "rel": "anchor" } }` | `RSI14_BTC_rel` — RSI minus BTC's RSI, in points |
+| Momentum lead over BTC | `{ "metric": "RSI14", "transformId": "relativeTo", "timeframe": { "rel": "anchor" } }` | `RSI14_BTC_rel` — RSI minus BTC's RSI, in points. A price in another coin is a section, not a column: *Coin pairs* below |
 
 ## Cross detection
 
@@ -114,6 +113,63 @@ the offered set; never derive one from the metric's native output.
 A positive basis that is widening while price stalls is perp-led; the flow playbooks use it as the
 fragility read.
 
+## Coin pairs
+
+A pair section holds one coin's price in another, TradingView's `BTCUSDT/ETHUSDT`: `close` is BTC's
+close divided by ETH's on the same bar. `quoteTicker` is the coin it is priced in. Two forms, and only
+the subject keys differ:
+
+- **one fixed pair on every row** — `"benchmarkTicker": "BTC", "quoteTicker": "ETH"`: a gate every coin
+  reads the same;
+- **every coin priced in one** — `"benchmarkTicker": null, "quoteTicker": "BTC"`: SOL's row reads
+  SOL/BTC and AVAX's reads AVAX/BTC. BTC's own row reads 1 on every bar.
+
+The columns are the ones a coin section takes, over closes. A pair has no high, low or volume, so
+`rollingMax` over `CLOSE` is its breakout level, never over `HIGH`:
+
+| Intent | Column | Header it generates |
+|---|---|---|
+| Price of one coin in the other | `{ "metric": "CLOSE", "transformId": "value", "timeframe": { "rel": "anchor" } }` | `close` |
+| Percent from its 7-day average | `{ "metric": "CLOSE", "transformId": "spread", "timeframe": { "abs": "1d" }, "bars": "closed", "inputs": [{ "metric": "CLOSE", "transformId": "aggregate", "window": 7 }] }` | `close_1d_close_mean7_spread` — signed %, so 3 is "3% above" |
+| Change over 7 days | `{ "metric": "CLOSE", "transformId": "roc", "timeframe": { "abs": "1d" }, "bars": "closed", "window": 7 }` | `close_1d_roc7` (signed %) |
+| RSI of the pair | `{ "metric": "CLOSE", "transformId": "rsi", "timeframe": { "rel": "anchor" }, "window": 14 }` | `close_rsi14` — a coin's stored RSI has no pair counterpart, so read the RSI of the close |
+| EMA 20 against EMA 50 | `{ "metric": "CLOSE", "transformId": "ema", "chainedTransformId": "spread", "timeframe": { "rel": "anchor" }, "window": 20, "inputs": [{ "metric": "CLOSE", "transformId": "ema", "window": 50 }] }` | `close_ema20_close_ema50_spread` — `crossesAbove 0` is the cross |
+| New 20-bar high by close | `{ "metric": "CLOSE", "transformId": "rollingMax", "chainedTransformId": "distance", "timeframe": { "rel": "anchor" }, "window": 20, "offset": 1 }` | `dist_close_o1_max20` — `crossesAbove 0` is the breakout |
+| Stretched against its own history | `{ "metric": "CLOSE", "transformId": "zscore", "timeframe": { "rel": "anchor" }, "window": 20 }` | `close_z20` — above 2 is rich |
+| MACD of the pair | `{ "metric": "MACD_HIST", "transformId": "value", "timeframe": { "rel": "anchor" } }` | `MACDhist` — `crossesAbove 0` is the bullish cross |
+
+**"BTC/ETH 3% above its 7-day average"** — the fixed pair and the condition that reads it:
+
+```json
+{ "kind": "custom", "title": "BTC in ETH", "benchmarkTicker": "BTC", "quoteTicker": "ETH", "marketScope": null, "notes": null,
+  "columns": [
+    { "metric": "CLOSE", "transformId": "value", "timeframe": { "rel": "anchor" } },
+    { "metric": "CLOSE", "transformId": "spread", "timeframe": { "abs": "1d" }, "bars": "closed", "inputs": [{ "metric": "CLOSE", "transformId": "aggregate", "window": 7 }] } ] }
+```
+
+```json
+{ "conditionKey": "BTC_ETH_STRETCHED", "name": "BTC/ETH 3% above its 7-day average", "verdict": null, "required": false, "exitSide": null, "exitProfitGate": null,
+  "definition": { "kind": "clause", "column": { "sectionKey": null, "header": "close_1d_close_mean7_spread" }, "op": "gte", "value": 3, "hold": { "atLeast": 1, "of": 1 } } }
+```
+
+"3% this week" can also mean the change over seven days (`close_1d_roc7 gte 3`): ask which one the
+player means before staging, because the two disagree whenever the ratio has been trending.
+
+**Coins leading BTC** — every coin priced in BTC, for a long carrier to reference beside the coin's own
+trigger:
+
+```json
+{ "kind": "custom", "title": "Priced in BTC", "benchmarkTicker": null, "quoteTicker": "BTC", "marketScope": null, "notes": null,
+  "columns": [
+    { "metric": "CLOSE", "transformId": "spread", "timeframe": { "rel": "anchor" }, "inputs": [{ "metric": "CLOSE", "transformId": "ema", "window": 50 }] },
+    { "metric": "CLOSE", "transformId": "rsi", "timeframe": { "rel": "anchor" }, "window": 14 } ] }
+```
+
+`close_close_ema50_spread gt 0` is the coin above its 50 EMA against BTC, and `close_rsi14 gt 50` its
+momentum against BTC. A header carries no pair token, so the same column in a coin section has the same
+header: with both in one report, section-qualify the clause (the skill body, `## Header grammar`). A
+pair's price is a ratio, never a trade level, so a stop or target reads the coin's own sections.
+
 ## Market and stablecoin subjects
 
 A section reads one subject (the skill body, `## Report sections`): the market readings live only on a
@@ -127,7 +183,7 @@ first recorded bar reads absent.
 crypto coins closing above their own EMA(50), its zone, and net breadth one rung up:
 
 ```json
-{ "kind": "custom", "title": "Crypto breadth", "benchmarkTicker": null, "marketScope": "crypto", "notes": null,
+{ "kind": "custom", "title": "Crypto breadth", "benchmarkTicker": null, "quoteTicker": null, "marketScope": "crypto", "notes": null,
   "columns": [
     { "metric": "MKT_ABOVE_EMA", "transformId": "value", "timeframe": { "rel": "anchor" } },
     { "metric": "MKT_ABOVE_EMA", "transformId": "classifyZone", "timeframe": { "rel": "anchor" } },
@@ -155,7 +211,7 @@ long carrier to reference beside the coin's own trigger; the short side mirrors 
 deviation from par, the peg zone, the deviation's path, and its rotation against USDC:
 
 ```json
-{ "kind": "custom", "title": "USDT peg", "benchmarkTicker": "USDT_USD", "marketScope": null, "notes": null,
+{ "kind": "custom", "title": "USDT peg", "benchmarkTicker": "USDT_USD", "quoteTicker": null, "marketScope": null, "notes": null,
   "columns": [
     { "metric": "PAR_DEV", "transformId": "value", "timeframe": { "rel": "anchor" } },
     { "metric": "PAR_DEV", "transformId": "classifyZone", "timeframe": { "rel": "anchor" } },

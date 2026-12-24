@@ -87,7 +87,7 @@ the conversation, never a record.
 
 ## 3. Where each officer stands
 
-Read it, never compute it. `list_officers` serves each officer's `lastRunAt`, `nextRunAt`, `pendingRun`, `lastRun` and
+Read it, never compute it. `list_officers` serves each officer's `modelDisplayName`, `lastRunAt`, `nextRunAt`, `pendingRun`, `lastRun` and
 `modelRefusal`, and `list_officer_reviews` serves `openCountByOfficer`, each unarchived officer's reviews awaiting the
 player. Quote them as served, through their display names.
 

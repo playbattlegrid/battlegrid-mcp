@@ -132,6 +132,14 @@ added to another. A save that adds no agent is never refused by it, so a reorder
 always works. To make room, take the agent off coins it no longer needs with `withdraw_agent_from_radar`,
 or put a different agent on the new coin: ask the player which.
 
+**One coin can hold only so many agents on a wallet.** This is a platform setting too, and an admin can change it. The
+refusal states it — the draft read's `diagnostics`, a `REFUSED` coin of `preview_agent_radar_deploy`, or the commit — so
+quote it from there and never from memory. The count is that wallet's deployment of the coin alone: the same coin on
+another wallet has its own. A coin already past it keeps every agent and trades them; it only takes no new one until it is
+below the limit. A save that adds no agent is never refused by it, so a reorder or taking agents off always works. To make
+room, stage the coin's `SLOTS` with no more agents than the limit the refusal states, the new one counted: swapping one
+agent for another is not enough on a coin past it. Ask the player which agents leave.
+
 To try a slot set without touching the draft, preview `{ kind: "SLOTS", slots }` — it resolves
 explicit slots and nothing can commit it.
 

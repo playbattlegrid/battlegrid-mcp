@@ -2,7 +2,7 @@
   "digestVersion": 2,
   "server": {
     "name": "battlegrid",
-    "contractVersion": "227.1.0"
+    "contractVersion": "230.1.0"
   },
   "axes": {
     "create": [
@@ -73,6 +73,7 @@
       "kind",
       "marketScope",
       "notes",
+      "quoteTicker",
       "sectionKey",
       "title"
     ],
