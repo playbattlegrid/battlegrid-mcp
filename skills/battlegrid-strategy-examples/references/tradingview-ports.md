@@ -107,6 +107,12 @@ rules about the columns themselves, not about porting — they live in the skill
   day's opening ranges (`OR15_HIGH`/`OR15_LOW`, `OR30_HIGH`/`OR30_LOW`) and the IB extensions
   (`IB_EXT_UP_150` … `IB_EXT_DOWN_200`). A session window (`TRADING_SESSION in ["london","newYork"]`,
   `DAY_OF_WEEK between 1 and 5`) is an ordinary condition; the glosses state the windows.
+- **Volume profile of a period or a session (POC, VAH, VAL)** → native by volume: `DAY_VPOC` / `DAY_VVAH` / `DAY_VVAL`,
+  and the same three under `PRIOR_DAY_`, `WEEK_`, `PRIOR_WEEK_`, `MONTH_`, `PRIOR_MONTH_`, `ASIA_`, `LONDON_`,
+  `NEW_YORK_` and each session's `PRIOR_<S>_`. The profile by time (TPO) is the same list as `_TPO_POC` / `_TPO_VAH` /
+  `_TPO_VAL`, a day's as `TPO_POC` and `PRIOR_TPO_POC`. Every period is a UTC one, a week from Monday 00:00. A point of
+  control no later day has traded back to is `NAKED_VPOC_ABOVE` / `_BELOW` by volume and `NAKED_POC_ABOVE` / `_BELOW` by
+  time, each the nearest to price.
 - **The week's or day's high so far — `wkHigh[1]` / `dayHigh[1]`** → native as `WEEK_HIGH` / `WEEK_LOW` (the week
   from Monday 00:00 UTC) and `DAY_HIGH` / `DAY_LOW` (the UTC day), on the strategy's anchor rung. A verb over one
   reads the level as it stood at the previous strategy bar's close, which is Pine's
@@ -116,12 +122,13 @@ rules about the columns themselves, not about porting — they live in the skill
   and a crossing is unreadable on the second hour too. Last week's high is `PWH`. `HIGH @1d` / `@1w` Developing is a
   different read: the forming candle at its own rung, not a level met per strategy bar.
 - **Smart Money Concepts [LuxAlgo] order blocks / BOS pullback to an order block** → the order-block columns are
-  native: `SWING_BULL_OB_TOP` / `_BOTTOM` / `_AGE` (`obBullHi` / `obBullLo` / `obBullAge`), the bearish and internal
+  native: `SWING_BULL_OB_TOP` / `_BOTTOM` (`obBullHi` / `obBullLo`) with their `levelAge` (`obBullHi_age`), the bearish and internal
   twins beside them, at LuxAlgo's settings (`swingLength` 50, `confluenceFilter`, `usedUpOnClose` for "Order Block
-  Mitigation: Close"). Each reads the NEWEST active block of its bias, as LuxAlgo draws them newest first; the pullback
-  is `obBullHi_lvl is "touch_from_above"` after `structEvt is "BOS↑"` (`references/levels.md`, *Order-block
-  pullback*). The ATR(200) behind the high-volatility swap is windowed over 800 bars, so a candle whose range sits at
-  2 × ATR can be read otherwise than on a whole-history chart.
+  Mitigation: Close"). Each reads the NEWEST active block of its bias, as LuxAlgo draws them newest first, or with
+  `pickNearest` on (`obBullLo_near`) the one nearest the bar's open, which a stop under a block reads; the pullback is
+  `obBullHi_lvl in ["touch_from_above","reject_from_above"]` after `structEvt is "BOS↑"` (`references/levels.md`,
+  *Order-block pullback*). The ATR(200) behind the high-volatility swap is windowed over 800 bars, so a candle whose
+  range sits at 2 × ATR can be read otherwise than on a whole-history chart.
 - **Smart Money Concepts [LuxAlgo] strong / weak high and low, premium / discount zones** → native: `SWING_RANGE_HIGH` /
   `_LOW` (`structRngHi` / `structRngLo`) are the script's trailing top and bottom at its swing length 50, as it draws them on
   each bar, and `SWING_RANGE_POSITION` (`structRngPos`) the close between them, 0 to 100. The script's `Strong Low` is the low
@@ -131,14 +138,16 @@ rules about the columns themselves, not about porting — they live in the skill
   ta.atr(144) * k`) → `minGapAtr` on a structure-zone column (`zones_gap0.5…`). The platform's ATR length is 200, so a gap near
   the threshold can be judged otherwise.
 - **ICT / SMC (fair value gaps, order blocks)** → `STRUCT_ZONES` is the native fair value gap engine:
-  `zones_htf_support_type` (`bullish FVG`), `zones_htf_support_dist between 0 1.5`, `_age_bars gte 3`, HTF bias
+  the nearest bullish gap below price is `ZONE_SUPPORT_HIGH` / `_LOW` (`zoneSupHi_htf` / `zoneSupLo_htf`): inside it or
+  at most 1.5% above is `dist_zoneSupHi_htf lte 1.5` with `dist_zoneSupLo_htf gte 0`, `zoneSupHi_htf_age gte 3`, HTF bias
   required via `MAalign_htf`. Its order block is the structure-break one above. A killzone is native in New York time,
   daylight saving followed: `KZ_<W>_ACTIVE` (`inside` / `outside`), its running `KZ_<W>_HIGH` / `_LOW`, the
-  previous instance's `KZ_<W>_PRIOR_HIGH` / `_PRIOR_LOW` and their `_SWEPT` flags, for `ASIA`, `LONDON`, `NY_AM`,
-  `SILVER_BULLET_AM`, `NY_LUNCH` and `NY_PM` (`kzLonPLoSwept is "swept"`). A sweep of a previous UTC trading
-  session's extreme is `PRIOR_<S>_HIGH_SWEPT` / `_LOW_SWEPT`. Event *sequencing* is an entry condition's root **In order** (`op: "SEQUENCE"`,
+  previous instance's `KZ_<W>_PRIOR_HIGH` / `_PRIOR_LOW`, for `ASIA`, `LONDON`, `NY_AM`,
+  `SILVER_BULLET_AM`, `NY_LUNCH` and `NY_PM`. A sweep of one, or of a previous UTC trading session's extreme
+  (`PRIOR_<S>_HIGH` / `_LOW`), is its `levelState` on 1h bars or finer (`kzLonPLo_state is "swept"`): a wick beyond it since it
+  formed, and the last close back; its `sweepExtreme` (`kzLonPLo_sweep`) is the price a stop goes beyond. Event *sequencing* is an entry condition's root **In order** (`op: "SEQUENCE"`,
   `within` bars — see `## Conditions` in the skill body): sweep → displacement → return to the zone is
-  `In order within 12 [ PRIOR_ASIA_LOW_SWEPT step, DISPLACEMENT is "up" step, the zone-touch step ]`, each
+  `In order within 12 [ pAsiaLo_state is "swept" step, DISPLACEMENT is "up" step, the zone-touch step ]`, each
   step one bar's reading. `DISPLACEMENT` (`dsp`) reads `up` when the bar's body is more than 1.5 × its own ATR and at
   least 60% of its range; `DISPLACEMENT_FVG` (`dspFvg`) is the stricter step, published on the next bar once that bar
   confirms a fair value gap the same way. Another multiple or body share is a condition on `bodyAtr` (the signed body in
@@ -150,16 +159,22 @@ rules about the columns themselves, not about porting — they live in the skill
   `nyCashPLo`) are the most recent cash open's high and low (every day, as on a TradingView chart, the last one
   that held a bar: on BTC a Monday pre-open read gives Sunday's; filter on `DAY_OF_WEEK` for weekdays), read from
   10:00 ET, with
-  `NY_CASH_OPEN_PRIOR_HIGH_SWEPT` / `_LOW_SWEPT` and `NY_CASH_OPEN_ACTIVE`. The windows read finished 30m bars,
+  `NY_CASH_OPEN_ACTIVE` and their `levelState` (`nyCashPHi_state`). The windows read finished 30m bars,
   so a range moves at each 30m close; a breakout is `CLOSE` `spread` against `NY_CASH_OPEN_PRIOR_HIGH` at the anchor.
+  **The 15-minute range (09:30–09:45 ET)** is `NY_OR15_PRIOR_HIGH` / `_PRIOR_LOW`, read from 09:45 ET off 15m bars; a
+  close above it is `CLOSE` `spread` against `NY_OR15_PRIOR_HIGH` (`close_nyOr15PHi_spread gt 0`). Its sweep is
+  `nyOr15PHi_state` on 15m bars or finer, and it has no average.
+- **New York midnight open and 09:30 open** (ICT's true day open: premium above it, discount below) →
+  `NY_MIDNIGHT_OPEN` and `NY_CASH_OPEN_PRICE` are the open prices at 00:00 and 09:30 ET, held from 00:15 and 09:45 until
+  the next day's. Discount to the midnight open is `CLOSE` `spread` against it (`close_nyMidnightOpen_spread lt 0`).
 - **Opening range versus its average** (an IVB-style narrow or wide day: `ta.sma(range, N)` over each session's stored
   09:30–10:00 ET range, today left out) → `NY_CASH_OPEN_RANGE_VS_AVG` (`nyCashRngVsAvg`) is the most recent cash
   open's range as a % gap from the mean range of the N cash opens before it; a narrow day is
   `nyCashRngVsAvg < -50`, a wide one `> 50`. Set N with `windowInstances` (default 20, 2 to 30; the header gains
   `_n<N>`, e.g. `nyCashRngVsAvg_n10`). `NY_CASH_OPEN_RANGE_VS_MEDIAN` compares with the median instead, and
   `NY_CASH_OPEN_AVG_RANGE` / `_MEDIAN_RANGE` / `_AVG_RANGE_PCT` read the average itself in price or as a percent of
-  the low. A cash open the coin did not trade is not counted; each reads `null` until N earlier cash opens are in the
-  bars read.
+  the low. A cash open the coin did not trade is not counted; each reads as not enough history until the bars held
+  reach N earlier cash opens.
 - **Pivot highs / lows, HH-HL structure and break of structure** (`ta.pivothigh(left, right)` /
   `ta.pivotlow(left, right)`) → `SWING_FRACTAL_HIGH` / `SWING_FRACTAL_LOW` are the native swing levels and
   `SWING_FRACTAL_LABEL` the structure label (`HH`/`HL`/`LH`/`LL`/`none`) — see `## Swing structure` in
@@ -214,7 +229,7 @@ rules about the columns themselves, not about porting — they live in the skill
   pivots) → `LIQUIDITY_POOL_ABOVE` / `LIQUIDITY_POOL_BELOW` (`poolAbove` / `poolBelow`) are native. A
   one-candle sweep is `poolAbove_lvl is "reject_from_below"`, mirrored with `poolBelow_lvl is
   "reject_from_above"`. A sweep over two bars — the outbreak's close retires the pool, the next close
-  comes back — is `poolAboveRecl is "true"` (`poolBelowRecl`), and the retired pool itself is
+  comes back — is `poolAboveRetired_state is "swept"` (`poolBelowRetired_state`), and the retired pool itself is
   `poolAboveRetired` / `poolBelowRetired`, a level a retest reads with `levelInteraction`. Whole
   conditions: `levels.md`, *Candle at a swing and liquidity-pool sweeps*.
 - **Chaikin Money Flow** (TradingView's built-in "Chaikin Money Flow" script, length 20; Pine has no

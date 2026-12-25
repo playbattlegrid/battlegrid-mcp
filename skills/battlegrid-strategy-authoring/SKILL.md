@@ -109,12 +109,14 @@ anywhere; if the two ever disagree, you have created the exact ambiguity this st
 `get_strategy_section_template`.
 
 `list_strategy_vocabulary` browses one `category`, or searches with `query` — words that must all
-appear in a metric's key, name, description or family, across every family unless you also name a
-`category`. Search by the words the catalog uses (`rsi`, `support`, `relative volume`); a word no
-metric uses matches nothing, so try fewer or plainer words. A family too large to return whole
-refuses with `nextAct: narrow`: read it again with a `query`. The tools that take a metric accept a
-plain key and refuse one the catalog lacks, naming the nearest keys — take the key from the
-vocabulary, never from memory.
+appear in a metric's key, name or description or in its study's name, across every family unless you
+also name a `category`. A search returns only the studies and indicators that hold a metric it found,
+and an indicator it names itself (`wma`). Search by the words the catalog uses (`rsi`, `support`,
+`volume profile`); a word no metric uses matches nothing, so try fewer or plainer words. Every family
+can be read whole; a wide search, or an account's many saved sections, can still pass the result cap
+and refuse with `nextAct: narrow`: name more words, or a `query` beside the `category`. The tools that
+take a metric accept a plain key and refuse one the catalog lacks, naming the nearest keys — take the
+key from the vocabulary, never from memory.
 
 The player's own saved sections are listed among the vocabulary's templates as `kind: "saved"`.
 When the player names one, fetch it with `get_strategy_section_template` and place its title, note,
@@ -188,6 +190,15 @@ question you would otherwise guess — and a refusal you would otherwise earn:
   `levelInteraction` over a level with its one TOUCH tolerance, `buffer` or `touchAtr`, and the pattern, gap, run and price-source
   metrics. A level BREAK is a `distance` crossing over the same level, never a `levelInteraction`
   label.
+- **What price has done to a level since it formed is five transforms**: `levelState` (`untested`, `tested`, `swept`,
+  `broken`), `levelTouches`, `levelAge`, `sweepExtreme` (the price a stop goes beyond) and `nearestLevel` (the nearest of
+  up to eight levels on one `side`, a target). `get_metric_construction_hints` says which of them a metric takes, and a level
+  that has no record is refused with its reason. The columns, the stop and the target are in the `strategy-examples` skill,
+  whose index routes to *What price has done to a level*.
+- **Who was the aggressor at a level is `levelFlow`**, on the same levels: from −100, all taker selling, to 100, all taker buying,
+  over what traded within `bandBps` of the level (10; 5 to 50 in steps of 5) in the last `window` bars (6). It is `null` when nothing traded
+  there. While a 1m bar of the window is not held it is insufficient history, and while one that traded there has no buy and
+  sell split its trades were missed: either way it is not known, so its clause is unresolved.
 - **Swing structure is its own section.** Swing highs and lows, the `HH`/`HL`/`LH`/`LL` label and the
   break-of-structure recipes are in the `strategy-examples` skill's **Swing structure** section.
 - `get_strategy_column_contract` → `outputs[].conditionOperators`. An empty array means that
@@ -263,20 +274,24 @@ question you would otherwise guess — and a refusal you would otherwise earn:
   level, the pending levels `INTERNAL_PENDING_HIGH`/`_LOW` and `SWING_PENDING_HIGH`/`_LOW`, the swing range
   `SWING_RANGE_HIGH`/`_LOW` and `SWING_RANGE_POSITION`, `EQH`, `EQL`,
   the equal-pivot levels `EQH_LEVEL`, `EQL_LEVEL`, and the liquidity pools `LIQUIDITY_POOL_ABOVE`/`_BELOW` with
-  their `_INTACT`, `_TOUCHES`, `_AGE`, `_RETIRED` and `_RECLAIMED`) declare their own knobs, each served with its `bound`: `swingLength` (`depth`,
+  their `_RETIRED` twins) declare their own knobs, each served with its `bound`: `swingLength` (`depth`,
   default 50, minimum 10, maximum 100), `confluenceFilter` (`flag`, internal structure only), `equalBars` (`depth`,
   default 3) and `equalThreshold` (`range`: stage exactly one of the served steps, 0 to 0.5 by 0.1).
   Leave a knob off at its default. They read `null` until the column's bars prove a value, so a
-  short history reads more `null`. A trend reads `bullish` or `bearish`. A pending level is the active, not-yet-crossed high or low (`null` from the bar after a close crosses it); an equal-pivot level is the newer pivot of the latest pair that read equal, held until the side's next equal-length pivot (`EQH`/`EQL` reads true only on the deciding bar), and takes `equalBars` and `equalThreshold`. The swing range trails the highest high and lowest low since the latest swing high and swing low (a side resets only when a new pivot is recorded on it, never on a break); `SWING_RANGE_POSITION` is the close's place in it, 0 at the low and 100 at the high, and its `classifyZone` reads `discount` below 47.5, `equilibrium` to 52.5 and `premium` above. The low is the strong low and the high the weak high while the swing trend one bar back (`SWING_STRUCTURE_TREND` at `offset` 1) is `bullish`, and the reverse while it is `bearish`. A stop or target takes either extreme; `distance` and `levelInteraction` refuse them, because each holds its own bar's high or low. All three take `swingLength`. A liquidity pool is the nearest equal-high (above) or equal-low (below) pivot no close has gone beyond yet, several kept at once: `_INTACT` reads false on the bar whose close retires it, `_TOUCHES` counts the later bars whose `levelInteraction` against it is a touch or reject (at exact contact, in practice the wick sweeps it survived, so `poolBelowTouch lte 1` on a sweeping bar is its first sweep), `_AGE` counts the bars since it formed (0 on the bar that confirms it, `equalBars` bars after the newer pivot; it restarts with the nearest pool and is never below `_TOUCHES`), `_RETIRED` is the pool the previous bar's close retired (on the next bar only, a level the level verbs take) and `_RECLAIMED` reads true when this bar's close is back at or inside it; they take `equalBars` and `equalThreshold`. They never take `rank`, `relativeTo` or a depth-bounded window (an average or a statistic), and the server computes them over the column's own bars at every setting. A condition over one still holds, runs an In order sequence or reads a prior bar inside the 200-bar look-back reserve: its `conditionHold.maxWindow` serves 199 for a value and 198 for a `levelInteraction` at the defaults, less at a deeper knob set, where an authored swing pair holds Once.
-- The order blocks (`INTERNAL_BULL_OB_TOP`/`_BOTTOM`/`_AGE`, `INTERNAL_BEAR_OB_*`, `SWING_BULL_OB_*`,
+  short history reads more `null`. A trend reads `bullish` or `bearish`. A pending level is the active, not-yet-crossed high or low (`null` from the bar after a close crosses it); an equal-pivot level is the newer pivot of the latest pair that read equal, held until the side's next equal-length pivot (`EQH`/`EQL` reads true only on the deciding bar), and takes `equalBars` and `equalThreshold`. The swing range trails the highest high and lowest low since the latest swing high and swing low (a side resets only when a new pivot is recorded on it, never on a break); `SWING_RANGE_POSITION` is the close's place in it, 0 at the low and 100 at the high, and its `classifyZone` reads `discount` below 47.5, `equilibrium` to 52.5 and `premium` above. The low is the strong low and the high the weak high while the swing trend one bar back (`SWING_STRUCTURE_TREND` at `offset` 1) is `bullish`, and the reverse while it is `bearish`. A stop or target takes either extreme; `distance` and `levelInteraction` refuse them, because each holds its own bar's high or low. All three take `swingLength`. A liquidity pool is the nearest equal-high (above) or equal-low (below) pivot no close has gone beyond yet, several kept at once. Its `levelState` reads `broken` on the bar whose close retires it and `swept` once a wick has gone beyond it and closed back; its `levelTouches` counts the bars that traded to it since it formed, so `poolBelow_touches lte 1` on a sweeping bar is its first sweep; its `levelAge` counts the bars since it formed (0 on the bar that confirms it, `equalBars` bars after the newer pivot; it restarts with the nearest pool). `_RETIRED` is the pool the previous bar's close retired, on the next bar only, and its `levelState` reads `swept` when this bar's close is back at or inside it; they take `equalBars` and `equalThreshold`. They never take `rank`, `relativeTo` or a depth-bounded window (an average or a statistic), and the server computes them over the column's own bars at every setting. A condition over one still holds, runs an In order sequence or reads a prior bar inside the 200-bar look-back reserve: its `conditionHold.maxWindow` serves 199 for a value and 198 for a `levelInteraction` at the defaults, less at a deeper knob set, where an authored swing pair holds Once.
+- The order blocks (`INTERNAL_BULL_OB_TOP`/`_BOTTOM`, `INTERNAL_BEAR_OB_*`, `SWING_BULL_OB_*`,
   `SWING_BEAR_OB_*`) are the Smart Money Concepts structure-break order blocks: every break of a structure forms a
   block on the candle with the lowest low (bullish) or highest high (bearish) from the broken pivot to the bar before
   the break, its high and low swapped first on a candle whose range reaches 2 × ATR(200); a block is used up by a wick
-  below a bullish block or above a bearish one. Each column reads the NEWEST active block of its structure and bias —
-  not the nearest to price — and still reads it on the bar that uses it up. The top and bottom are levels (the level
-  verbs take them: `obBullHi_lvl is "touch_from_above"` is a pullback into the newest bullish swing block); the age is
-  the bars since its break, a count that never takes `rank` or a trade level. They take `swingLength`, `confluenceFilter`
-  (internal only) and `usedUpOnClose` (on, a close past the far edge uses a block up; the header carries `_close`). They
+  below a bullish block or above a bearish one. Each column reads the NEWEST active block of its structure and bias,
+  and still reads it on the bar that uses it up. The top and bottom are levels (the level
+  verbs take them: `obBullHi_lvl in ["touch_from_above","reject_from_above"]` is a pullback into the newest bullish
+  swing block whose close held at or above its top, and `obBullHi_age` the bars since its break). They take `swingLength`, `confluenceFilter`
+  (internal only), `usedUpOnClose` (on, a close past the far edge uses a block up; the header carries `_close`) and
+  `pickNearest` (`flag`, default false): on, the column reads the block whose near edge is nearest the bar's open, of
+  those formed within the last 1,000 bars, the header carries `_near`, and a stop or target on it picks among the blocks
+  beyond the entry, as on a liquidity pool. Author it for a stop or target; leave it off to follow the block a break just
+  formed. They
   read `null` until the column's bars hold the ATR's 800-bar window behind the block and prove the structure, so a
   weekly column reads none. They are the platform's only order blocks: the structure-zone set (`STRUCT_ZONES`) holds
   fair value gaps alone. A chart draws an order-block top or bottom column as its structure's newest five active
@@ -290,25 +305,51 @@ question you would otherwise guess — and a refusal you would otherwise earn:
   `_gap<k>` (`zones_gap0.5…`, `zoneSupLo_close_gap0.5`); 0 counts every gap. On BTC, ETH and SOL at 4h about
   half of all gaps are under 0.3 × ATR(200), so 0.3 to 0.5 drops the slivers. With either knob off its default the server computes the zones over the column's own
   bars, and a condition over the column reads one bar, as over an authored swing pair.
+- The nearest inverse gap's edges (`INVERSE_GAP_SUPPORT_HIGH`/`_LOW`, `INVERSE_GAP_RESIST_HIGH`/`_LOW`) are a fair
+  value gap a close went through, standing for the other side: a bearish gap closed through is support below. Each is
+  read from the bar after that close until a close goes back through the gap, or 1,000 bars pass. They declare
+  `minGapAtr`, as the structure zones do. A reading needs 1,002 unbroken bars behind it, and 1,800 with a minimum
+  size, so a shorter series reads not enough history.
+- The volume nodes are the prices a volume profile passed quickly (`LVN`) or stayed at (`HVN`): a row lighter, or
+  heavier, than each of the five on both sides of it. `DAY_LVN_ABOVE`/`_BELOW` and `DAY_HVN_*` read the running UTC
+  day, absent for its first hour, `PRIOR_DAY_*` the last finished one. Each is the near edge of the nearest node on
+  its side of the close, so the top of a node below price: to rest a stop behind a heavy price, name the `_BELOW` node
+  and give the stop a buffer. They declare no knob, and a stop or target picks among the nodes beyond the entry.
+- The last move's levels read the volume profile of the stretch between the latest decided swing high and low:
+  `MOVE_VPOC`, `MOVE_VVAH`, `MOVE_VVAL` and the nodes `MOVE_LVN_ABOVE`/`_BELOW`, `MOVE_HVN_ABOVE`/`_BELOW`. They
+  declare the swing pair, `leftBars` and `rightBars` (2/2), and an operand that is a swing level reads the same pair.
+  Widen it for a move worth measuring: at 2/2 most moves are a few bars, and one of fewer than 11 rows has no node. A
+  move is folded from the server's 1m bars and read when it started in the last 2,300 minutes; an older one reads not
+  enough history, so a condition over it decides nothing. A pair decided too late for any move to fit is refused:
+  `rightBars` is at most 37 at `1h` and 8 at `4h`, and `1d` reads none. On a strategy of the column's own timeframe
+  that leaves a hold of 39 closes at `5m`, 12 at `15m` and 2 at `1h`, and one read at `4h`. They never take `rank`,
+  `relativeTo` or a depth-bounded window.
 - The supply/demand levels (`PRIOR_DAY_SUPPLY_EDGE`/`_AVG`/`_WAVG`, `PRIOR_DAY_DEMAND_*`, and the same six for
   `PRIOR_ASIA_`, `PRIOR_LONDON_` and `PRIOR_NEW_YORK_`) declare two knobs, both `range`: `supplyDemandThreshold`
   (default 10, 0 to 100 by 0.5) and `supplyDemandResolution` (default 50, 2 to 500 by 1). Leave each off at its
   default. Off the default threshold the header carries `_vt<p>`, off the default resolution `res<n>`
-  (`pdSupEdge_vt20res100`); a resolution off its default is rebuilt from the server's 1m bars and reads `null` for a
-  window older than two UTC days. A level reads `null` until its window closes.
-- The New York windows (`NY_CASH_OPEN_*` for the 09:30–10:00 ET cash open, `KZ_ASIA_*`, `KZ_LONDON_*`, `KZ_NY_AM_*`,
-  `KZ_SILVER_BULLET_AM_*`, `KZ_NY_LUNCH_*` and `KZ_NY_PM_*` for the killzones) open every day, as on a TradingView
-  chart, and read America/New_York time with daylight saving, off finished 30m bars whatever the strategy's timeframe,
-  at the anchor only. Each window has `_ACTIVE` (`inside` / `outside`), the previous instance's `_PRIOR_HIGH` /
-  `_PRIOR_LOW` and their `_SWEPT` flags (`swept` / `intact`, strict: a touch is not a sweep); each killzone also has its
-  running `_HIGH` / `_LOW`, absent until its first 30m bar finishes. "Previous" is the last instance that held a bar,
-  so on BTC a Monday pre-open read gives Sunday's range; for weekdays only, add a `DAY_OF_WEEK` condition. They declare
-  no knob, except the cash open's five range metrics: `NY_CASH_OPEN_RANGE_VS_AVG` / `_RANGE_VS_MEDIAN` (the previous
+  (`pdSupEdge_vt20res100`). A resolution off its default is rebuilt from the server's 1m bars, of which it always holds
+  the last 2,500, about 41 hours. A window they do not hold whole reads as not enough history, so a condition over it
+  decides nothing. A hold counts back only as far as they prove: one close over the prior day on every timeframe, and on
+  `1h` 11 closes over prior London and 8 over prior Asia or New York. Off-default thresholds keep the full hold. A level
+  reads `null` until its window closes.
+- The New York windows (`NY_CASH_OPEN_*` for the 09:30–10:00 ET cash open, `NY_OR15_*` for its first 15 minutes,
+  `KZ_ASIA_*`, `KZ_LONDON_*`, `KZ_NY_AM_*`, `KZ_SILVER_BULLET_AM_*`, `KZ_NY_LUNCH_*` and `KZ_NY_PM_*` for the killzones)
+  open every day, as on a TradingView chart, and read America/New_York time with daylight saving, off finished 30m bars
+  (`NY_OR15_*` off 15m bars) whatever the strategy's timeframe, at the anchor only. Each window has `_ACTIVE` (`inside` /
+  `outside`) and the previous instance's `_PRIOR_HIGH` / `_PRIOR_LOW`, and each killzone its running `_HIGH` / `_LOW`,
+  absent until its first 30m bar finishes. Whether price has swept a previous high or low is its `levelState`
+  (`kzLonPLo_state is "swept"`, strict: a touch is `tested`), read on bars of 1h or finer (15m or finer for
+  `NY_OR15_*`): on a slower strategy give the column `timeframe: { "abs": "1h" }` (`kzLonPLo_1h_state`). `NY_MIDNIGHT_OPEN` and `NY_CASH_OPEN_PRICE` are the open price at 00:00 and
+  at 09:30 ET, read from 00:15 and 09:45. "Previous" is the last instance that held a bar, so on BTC a Monday pre-open
+  read gives Sunday's range; for weekdays only, add a `DAY_OF_WEEK` condition. They declare no knob, except the cash
+  open's five range metrics: `NY_CASH_OPEN_RANGE_VS_AVG` / `_RANGE_VS_MEDIAN` (the previous
   cash open's range as a % gap from the mean or median range of the N before it, so a narrow opening range is
   `nyCashRngVsAvg < -50`) and `NY_CASH_OPEN_AVG_RANGE` / `_MEDIAN_RANGE` / `_AVG_RANGE_PCT` (the average itself, in price
   or as a percent of the low) declare `windowInstances` (N, `range`, default 20, 2 to 30; header `_n<N>`). The previous
-  cash open is never in its own sample, a cash open the coin did not trade is not counted, and each reads `null` until
-  N earlier cash opens are in the bars read.
+  cash open is never in its own sample, a cash open the coin did not trade is not counted, and each reads as not enough
+  history until the bars held reach N earlier cash opens. A long N shortens the hold a slow strategy can prove, and so
+  do 15m bars (`NY_OR15_*` and the two opens), so read the header's `conditionHold` before holding one on `12h` or `1d`.
 - `MFI14`, `WILLR14`, `CMF20`, `ATR`, `ADX`, `DI_PLUS`, `DI_MINUS` and `VWMA20` declare one knob, `period` (`depth`,
   minimum 2): its served `defaultValue` is each metric's own registered length (14, 14, 20, 14, 14, 14, 14, 20), and
   its `maximum` the largest that fits the readable depth (2,435 for MFI, 2,436 for %R, CMF and VWMA, 308 for the
@@ -430,9 +471,9 @@ targets; and the reachable stop band. Show it
 for an ENTRY change too: under a level trigger each direction's `entry` says where the order rests on that coin now
 (the level, the placed price, its side of price, whether a stop or a limit rests, how far it sits from price in percent
 and in ATR, and how many minutes it stays valid), and the trade is built from that placed price; a verdict that does
-not rest (`WRONG_SIDE` with the side it needed, `LEVEL_UNREAD`, `ATR_UNAVAILABLE`, `ATR_INSUFFICIENT_HISTORY` while the
-coin's ATR is still warming up) means the agent would not place that
-trade on that coin now. An R
+not rest (`WRONG_SIDE` with the side it needed, `LEVEL_UNREAD`, `INSUFFICIENT_HISTORY`, `READ_NEVER_RAN` when a bar the
+level needs is not held, `ATR_UNAVAILABLE`, `ATR_INSUFFICIENT_HISTORY` while the coin's ATR is still warming up) means
+the agent would not place that trade on that coin now. An R
 target there is measured from the bracket's stop; `minRiskRewardRatio` judges the setup's plan risk-reward, stated to
 three decimals. The same holds for a condition: CONDITIONS carries every condition, each with its
 `required` flag and verdict as they stand. Never set `required` or a verdict from memory, and never
@@ -517,8 +558,48 @@ rather than presenting it as healthy.
 - `capital` — each bound agent the drafted stop band would leave unable to place an order, with its
   smallest order against the order floor. Name every one.
 
-There is no backtest here and no expected-frequency figure. Do not imply one. What you have is a
-point-in-time reading, and you say so.
+The review above is a point-in-time reading, and you say so. It states no expected frequency; do not
+imply one. How the draft would have done over past history is a **backtest**, and it is a separate ask.
+
+**Offer a backtest; never start one unasked.** `run_strategy_backtest({ source, coinTicker, rangeFrom,
+rangeTo, notionalUsd, stopSlippageBps, atrDecayMax })` queues one over the draft at its `draftVersion`, or
+over a committed strategy. Ask the player for the range, the size of each trade, the stop slippage and the
+ATR ceiling, and never fill one in for them. It answers with a `runId` at once and the work may take
+minutes, so read `get_strategy_backtest({ strategyId, runId })` when the player asks, not in a loop. A
+player has one run at a time and a daily limit; a refusal's `backtestRefusal.reason` says which stopped it,
+and `HISTORY_NOT_HELD` states the range that is held.
+
+When you report a result:
+
+- **Call it simulated.** It covers one coin, at one stated size. It replays no model step, so it takes every
+  setup the rules allow, and it applies no funding. `notReplayed` lists the rest.
+- **Say `deployedAgentNote` beside the trade count**: a deployed agent does not take every setup a backtest
+  takes.
+- **Fewer than 30 closed trades is a small sample** (`isSmallSample`). Report it, and do not call it an edge.
+- State only the figures served. A null win rate or profit factor has no value; it is not zero.
+- When `replayedFrom.setBy` names a coin, that coin's history begins after the start asked for, so nothing that waits on
+  it could be decided before `replayedFrom.at`. Say so.
+- When `replayedTo.endedBy` names a coin, the run stopped before the end asked for, because that coin's history
+  ends there. Say so.
+- An `UNREADABLE` run was made by an earlier version and can no longer be shown. Offer to run it again.
+- **`parts.heldBack` is the check.** It is the last quarter of the range the run covered, apart from the three
+  quarters before it (`parts.earlier`), so a strategy tuned on the earlier part is checked on bars it was not
+  tuned on. Changing the strategy until the held-back part looks good uses it up: say so when the player starts to.
+  A part with fewer than 30 closed trades tells nothing, whatever its figures.
+- A `REFUSED` run states its `reasons`: the history does not hold what a condition reads, or the run needed
+  more memory than it may use. It says nothing about the strategy.
+
+**To say what a change did, compare two runs; never subtract their figures.**
+`compare_strategy_backtests({ runId, baselineRunId: null })` lists the strategy's other completed runs, each with
+the `differences` that keep it from being compared; with a `baselineRunId` that has none it states both runs'
+figures over the whole range and, in `parts`, over the earlier and the held-back part, the difference in net
+result, and what changed in the strategy. A condition's `reads` names the section of each column it reads: two
+sides worded alike can read two sections. When a run differs, name what does. Only the saved strategy and the
+draft can be run again, so offer that only when both versions are one of them: both have to run, on the same coin
+and inputs, over days that both cover from first to last. An older revision cannot be run again: say so. Read the
+held-back difference before the whole one, and call no version better where `isSmallSample` is true. Where
+`firstDecidedBarAt` differs, the two did not decide on the same bars: say so. A change with `replayed` false moved
+no figure. `parts` null means that a history the strategy reads begins only after the run ended: nothing is held back.
 
 ### 6. Commit — only on the player's approval
 

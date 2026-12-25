@@ -31,7 +31,8 @@ TRUE; it is not a swing pivot's age, which `fractalHiAgo` / `fractalLoAgo` count
 **Absence.** A read that ran and found no value reads FALSE (the skill body, `## Conditions`), so a `NOT`
 over it reads TRUE on a coin with no value — a listing younger than its indicator's warm-up, for one.
 Every recipe that holds a `NOT` therefore sits inside an `ALL` with a member that needs the value, so a
-recipe copied as a required gate reads FALSE, never TRUE, when the value is missing.
+recipe copied as a required gate reads FALSE, never TRUE, when the value is missing. A flow column whose
+trades a venue's feed missed is UNRESOLVED instead, and so is a `NOT` over it; the gate blocks on either.
 
 **Bars since A is under n** — RSI was oversold within the last 5 closes:
 

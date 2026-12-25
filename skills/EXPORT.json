@@ -1,6 +1,6 @@
 {
   "generator": "battlegrid-app/server/scripts/export-mcp-skills.mjs",
-  "contractVersion": "240.0.0",
+  "contractVersion": "260.0.0",
   "files": {
     "battlegrid-agent-management/SKILL.md": "51d7a1d7be9e68f82f6d8686c405e3bc3ea15f6fab5c76e7faad03fb0a229357",
     "battlegrid-agent-management/references/agent-stage-examples.md": "dffcc353d61dfc7b5bb6a2b3077fc6bf8c760a34c287cafb3b59b99306f24195",
@@ -10,18 +10,19 @@
     "battlegrid-onboarding/SKILL.md": "1b3788babf6ea4ba4de4e7184f9685a476a402f12e827b40f22bf9f661ba408d",
     "battlegrid-radar-deployment/SKILL.md": "b4781f841ba2bcf79e6ed030751486e68a79379ba6af2ac79e74bf1594954a38",
     "battlegrid-radar-deployment/references/radar-stage-examples.md": "32956c61c8c0ec453a006a990d0df5269e283c9863db4d4b1331464db50f4ca9",
-    "battlegrid-strategy-authoring/SKILL.md": "6af7bd7e11ac884a2f0c1b0ef4bfcc94f24020dbfa632f7ad8e9000e42b58520",
-    "battlegrid-strategy-authoring/references/strategy-stage-examples.md": "c9a67390a92666e01158dcc57ef8f507ad68d6a4c7bebfec5379ad8ef9721a54",
+    "battlegrid-strategy-authoring/SKILL.md": "8120a6af3d73d1ab78c7b5875716a80d9f490eb48d13923843307b53b370bfee",
+    "battlegrid-strategy-authoring/references/strategy-stage-examples.md": "9dbca28bc246102ba8d91f4e32a04f5a1e4e30fd4bbfea49d0ce75fc10b7126a",
     "battlegrid-strategy-doctor/SKILL.md": "8f8d33bb3737cb6179f89273f9e23483363fda90e8a19d55f9fb00c9ddafd3bd",
-    "battlegrid-strategy-examples/SKILL.md": "5e52b9bbae7824f122dedc7fc2f6a5b01d5cf1c27a0ab77c54a7b8804844c9b5",
-    "battlegrid-strategy-examples/references/exits.md": "edbdc40bccca6c2c0316c74418f6ab96b48fb6debdc5b1ca1b1779f7d457a157",
-    "battlegrid-strategy-examples/references/levels.md": "4e52957d54b99fa137245d14cc12f1a3c079366f4bce497a3eac9a672de77869",
-    "battlegrid-strategy-examples/references/playbooks.md": "b32f1aedc0a1495d3055ec11ccba3adbfa280e8d93167a5411212e97a15ae7cd",
-    "battlegrid-strategy-examples/references/recipes.md": "be4ba4bf88a12897a6719c9a19128fcae52ecd1463c6f4be877cb6149440d8c7",
-    "battlegrid-strategy-examples/references/timing.md": "e6357b188d8c1e9f798b44861d926b24dff596062dcce6a1d8b2da0dde7829a8",
-    "battlegrid-strategy-examples/references/tradingview-ports.md": "744a45a075806945c9ebb2f4e85c18cb4ffb7ccdd95e07d9ea46c1c293a747dd",
+    "battlegrid-strategy-examples/SKILL.md": "0b96f1de177ea5db68cc565bac7d0c93afb720e6cd46c0421a37c5f78165cf2b",
+    "battlegrid-strategy-examples/references/exits.md": "11f85351218152cd2926da5408375f74b0f61b156e4d93258bb6751c5dbe6a27",
+    "battlegrid-strategy-examples/references/levels.md": "451f7876fd7a64318a36b66fbea7edcc1df782accc08c07d9c83e672f3599469",
+    "battlegrid-strategy-examples/references/playbooks.md": "30a13ce63a1f0a0140e06b83aaac2487f6b2187c8f0e7460ae9c7f9fe7d7166e",
+    "battlegrid-strategy-examples/references/recipes.md": "522abcaa412b56e83a7d537dedbc965cb09c9e67405e7aed2aff80ad0220f263",
+    "battlegrid-strategy-examples/references/timing.md": "26857d47d8e140cc027b118a1fcf2e9e127ab85aa59197adfb9f129c5f2f6807",
+    "battlegrid-strategy-examples/references/trader-setups.md": "ae5aa5c7d91c301939de24c3090a6c3a5f73379ff3fea3ea2510d2cbfda4a6e4",
+    "battlegrid-strategy-examples/references/tradingview-ports.md": "dfa8c975a290a7097eb696bf90d617f5379fa085a71b8cad2775939f1640e371",
     "battlegrid-trade-analysis/SKILL.md": "cf0b5a026edb2d34473df90d2473e2f14324ca9371628365bd74c72a1c3d15fa",
-    "battlegrid-trade-arena/SKILL.md": "8a9eedbf3cea89ad5985332874dbb0ccce7717d1478d5509fba6d4cc78fce5c6",
+    "battlegrid-trade-arena/SKILL.md": "1bcd6655fa03f6dd39ef3e89a06484edae25ce1487cc5b515dbc1c21820abdb8",
     "battlegrid-trade-proposal/SKILL.md": "04b5e555d307cb9d4c1d5c84e2ade27b38b1a3f964e7225aebb3fc2adae7691e"
   }
 }

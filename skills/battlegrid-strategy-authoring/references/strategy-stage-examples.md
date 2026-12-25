@@ -6,7 +6,8 @@ inside `axes`. Every example below is checked in CI against the live
 current.
 
 These examples show the input's shape and the small axes. A full composition (report sections, conditions, trade
-levels) is in `strategy-examples`' playbooks, which have their own compile gate.
+levels) is in `strategy-examples`: its playbooks, which have their own compile gate, and its trader setups, each one
+the complete input of a create.
 
 Every `<UPPER_SNAKE>` value is a placeholder: `<STRATEGY_ID>` is the id a read returned. Never send a placeholder as
 written, and never invent an id. `draftVersion` is the version `get_strategy_draft` returned: 0 when there was no
@@ -70,7 +71,7 @@ runner plan (half at 2R, the rest trailed towards 6R — it pays 2R: the trail o
         "SHORT": {
           "stop": {
             "kind": "LEVEL",
-            "level": { "metric": "DONCHIAN_UPPER", "timeframe": { "rel": "anchor" }, "bars": null, "offset": 0, "knobs": {}, "windowExtreme": null },
+            "level": { "metric": "DONCHIAN_UPPER", "timeframe": { "rel": "anchor" }, "bars": null, "offset": 0, "knobs": {}, "derivation": null },
             "bufferAtrMultiple": 0.25
           },
           "exitPlan": {
