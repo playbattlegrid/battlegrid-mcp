@@ -107,6 +107,74 @@ active lineup became a play order of one, and it is the last choice where it hel
 - A blocker on the lineup in play no longer leaves the player out of the match by itself: the bell passes that lineup over
   and tries the next. A player is left out when every lineup tried holds a blocker, or when the wallet does.
 
+## Contract history — v250.1 (one vocabulary for price levels, volume profiles and order flow)
+
+**v250.1 is MAJOR for a strategy: metrics are renamed and retired, a level reference has a new field, and some requests an
+earlier contract accepted are refused.** What price has done to a level is now one set of transforms over every level, so
+"swept yesterday's low" and "swept the London low" are the same question of two levels. Saved strategies, open drafts and
+rule sets were converted by BattleGrid when it went live, on 25 December 2026. No tool is added or removed by this change.
+
+### Renamed — an old name is refused
+
+| Was | Is now | Header |
+|---|---|---|
+| `TPO_VPOC`, `TPO_VVAH`, `TPO_VVAL` | `DAY_VPOC`, `DAY_VVAH`, `DAY_VVAL` | `tpoVPOC` is `dVPOC` |
+| `PRIOR_TPO_VPOC`, `PRIOR_TPO_VVAH`, `PRIOR_TPO_VVAL` | `PRIOR_DAY_VPOC`, `PRIOR_DAY_VVAH`, `PRIOR_DAY_VVAL` | `pTpoVPOC` is `pdVPOC` |
+
+They always measured volume. The levels are the ones they were.
+
+### Retired — what to read instead
+
+- **32 metrics that each answered one question about one kind of level:** a pool's `_INTACT`, `_TOUCHES`, `_AGE` and
+  `_RECLAIMED`, an order block's `_AGE`, and the `_SWEPT` flag of each previous session's and New York window's high and low.
+  Read the level itself under a transform: `PRIOR_ASIA_LOW` with `levelState`, `LIQUIDITY_POOL_BELOW` with `levelTouches`.
+- **`nearestZoneType`, `nearestZoneRange`, `nearestZoneDist` and `nearestZoneAge`:** read `ZONE_SUPPORT_HIGH`,
+  `ZONE_SUPPORT_LOW`, `ZONE_RESIST_LOW` and `ZONE_RESIST_HIGH` with `value`, `distance` and `levelAge`. The distance is signed
+  inside the zone, where the retired one read 0.
+- **`windowExtreme` on a level reference** is replaced by `derivation`: `null`, or an object whose `kind` is `windowExtreme`,
+  `sweepExtreme` or `nearestLevel`. A reference that still sends `windowExtreme` is refused.
+- **The `vwapProfile` family** is split into `vwap` and `profile`, and the floor pivots move from `levels` to `pivots`.
+- **`transformIds` on a `list_strategy_vocabulary` metric** is replaced by `transformSet`, an index into the answer's
+  `transformSets`.
+
+### New transforms
+
+- **`levelState`** (`untested`, `tested`, `swept`, `broken`), **`levelTouches`**, **`levelAge`** and **`sweepExtreme`** read what
+  price has done to a level since the bar that formed it. A stop can rest beyond a sweep.
+- **`nearestLevel`** is the nearest of two to eight levels on one side of price. A target can be the nearest of several.
+- **`levelFlow`** is who was the aggressor at a level: bought less sold, as a percentage of what takers traded within `bandBps`
+  of it.
+
+### New metrics
+
+- The volume profile of the week, the month and each trading session, and each session's time profile, current and previous.
+- A day's low- and high-volume nodes (`DAY_LVN_ABOVE`, `PRIOR_DAY_HVN_BELOW` and their siblings).
+- The volume profile of the last price move (`MOVE_VPOC` and its siblings), and inverse fair value gaps
+  (`INVERSE_GAP_SUPPORT_HIGH` and its siblings).
+- New York's midnight open, cash-open price and 15-minute opening range.
+- Large taker orders by side and size, from `LARGE_BUY_VOL_50K` to `LARGE_SELL_VOL_1M`, in US dollars.
+
+### Rejected input — a call an earlier contract accepted is refused
+
+- A draft that moves only its main `timeframe` is held to every rule its report is. It was judged only when the report was sent.
+- A structure-zone edge at a timeframe of which one strategy bar holds 24 bars or more, `5m` on a `4h` strategy for one. The
+  refusal names the timeframes that work.
+- Holds on supply/demand levels off the default resolution, and on New York range averages, are as long as the stored bars
+  prove. Read each header's `conditionHold`.
+
+### Changed values — the same schemas serve a different value
+
+- **Missing data is no longer a fact.** A condition over trades a feed missed, or over a level one of whose bars is missing, is
+  `UNRESOLVED`, and so is its negation. It read `FALSE`, and its negation `TRUE`. A stop, target or entry on such a level is
+  refused with `READ_NEVER_RAN`.
+- **A fair value gap** needs its middle candle to close through the first candle's extreme.
+- **A vocabulary search** returns what it found, not every member of the families it touched. "volume profile" answers, where it
+  was refused as too large.
+
+### Changed text
+
+- The `strategy-examples` skill gains whole setups after public traders, each the complete input of `stage_strategy_draft`.
+
 ## Contract history — v230 (a report section can read a coin pair)
 
 **v230 is MAJOR: a custom section has a new required field, `quoteTicker`, so a section an earlier contract accepted is
