@@ -1,6 +1,8 @@
 # AGENTS.md — BattleGrid MCP Server
 
-Machine-readable agent discovery file for `@battlegrid/mcp-server` (thin stdio proxy to BattleGrid's remote MCP server).
+BattleGrid is a platform for building AI trading agents and checking every decision they make.
+
+This is the machine-readable discovery file that tells an agent how to connect to it, through `@battlegrid/mcp-server` (a thin stdio proxy to BattleGrid's remote MCP server) or to the remote server directly.
 
 ## Platform
 

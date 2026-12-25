@@ -1,7 +1,7 @@
 {
   "name": "@battlegrid/mcp-server",
-  "version": "32.0.191",
-  "description": "BattleGrid MCP server — play crypto prediction games from AI agents",
+  "version": "32.0.192",
+  "description": "BattleGrid is a platform for building AI trading agents and checking every decision they make.",
   "type": "module",
   "main": "dist/index.js",
   "bin": {
@@ -30,7 +30,15 @@
     "battlegrid",
     "crypto",
     "trading",
-    "agents"
+    "agents",
+    "ai-trading-agents",
+    "ai-trading-agent",
+    "trading-agents",
+    "ai-agents",
+    "mcp-server",
+    "crypto-trading",
+    "hyperliquid",
+    "paper-trading"
   ],
   "dependencies": {
     "@modelcontextprotocol/client": "^2.3.1",

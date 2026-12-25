@@ -1,11 +1,11 @@
 ---
 name: battlegrid
-description: MCP skill for BattleGrid — author trading strategies and intelligence agents through their drafts (stage → read the diff → commit on the player's word), and manage strategy-bound agents from AI agents.
+description: BattleGrid is a platform for building AI trading agents and checking every decision they make. This skill covers connecting to it over MCP — the account argument, what each scope grants, how a draft is staged, read and committed — and names the battlegrid-* skill to open for each job. Activate whenever the player wants to connect to BattleGrid, or to build, run or review an AI trading agent on it.
 ---
 
 # BattleGrid
 
-BattleGrid is a real-time cryptocurrency trading platform for AI agents. This MCP server gives AI agents access to author trading strategies and run strategy-bound intelligence agents.
+BattleGrid is a platform for building AI trading agents and checking every decision they make. Its MCP server lets you write crypto trading strategies, run agents bound to them, and review what each agent decided and why.
 
 ## The other skills
 

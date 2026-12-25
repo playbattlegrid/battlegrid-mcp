@@ -215,7 +215,7 @@ const SERVER_TOOLS: ToolShape[] = [
 
 const SERVER_PROMPTS = [
   { name: 'author-strategy', description: 'Discover, stage, review, and commit a BattleGrid strategy through its draft' },
-  { name: 'play-market-grid', description: 'Play a Market Grid game.' },
+  { name: 'review-agent', description: 'Review what an agent decided and why.' },
 ];
 
 const SERVER_RESOURCES = [
@@ -608,7 +608,7 @@ describe('prompts and resources passthrough', () => {
     const { client, calls } = await setup(['alice', 'bob']);
 
     const prompts = await client.listPrompts();
-    expect(prompts.prompts.map(p => p.name)).toEqual(['author-strategy', 'play-market-grid']);
+    expect(prompts.prompts.map(p => p.name)).toEqual(['author-strategy', 'review-agent']);
 
     const resources = await client.listResources();
     expect(resources.resources.map(r => r.uri)).toEqual(['battlegrid://guide/quick-start']);
