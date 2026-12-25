@@ -40,6 +40,16 @@ Seeing package `31.x` alongside handshake `battlegrid@33.x` — the package **be
 
 **What this changes for you:** nothing about how you call anything. Upgrading the package no longer waits on a server deploy, and a server deploy no longer strands you on a package that names the wrong contract — reconnect and the announcement follows. **Contract breaking-change notes are no longer keyed to package versions**, since a contract move is no longer a release here; the v11-and-earlier notes below are kept as history, and the live vocabulary is always discovery.
 
+## Contract history — v259 (a medal for the last player of a paid league)
+
+**v259 is MAJOR: a served vocabulary gains a member, which a strict client cannot parse.**
+
+### Widened enum — a decoder must tolerate a new member
+
+- `code` gains `league-survivor` on **`get_trade_arena_player_medals`** and **`get_trade_arena_match_medals`**, which share
+  the list. It is of the family `HOSTED` and given once, at Legendary: for playing the last round of a league with an entry
+  fee and three Veterans in it besides the player. It names no match, so **`get_trade_arena_match_medals`** never serves it.
+
 ## Contract history — v258 (Trade Arena lineups are a play order)
 
 **v258 is MAJOR: one tool replaces another, and a lineup save an earlier contract accepted is refused.** A player's saved
@@ -106,6 +116,52 @@ active lineup became a play order of one, and it is the last choice where it hel
   Add it to the order with **`set_trade_arena_play_order`**.
 - A blocker on the lineup in play no longer leaves the player out of the match by itself: the bell passes that lineup over
   and tries the next. A player is left out when every lineup tried holds a blocker, or when the wallet does.
+
+## Contract history — v254 (medals for agents, and one list of medals for players)
+
+**v254 is MAJOR: a player's medals changed shape, and agents earn medals of their own.** A medal is one entry of a list the
+server owns, with up to four steps, in place of one row for each threshold. Medals come from the Trade Arena alone: a paper
+trade or a live trade earns none. An agent earns its medals for how it trades, and the player who owns it keeps them when the
+agent is archived. This entry covers every medal change from v235 to v254, so an older client can go straight to it.
+
+### Added tools — each `mcp:read`
+
+- **`get_trade_arena_agent_medals({ agentId })`** serves the medals a published agent holds: each one's highest step,
+  where the agent stands in words (`standing`) and the `next` step, and the monthly `crowns` recorded for it.
+- **`get_trade_arena_agent_medal_collection({ playerUserId? })`** serves every agent medal once, with the best step any of a
+  player's agents holds and the agent that won it (`best.wonBy`). For a combo, `firstWonBy` is the first agent anywhere to
+  win with it. Without `playerUserId` it is the caller's own collection.
+- **`get_trade_arena_crown_board({ year?, month? })`** serves a month's twelve technique crowns: the board's `state`, and
+  each crown with its `holder` or, where it has none, the reason in `vacancy`. Send `year` and `month` together or not at all.
+
+### Reshaped output — keys a client must stop reading
+
+- **`get_trade_arena_player_medals`** serves each medal once.
+  - `code` replaces `id` and `slug`.
+  - `steps` lists every step. `rarity`, `rarityLabel` and `earnedAt` are of the highest step held, and `null` when none is.
+  - `next` is the first step not held, with `progress` in words and `percentComplete`.
+  - `families` replaces `categorySummaries`.
+  - A `displayedMedals` row carries `code`, `name`, `rarity` and `rarityLabel` alone.
+- **`get_trade_arena_match_medals`** serves one row for each step the match gave. `code`, `rarity`, `rarityLabel` and `goal`
+  replace `id`, `earningSummary` and `imageUrl`.
+
+### Widened output
+
+- `once`, on both player tools, says that a medal is given once. It has one step, and its `next` is `null` whether it is held
+  or not. So a `null` `next` alone does not mean that every step is held: read `isEarned`.
+- On **`get_trade_arena_player_medals`**, `number` is a limited medal's place among its awards, and `availability` says
+  whether a match to come can still earn it. Both are `null` for a medal without a limit.
+- On the two agent tools, `onceRarity` is the one rarity of a medal given once, and `null` for every other.
+- In the collection, a family's `totalCount` is `null` for `COIN` and `SET_OF_THREE`. Their medals are listed only once won,
+  and `totalMedals` leaves them out.
+
+### Widened enums — a decoder must tolerate new members
+
+- `rarity` gains `GOLD`, above `LEGENDARY`. No agent's medal is gold.
+- A player's medal is of the family `CAREER`, `PROMOTIONS`, `BUILDER`, `GLORY`, `JACKPOTS`, `HOSTED`, `COMMUNITY` or
+  `SPECIAL`. `HOSTED` holds what only a match that a player hosts can give.
+- An agent's medal is of the family `TECHNIQUE`, `COMBO`, `SETUP`, `EXIT`, `MARKET`, `TIMEFRAME`, `MOMENT`, `TEAMWORK`,
+  `COIN` or `SET_OF_THREE`. A coin's medal has the code `coin:<ticker>`, so a list of codes is never complete.
 
 ## Contract history — v250.1 (one vocabulary for price levels, volume profiles and order flow)
 
