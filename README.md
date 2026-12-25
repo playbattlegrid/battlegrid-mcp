@@ -43,9 +43,10 @@ Seeing package `31.x` alongside handshake `battlegrid@33.x` — the package **be
 **v253 is MAJOR: one tool replaces another, and a lineup save an earlier contract accepted is refused.** A player's saved
 lineups in an arena are a play order: at each opening bell the first lineup that qualifies for the match plays, and one
 lineup at most. One of them may also be named the last choice: it plays when none qualifies, unless none of its agents
-could trade in the match. With none named, the player sits the match out and pays nothing. What happens when a lineup falls short is no longer a setting of each lineup. An
-override's lineup is tried first, then the play order. Each player's active lineup became a play order of one, and it is
-the last choice where it held `ENTER_ANYWAY`. A second lineup's `whenShort` was not carried over.
+could trade in the match. With none named, the player sits the match out and pays nothing. What happens when a lineup
+falls short is no longer a setting of each lineup. An override's lineup is tried first, then the play order. Each player's
+active lineup became a play order of one, and it is the last choice where it held `ENTER_ANYWAY`. A second lineup's
+`whenShort` was not carried over.
 
 ### Retired tool — absent from discovery, refused if called
 
@@ -77,14 +78,17 @@ the last choice where it held `ENTER_ANYWAY`. A second lineup's `whenShort` was 
 - An `enlistment` no longer serves `activeLineupId`. It serves `playOrder`, `lastChoiceLineupId` and `revision`, on
   **`get_trade_arena_lineup`**, **`set_trade_arena_standing_entry`** and **`set_trade_arena_lineup_override`**.
 - **`get_trade_arena_lineup`** serves a lineup's `terms` in place of `selection`, and no `activeLineupName`. Its
-  `savedLineups` list the play order first and in order: each row serves `place`, `isLastChoice` and `blocker`, and no
-  `isActive` or `whenShort`.
+  `savedLineups` list the play order first and in order: each row serves `place` and `isLastChoice`, and no `isActive` or
+  `whenShort`.
 - **`preview_trade_arena_lineup_save`** serves `terms` in place of `selection`.
 - `rosterForecast` serves `couldTrade`, whether any agent of the lineup could trade in that match, in place of
   `enterAnywayCanPayOff`.
 
 ### Widened output
 
+- `nextBell`, on **`get_trade_arena_lineup`** and **`list_trade_arena_lineups`**, and `callerNextBell`, on
+  **`list_trade_arenas`** and **`get_trade_arena_hosting`**, serve `lineupName` beside a `state` of `HELD_BACK`,
+  `STRATEGY_UNREAD`, `SITS_OUT` or `IN`: the lineup the answer is about, and on `IN` the one that enters.
 - **`get_trade_arena_match_selection`** serves `lineupName`, the lineup that entered or that the sit-out names, and
   `passedOver`, each other lineup the bell tried, in order. A passed-over row is `SAT_OUT` with its `reason`, or `BLOCKED`
   with its `blocker` and that blocker's `message`. `lineupName` is `null` on a record written before v253.
@@ -93,6 +97,11 @@ the last choice where it held `ENTER_ANYWAY`. A second lineup's `whenShort` was 
 
 - `rosterForecast`'s outcome is `FIELDED` exactly when the lineup qualifies by its terms. A lineup that is short reads
   `SAT_OUT` even when it is the last choice and would enter.
+- `nextBell` and `callerNextBell` answer for the player's whole play order, where they answered for the lineup in play.
+  `SITS_OUT` means that no lineup of the order qualifies and no last choice enters. A `shortfall` on `IN` means that a last
+  choice enters without qualifying.
+- A `PLAY_LINEUP` suggestion names a saved lineup outside the play order that would qualify while none of the order does.
+  Add it to the order with **`set_trade_arena_play_order`**.
 - A blocker on the lineup in play no longer leaves the player out of the match by itself: the bell passes that lineup over
   and tries the next. A player is left out when every lineup tried holds a blocker, or when the wallet does.
 
