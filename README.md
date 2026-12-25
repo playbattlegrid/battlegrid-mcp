@@ -40,9 +40,9 @@ Seeing package `31.x` alongside handshake `battlegrid@33.x` — the package **be
 
 **What this changes for you:** nothing about how you call anything. Upgrading the package no longer waits on a server deploy, and a server deploy no longer strands you on a package that names the wrong contract — reconnect and the announcement follows. **Contract breaking-change notes are no longer keyed to package versions**, since a contract move is no longer a release here; the v11-and-earlier notes below are kept as history, and the live vocabulary is always discovery.
 
-## Contract history — v253 (Trade Arena lineups are a play order)
+## Contract history — v258 (Trade Arena lineups are a play order)
 
-**v253 is MAJOR: one tool replaces another, and a lineup save an earlier contract accepted is refused.** A player's saved
+**v258 is MAJOR: one tool replaces another, and a lineup save an earlier contract accepted is refused.** A player's saved
 lineups in an arena are a play order: at each opening bell the first lineup that qualifies for the match plays, and one
 lineup at most. One of them may also be named the last choice: it plays when none qualifies, unless none of its agents
 could trade in the match. With none named, the player sits the match out and pays nothing. What happens when a lineup
@@ -93,7 +93,7 @@ active lineup became a play order of one, and it is the last choice where it hel
   `STRATEGY_UNREAD`, `SITS_OUT` or `IN`: the lineup the answer is about, and on `IN` the one that enters.
 - **`get_trade_arena_match_selection`** serves `lineupName`, the lineup that entered or that the sit-out names, and
   `passedOver`, each other lineup the bell tried, in order. A passed-over row is `SAT_OUT` with its `reason`, or `BLOCKED`
-  with its `blocker` and that blocker's `message`. `lineupName` is `null` on a record written before v253.
+  with its `blocker` and that blocker's `message`. `lineupName` is `null` on a record written before v258.
 
 ### Changed values — the same schemas serve a different value
 
