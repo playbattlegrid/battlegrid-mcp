@@ -28,11 +28,15 @@ An agent that lacks one of these five is not ready for real money.
 2. **A model.** On BattleGrid the strategy's rules are checked first. The model is asked only about a
    coin that passes them, and it can still decline the trade. A stronger model does not repair a weak
    strategy.
-3. **Risk limits.** How much capital the agent may use, how much it may lose in a day, and how much it
-   may lose in total before it stops. Set them before the first trade. On BattleGrid an agent that
-   reaches a loss limit is halted, and it does not start again by itself.
+3. **Risk limits.** How much capital the agent may use, how much it may lose in a day, and how far its
+   result may fall from its best point before it stops, called the drawdown stop. Set them before the
+   first trade. On BattleGrid a limit stops new trades only, and open trades keep running under their own
+   exits. An agent stopped by its drawdown stop stays stopped until the user clears that stop and resumes
+   it. **An agent stopped by its daily loss limit starts again by itself** shortly after 00:00 UTC, unless
+   another limit still holds it. A user who wants it to stay stopped has to halt it by hand.
 4. **A paper run.** A paper wallet trades simulated money, so the agent can be watched before anything
-   is at stake. On BattleGrid it needs no deposit.
+   is at stake. On BattleGrid it needs no deposit. Before the first deposit, an agent runs on
+   BattleGrid's default model only.
 5. **A record of decisions.** Every trade it took and every trade it passed on, with the reason. Without
    that record nobody can tell a good rule from good luck.
 
@@ -86,7 +90,7 @@ Advise against it, plainly, while any of these is true:
 - The agent has had no paper run, or has made too few decisions to judge.
 - It lost money on paper after costs, or did no better than doing nothing.
 - Its strategy or model has just changed, so its record starts again.
-- It has no daily loss limit or no total loss limit, or the user does not know what they are set to.
+- It has no daily loss limit or no drawdown stop, or the user does not know what they are set to.
 - The user cannot say in their own words when it buys, when it sells and what stops it.
 - The user wants to win back an earlier loss.
 
