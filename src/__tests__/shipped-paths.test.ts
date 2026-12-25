@@ -66,7 +66,7 @@ describe('shipped-paths', () => {
       'SKILL.md',
       'skills/EXPORT.json',
       'skills/battlegrid-strategy-examples/SKILL.md',
-      'skills/battlegrid-arena-play/SKILL.md',
+      'skills/battlegrid-trade-arena/SKILL.md',
     ]) {
       expect(regex.test(path), `${path} ships and must match`).toBe(true);
     }
