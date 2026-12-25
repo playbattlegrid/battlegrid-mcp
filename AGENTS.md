@@ -82,6 +82,7 @@ The skills ship from this repo (and inside the npm tarball, under `SKILL.md` + `
 | Skill | Teaches |
 |---|---|
 | `battlegrid` (repo root) | Connection, the multi-account `account` argument, scopes, and where the rest lives — authored here |
+| `ai-trading-agents` | What an AI trading agent needs, how to build one with BattleGrid, how to judge whether it works, and when not to use real money — authored here |
 | `battlegrid-agent-management` | Commission and govern intelligence agents: interview and create one against a committed strategy and an approved model, change configuration and risk limits, rebind, halt, resume, archive, and act on live positions |
 | `battlegrid-officers` | Set up and govern Strategy Officers: create or change one through its draft, run one now, read when each runs and what is waiting, and apply, push or dismiss the proposals its reviews carry — never writing a review |
 | `battlegrid-market-analysis` | Read the current crypto market — regime, funding and open interest, leaders and laggards, a deep-dive on any named coin — and close with the levels worth watching |

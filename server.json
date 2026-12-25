@@ -1,0 +1,25 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "trade.battlegrid/ai-trading-agents",
+  "title": "BattleGrid: AI trading agents",
+  "description": "BattleGrid is a platform for building AI trading agents and checking every decision they make.",
+  "version": "1.0.0",
+  "websiteUrl": "https://battlegrid.trade",
+  "repository": {
+    "url": "https://github.com/playbattlegrid/battlegrid-mcp",
+    "source": "github"
+  },
+  "icons": [
+    {
+      "src": "https://battlegrid.trade/logos/battlegrid_icon_logo.png",
+      "mimeType": "image/png",
+      "sizes": ["500x500"]
+    }
+  ],
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://mcp.battlegrid.trade/mcp"
+    }
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "$schema": "https://antigravity.google/schemas/v1/plugin.json",
+  "name": "battlegrid",
+  "displayName": "BattleGrid",
+  "version": "1.0.0",
+  "description": "BattleGrid is a platform for building AI trading agents and checking every decision they make. Try an agent on paper money first.",
+  "logo": "assets/logo.svg",
+  "suggestedPrompts": [
+    "Help me build an AI trading agent and try it on paper money first.",
+    "Why has my agent not traded today?",
+    "Show me what my agents decided this week, and why."
+  ],
+  "author": {
+    "name": "BattleGrid",
+    "url": "https://battlegrid.trade"
+  },
+  "homepage": "https://battlegrid.trade",
+  "repository": "https://github.com/playbattlegrid/battlegrid-mcp",
+  "license": "MIT",
+  "keywords": ["ai-trading-agents", "ai-agents", "trading", "crypto-trading", "hyperliquid", "paper-trading", "mcp"]
+}

@@ -6807,6 +6807,24 @@ page; the entry turns green once its tools load.
 
 Use `BATTLEGRID_API_KEYS` (comma-separated) for multiple accounts.
 
+### Gemini CLI
+
+```bash
+gemini extensions install https://github.com/playbattlegrid/battlegrid-mcp
+```
+
+The extension adds the remote server and the skills. In Gemini CLI, run `/mcp auth battlegrid` and
+authorize on BattleGrid's consent page.
+
+### Antigravity
+
+```bash
+agy plugin install https://github.com/playbattlegrid/battlegrid-mcp
+```
+
+The plugin adds the remote server and the skills. Authorize on BattleGrid's consent page when
+Antigravity asks you to sign in.
+
 ### ChatGPT Desktop
 
 ChatGPT Desktop connects via **OAuth 2.1** — no npm package or API key needed. ChatGPT handles the OAuth flow automatically.
@@ -7051,6 +7069,10 @@ The skills ship from this repo, all inside the npm tarball (`SKILL.md`, `skills/
 
 **`battlegrid`** (repo root) is the connection skill and is authored here: how to connect, the
 `{ account, request }` envelope, the two scopes, and where to go for everything else.
+
+**`ai-trading-agents`** is authored here too. It is the one to open for a general question about AI
+trading agents: what an agent needs, how to build one with BattleGrid, how to judge whether it works,
+and when not to use real money.
 
 The `skills/battlegrid-*` are **exported from BattleGrid's server repository** — they are the
 same instructions BattleGrid's own in-app Commander runs on, which is why they name the same tools
