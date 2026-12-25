@@ -1,0 +1,11 @@
+{
+  "name": "battlegrid",
+  "version": "1.0.0",
+  "description": "BattleGrid is a platform for building AI trading agents and checking every decision they make.",
+  "mcpServers": {
+    "battlegrid": {
+      "url": "https://mcp.battlegrid.trade/mcp",
+      "type": "http"
+    }
+  }
+}

@@ -10,11 +10,13 @@ BattleGrid is a platform for building AI trading agents and checking every decis
 ## The other skills
 
 This skill covers **connection**: how to reach BattleGrid, the `account` argument, and what each scope
-grants. Everything about *using* the platform lives in the skills installed beside it, exported
-from BattleGrid's own server so they name exactly the tools you reach here:
+grants. Everything about *using* the platform lives in the skills installed beside it. The
+`battlegrid-*` ones are exported from BattleGrid's own server, so they name exactly the tools you
+reach here; `ai-trading-agents` gives the ideas behind them and names no tool:
 
 | For | Activate |
 |---|---|
+| Understanding AI trading agents — what one needs, how to judge whether it works, and when not to use real money | `ai-trading-agents` |
 | Setting up an account step by step, or finding what to do next — from nothing to an agent armed on Radar | `battlegrid-onboarding` |
 | Building or changing a strategy | `battlegrid-strategy-authoring` |
 | Composing beyond a bare template — report sections, conditions, trade levels, playbooks | `battlegrid-strategy-examples` |
@@ -31,7 +33,7 @@ from BattleGrid's own server so they name exactly the tools you reach here:
 BattleGrid's own server, whose review tools no external client is published, and the next skills export removes it.
 To work with officers, activate `battlegrid-officers`.
 
-Those skills carry the working arcs and the exact contracts. What follows here is the minimum needed
+The `battlegrid-*` skills carry the working arcs and the exact contracts. What follows here is the minimum needed
 to connect and to know which one to open.
 
 ## Discover the live surface first
