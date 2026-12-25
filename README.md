@@ -40,6 +40,41 @@ Seeing package `31.x` alongside handshake `battlegrid@33.x` — the package **be
 
 **What this changes for you:** nothing about how you call anything. Upgrading the package no longer waits on a server deploy, and a server deploy no longer strands you on a package that names the wrong contract — reconnect and the announcement follows. **Contract breaking-change notes are no longer keyed to package versions**, since a contract move is no longer a release here; the v11-and-earlier notes below are kept as history, and the live vocabulary is always discovery.
 
+## Contract history — v260 (a match nobody wins can pay its own players by a War Bond lottery)
+
+**v260 is MAJOR: a served field is replaced.** When no entry of a match finishes above zero, one of BattleGrid's own arenas now
+pays the whole prize pool to the match's own players by a lottery, with their War Bonds of the week as tickets. It went to the
+arena's jackpot pool before. A hosted match still returns its pool to its entrants, and a match created before the lottery
+keeps the jackpot as its pool's home. War Bonds are earned and ranked as before, and a lottery spends none.
+
+### Reshaped output — keys a client must stop reading
+
+- **`list_trade_arenas`** and **`get_trade_arena_hosting`**: a match's `terms` no longer serve `noSurvivorsPoolHome`. They serve
+  `noSurvivors`, whose `home` holds what the old field held. It is `null` for a free match, as the old field was.
+
+### Widened enum — a decoder must tolerate a new member
+
+- `terms.noSurvivors.home` gains `WAR_BOND_LOTTERY`. Beside it stand `percents`, what each place takes of the
+  prize pool, first place first, and `commitment`, the SHA-256 of the seed the lottery is drawn with. Both are served from the
+  match's creation. Once the match is paid, its page in the app shows the seed and every entry's tickets, so anyone can check
+  the lottery.
+
+### Widened output
+
+- **`get_trade_arena_match_report`**: `dayInMoney.lottery` is the `place` and the `prizeUsd` a lottery gave the entry, or
+  `null`.
+- **`list_trade_arena_completed_matches`**: `lotteryWinners` lists the players a lottery paid, first place first, and is empty
+  for any other match. `callerResult.lottery` is the caller's own place and prize, or `null`.
+- **`list_trade_arena_hosted_matches`** serves the same two keys, always empty and `null`: a hosted match holds no lottery.
+- **`get_trade_arena_player_statistics`** and each row of **`get_trade_arena_player_board`**: `winnings` splits money won into
+  `prizePoolUsd`, `jackpotUsd` and `lotteryUsd`, and `roiPercent` is the net over the entry fees.
+
+### Changed values — the same schemas serve a different value
+
+- Money won counts a lottery prize, and so does every figure taken from it: `wonUsd`, `netUsd`, `profitUsd`, what a match
+  report and a completed match say an entry was paid, and `paid` on each of **`get_trade_arena_lineup`**'s `recent` finishes.
+- Ranks, points, matches in the money and every agent's and strategy's record count none.
+
 ## Contract history — v259 (a medal for the last player of a paid league)
 
 **v259 is MAJOR: a served vocabulary gains a member, which a strict client cannot parse.**
