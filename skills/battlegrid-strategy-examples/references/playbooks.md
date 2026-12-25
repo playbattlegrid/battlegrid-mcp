@@ -77,13 +77,13 @@ weak/developing/trending/extreme), `includeMovingAverages` (`dist_EMA20`, `MAali
 
 Platform `includePerpSpotFlow` (`perpSpotFlow` vocab: confirmed_bull / confirmed_bear /
 perp_led_fragile / spot_led_accumulation / neutral), `includeStructureZones`
-(`zones_htf_support_dist` signed % of price from the zone's near edge (its high), positive above a support zone and 0 inside it; `_age_bars`, whole bars of the zone timeframe), custom `Tape`
+(`dist_zoneSupHi_htf` and `dist_zoneSupLo_htf`, the signed % of price from the support zone's top and bottom; `zoneSupHi_htf_age`, whole bars of the zone timeframe), custom `Tape`
 (`BUY_PRESSURE value`→`buyPres` 0–1, `RVOL value`, `CLOSE_CHANGE value`). Conditions:
 `SPOT_ACCUM` (`perpSpotFlow is "spot_led_accumulation"`); `NEAR_SUPPORT`
-(`zones_htf_support_dist between 0 2` + `zones_htf_support_age_bars gte 3`); `DIP_BID` verdict
+(inside the zone or at most 2% above it: `dist_zoneSupHi_htf lte 2` + `dist_zoneSupLo_htf gte 0`, + `zoneSupHi_htf_age gte 3`); `DIP_BID` verdict
 UP — refs plus an `N_OF(2)` quorum over `buyPres gte 0.55` / `RVOL20 gte 1.2` / `closeChg gt 0`
 (quorum beats a brittle ALL); `FRAGILE_POP` verdict DOWN (`perp_led_fragile` +
-`zones_htf_resist_dist between -2 0` + `RVOL20 gte 1.3`). Levels 0.5–1.2 ATR, RR 1.5, ATR floor
+`dist_zoneResLo_htf gte -2` + `dist_zoneResHi_htf lte 0` + `RVOL20 gte 1.3`). Levels 0.5–1.2 ATR, RR 1.5, ATR floor
 0.4%. PM: BE 0.7R; trail 0.9R, trail distance 30% of target, buffer 0.15; timeDecay ON aggressive (45/15, 15→60, stale 30).
 
 ### 6 · Delayed Event Fade — 1h

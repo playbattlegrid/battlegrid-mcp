@@ -49,7 +49,7 @@ it: a `{ "metric": "CLOSE", "transformId": "value", "timeframe": { "rel": "ancho
 (header `close_o24`) makes the close 24 bars back a level reference. The `SHORT` stop is then
 
 ```json
-{ "kind": "LEVEL", "level": { "metric": "CLOSE", "timeframe": { "rel": "anchor" }, "bars": null, "offset": 24, "knobs": {}, "windowExtreme": null }, "bufferAtrMultiple": 0.25 }
+{ "kind": "LEVEL", "level": { "metric": "CLOSE", "timeframe": { "rel": "anchor" }, "bars": null, "offset": 24, "knobs": {}, "derivation": null }, "bufferAtrMultiple": 0.25 }
 ```
 
 with `decisionInvalidationExitEnabled: true` in the position management. The protective stop rests at the

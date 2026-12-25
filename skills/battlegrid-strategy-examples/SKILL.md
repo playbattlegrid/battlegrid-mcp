@@ -56,7 +56,7 @@ The code carries its tokens in this order: `<code>[_<tf>][_dev][_o<N>]`, then th
 reads; `_o<N>` appears on a `value` or a rolling extreme at offset N > 0.
 
 Non-anchor rungs affix `_ltf` (lower) / `_htf` (regime): `MAalign_htf`,
-`zones_htf_support_dist`. Chains are bounded at two and take one of two shapes: inner
+`dist_zoneSupHi_htf`. Chains are bounded at two and take one of two shapes: inner
 `distance`/`spread`/`relativeTo` → a series outer (`trajectory`, `aggregate`, …) or `rank`
 (`EMA5 spread EMA13 × trajectory` → `EMA5_EMA13_spread_now` + `_trend`); or a rolling extreme
 `rollingMax`/`rollingMin` → `distance`, the breakout level (`HIGH × rollingMax(55, offset 1) ×
@@ -160,8 +160,8 @@ decides — never with another column. Six operators read that prior bar:
 The crossing boundary is Pine's (`ta.crossover`): a bar sitting exactly on `L` has not crossed until a
 later bar closes above it. A change takes no literal at all — `{ "op": "increased" }` with no `value`.
 A prior-bar clause reads COMPLETED bars only, on every surface: the decided bar and the one before
-it, never the forming bar, so it is never provisional. A failed read on either bar is UNRESOLVED; a
-bar with no value (a null) reads FALSE. A header admits them only where its stored history keeps the
+it, never the forming bar, so it is never provisional. A failed read on either bar, or trades a
+venue's feed missed there, is UNRESOLVED; a bar with no value (a null) otherwise reads FALSE. A header admits them only where its stored history keeps the
 bar before: a header whose `conditionHold.maxWindow` is 1 is served none of the six, so
 `vol24hUsd increased` is refused (`CONDITION_OPERATOR_UNSUPPORTED`, naming the operators it does
 admit), and on a header that keeps them each reads one bar less than its window.
@@ -202,25 +202,22 @@ a coin's result. What differs is what each form can reach and what each costs.
 
 Make it a building block when:
 
-- **The tree nests past the depth cap.** "Not a breakout", where a breakout is an `ANY` of `ALL`s,
-  is a `NOT` over a group over groups; inside another condition's `ALL` that is one level too deep,
-  so the breakout becomes its own building block and the carrier reads `NOT [UP_BREAKOUT]`
-  (`CONDITION_GROUP_DEPTH_EXCEEDED` names this remedy).
+- **The tree nests past the depth cap.** "Not a breakout", where a breakout is an `ANY` of `ALL`s, is a `NOT` over a
+  group over groups; inside another condition's `ALL` that is one level too deep, so the breakout becomes its own
+  building block and the carrier reads `NOT [UP_BREAKOUT]` (`CONDITION_GROUP_DEPTH_EXCEEDED` names this remedy).
 - **One condition would pass `budgets.conditionClauses`** (served by `list_strategy_vocabulary`). A
   reference spends no clause and no frame read, so a sub-rule referenced from several conditions is
   counted once; every pasted copy is counted again, against `budgets.conditionFrameReads` too.
-- **The gate is "either side".** Every `required` condition must read TRUE, so marking `RANGE_LONG`
-  and `RANGE_SHORT` both required demands both at once. The gate is one building block,
-  `SETUP_VALID` = `ANY [RANGE_LONG, RANGE_SHORT]`, marked `required: true`. It is not redundant with
-  the carriers' verdicts: the verdict that binds direction is held through a contrary reading until
-  that reading repeats for the dwell the binding records (`verdictDwellRequired` on a signal log's
-  `verdictBinding`), while a required condition reads the decided bar alone — so the required block
-  is what insists the setup is present now.
-- **The sub-rule should be read by name.** A building block's outcome renders under its own key in
-  the prompt the agent reads, in the signal log's condition evaluation and in the studio's per-coin
-  readout; an inlined clause shows only as evidence under the condition holding it.
-  `AT_DEMAND TRUE · FLOW_LONG_OK FALSE` tells the agent and the player why; `RANGE_LONG FALSE` alone
-  does not.
+- **The gate is "either side".** Every `required` condition must read TRUE, so marking `RANGE_LONG` and `RANGE_SHORT`
+  both required demands both at once. The gate is one building block, `SETUP_VALID` = `ANY [RANGE_LONG, RANGE_SHORT]`,
+  marked `required: true`. It is not redundant with the carriers' verdicts: the verdict that binds direction is held
+  through a contrary reading until that reading repeats for the dwell the binding records (`verdictDwellRequired` on a
+  signal log's `verdictBinding`), while a required condition reads the decided bar alone — so the required block is
+  what insists the setup is present now.
+- **The sub-rule should be read by name.** A building block's outcome renders under its own key in the prompt the
+  agent reads, in the signal log's condition evaluation and in the studio's per-coin readout; an inlined clause shows
+  only as evidence under the condition holding it. `AT_DEMAND TRUE · FLOW_LONG_OK FALSE` tells the agent and the
+  player why; `RANGE_LONG FALSE` alone does not.
 - **It must read TRUE without voting.** Verdict resolution skips a building block, so a location or
   flow test never sets a side and never contradicts a carrier into `NEITHER`.
 
@@ -231,23 +228,25 @@ Inline it when:
 - **The composite must be counted across closes.** A group holding more than Once holds no
   `conditionRef`, so "together on 3 closes in a row" over a sub-rule needs its clauses inline.
 
-Inlining a `NOT` is not always a flipped operator. A clause whose read ran and found no value reads
-FALSE, so `NOT [dist_donchianHiPrior20 gt -0.52]` reads TRUE on a coin with no channel value while
-`dist_donchianHiPrior20 lte -0.52` reads FALSE; `NOT [CVD_state is "bearish"]` and
-`CVD_state in ["bullish", "neutral"]` part the same way. Flip only a header that always carries a
-value, or choose deliberately which answer a missing value gives.
+Inlining a `NOT` is not always a flipped operator. A clause whose read ran and found no value reads FALSE,
+so on a coin with no channel value `NOT [dist_donchianHiPrior20 gt -0.52]` reads TRUE while
+`dist_donchianHiPrior20 lte -0.52` reads FALSE. Flip only a header that always carries a value, or choose
+which answer a missing value gives.
 
-A verdict carrier may read a DEVELOPING bar. A verdict binds on the frame its decision reads,
-whichever bar set its closure — what the condition reads directly plus everything reached through
-`conditionRef`, transitively — reads. A closure that reads a column selecting Developing above the
-strategy timeframe reads, on a decided bar, the higher-timeframe bar as it stood at the decided bar's
-close, so the side is chosen by the value at the strategy close and never by the instant the
-evaluation runs; the radar's close decision, the compose and the exit sweep read that one value. A
-change over a horizon above the strategy timeframe — `chg4h` or `chg24h` on a `1h` strategy, and
-`oiRegime`, which reads the `1h` change, below `1h` — is a developing read whatever its selector: its
-bar is still in progress at the close, so it reads the change up to the decided close, renders
-provisional, and may carry a verdict. What a developing read cannot do is count closes: a clause over
-one holds Once and steps no sequence (`DEVELOPING`, below), whatever verdict its condition carries.
+A flow column (volume split, buy pressure, CVD, large orders, spot and perp/spot readings) with trades a feed missed
+in any bar of its window is UNRESOLVED, and so is a `NOT` over it: neither passes. CVD and spot CVD stay so until 00:00
+UTC, spot readings until the feed restarts if it never started. A clause without flow in an `ANY` still decides. No spot tape reads FALSE.
+
+A verdict carrier may read a DEVELOPING bar. A verdict binds on the frame its decision reads, whichever bar set its
+closure — what the condition reads directly plus everything reached through `conditionRef`, transitively — reads. A
+closure that reads a column selecting Developing above the strategy timeframe reads, on a decided bar, the
+higher-timeframe bar as it stood at the decided bar's close, so the side is chosen by the value at the strategy close
+and never by the instant the evaluation runs; the radar's close decision, the compose and the exit sweep read that one
+value. A change over a horizon above the strategy timeframe — `chg4h` or `chg24h` on a `1h` strategy, and `oiRegime`,
+which reads the `1h` change, below `1h` — is a developing read whatever its selector: its bar is still in progress at
+the close, so it reads the change up to the decided close, renders provisional, and may carry a verdict. What a
+developing read cannot do is count closes: a clause over one holds Once and steps no sequence (`DEVELOPING`, below),
+whatever verdict its condition carries.
 
 Evaluation is three-valued: UNRESOLVED never collapses to FALSE; a developing read is provisional,
 and so is any reading taken on the display lane's forming bar.
@@ -269,17 +268,17 @@ bars. The editor calls the control **Hold** and offers four modes:
 | Within | `{ 1, n }` | "within 5 closes" |
 | At least | `{ m, n }` | "at least 2 of 5 closes" |
 
-A hold counts the same completed bars whichever surface asks. Each bar is read or unreadable; an
-unreadable bar is never replaced by an older one, and the count decides as soon as the bars read
-decide it (TRUE once `atLeast` bars read TRUE, FALSE once the rest can no longer reach it), else
-UNRESOLVED.
+A hold counts the same completed bars whichever surface asks. Each bar is read or unreadable; an unreadable bar is
+never replaced by an older one, and the count decides as soon as the bars read decide it (TRUE once `atLeast` bars
+read TRUE, FALSE once the rest can no longer reach it), else UNRESOLVED.
 
 What a header admits is SERVED, never guessed: every column in the strategy's report catalog
 (`preview_strategy_report` at `detail: "detailed"` → `authoring.conditionColumns[].outputs[].conditionHold`) carries `{ timeframe, maxWindow, maxAtLeast, refusal }` — the timeframe it counts,
-the largest `of`, the largest `atLeast`, and, when it admits only Once, why. `maxWindow` is the
-history the store keeps for that column, less the column's own lookback and warm-up. A hold past
-the served domain is refused (`CONDITION_HOLD_ILLEGAL`, the domain in `allowedDomain`). The reasons
-a header admits only Once:
+the largest `of`, the largest `atLeast`, and, when it admits only Once, why. `maxWindow` is the least, over the
+stored histories the column reads, of what each keeps less what the column reads of it. Only the candles also pay an
+indicator's warm-up, so a session-profile or structure-zone level at its default knobs holds 22 or 23 closes beside any
+average or ATR tolerance. A hold past the served domain is refused (`CONDITION_HOLD_ILLEGAL`, the domain in
+`allowedDomain`). The reasons a header admits only Once:
 
 - `NOT_REWINDABLE` — the value is stored for the current bar only (ranks, enrichment metrics, a change at or below the strategy timeframe). **Worked liquidity floor:**
   `LIQUID_FLOOR` holds Once because `vol24hUsd` is a bundle scalar. A structure-zone column is not one of
@@ -294,10 +293,11 @@ a header admits only Once:
 - `HISTORY` — not enough history is stored on that timeframe to count more than one close. A
   market-structure column (internal and swing structure, equal highs and lows, every liquidity-pool metric)
   read one or two fixed slots holds inside the 200-bar look-back reserve: 199 closes for a value, 198 for a
-  `levelInteraction`, one less for a prior-bar operator, shortened by however many more bars a deeper
-  `equalBars` or `swingLength` needs. It still admits only Once when it is a windowed or reduced read
+  `levelInteraction`, one less for a prior-bar operator, shortened by the bars a deeper `equalBars` or
+  `swingLength` needs, and below the strategy timeframe by those that close inside one strategy bar. It still admits only Once when it is a windowed or reduced read
   (`rollingMax`, `ema`, `rank` and similar transforms), when it also folds a custom swing pair or a custom
-  registered study, or at a knob set whose need leaves no window (`equalBars` from about 1,000).
+  registered study, or at a knob set whose need leaves no window (`equalBars` from about 1,000). So does a
+  structure-zone level off its default knobs (`usedUpOnClose`, `minGapAtr`), computed over the whole stored history.
 
 Candle columns (at, above or below the strategy timeframe), the market and stablecoin-pair columns
 (each counted on its subject's own bars), the regime (counted on the regime rung),
@@ -355,7 +355,7 @@ within 2 — and ANY is not the root sequence, so that sequence is its own condi
 `conditionRef`, which the entry may do. Neither is a parity claim for a TradingView sweep or SFP
 script: name what the port gives up. That sequence needs a level that outlives the close beyond it, so
 a liquidity pool takes its own next-candle form instead: the close beyond retires the pool, and the next
-bar reads the reclaim column, `poolAboveRecl is "true"` (`## Market structure levels`).
+bar reads the retired pool's state, `poolAboveRetired_state is "swept"` (`## Market structure levels`).
 
 **Confirmed / Developing, per candle column.** Every transform whose home is the coin's candle series
 carries `bars`: `"closed"` is Confirmed — the newest bar completed at the strategy close — and
@@ -476,7 +476,8 @@ above it now).
 - **A reject bar reports reject.** It is never also reported as a touch, so "touched or rejected" is
   an `in` clause over both labels of a side: `bbUpper20_lvl in ["touch_from_below","reject_from_below"]`.
 - **The TOUCH tolerance is one knob, never two.** A column carries exactly one of `buffer` — whole
-  basis points of the level, default `0` (exact contact); `buffer: 25` is 0.25%, header `<code>_lvl_b25`
+  basis points of the level, default `0` (exact contact, so only a close exactly on the level touches: a bar that
+  reached it and closed back is a reject); `buffer: 25` is 0.25%, header `<code>_lvl_b25`
   — or `touchAtr` — a multiple of the column rung's ATR14 at the prior bar, header `<code>_lvl_a<m>`
   (`touchAtr: 0.5` on `EMA20` is `EMA20_lvl_a0.5`) — never both. Only the touch reads it: a close through
   the level and a reject are decided before any tolerance, and a reject must pierce the level itself.
@@ -487,41 +488,43 @@ above it now).
   crossing 0: `dist_bbUpper20 crossesAbove 0` from below, `crossesBelow 0` from above. On the strategy's
   own rung a `…_from_below` label never holds on a bar where `crossesAbove 0` holds.
 - **Which levels take it.**
-  - **Offered:** a candle-homed level — a band (`BB_UPPER`, `BB_LOWER`, `KC_UPPER`, `KC_LOWER`),
-    `VWAP`, a moving average (`SMA20`, `EMA20`, …), `ST_LINE`, `PSAR`, the prior-bar Donchian rails
-    (`DONCHIAN_UPPER_PRIOR`, `DONCHIAN_LOWER_PRIOR`), the Donchian break memory as of the bar before
-    (`DONCHIAN_BROKEN_HI_PRIOR`, `DONCHIAN_BROKEN_LO_PRIOR`, Pine's `brk[1]`), the Ichimoku lines, the swing levels (`SWING_FRACTAL_HIGH`,
-    `SWING_FRACTAL_LOW`) — reads its own value at each bar. A prior-UTC-day level or pivot (`PDH`, `PDL`,
-    `PDO`, `PIVOT_P`, `PRIOR_TPO_POC`, …), a previous trading-session level (`PRIOR_LONDON_HIGH`, …) and
-    every developing session level — the developing day, week and month value area and point of control
-    (`TPO_POC`, `TPO_VAH`, `WEEK_TPO_POC`, …), the current trading sessions' highs, lows and opens
-    (`LONDON_HIGH`, `ASIA_OPEN`, …), the opening ranges, the initial balance and its extensions, and today's
-    single prints (`TPO_SINGLE_PRINT_ABOVE`/`_BELOW`) — reads each bar's own snapshot of the profile, kept
-    for the newest 24 strategy bars, so a clause over it can be held across them as any other clause: at
-    12:00 on a `1h` strategy `LONDON_HIGH` reads London's high, and the bar before it read London's high as
-    it stood then; a verb over a developing level reads it as it stood when its bar opened. A structure zone's edge
-    (`ZONE_SUPPORT_HIGH` `zoneSupHi`, `ZONE_SUPPORT_LOW` `zoneSupLo`, `ZONE_RESIST_HIGH` `zoneResHi`,
-    `ZONE_RESIST_LOW` `zoneResLo`), and its midpoint, `(high + low) / 2` — the FVG split, ICT's consequent
-    encroachment (`ZONE_SUPPORT_MID` `zoneSupMid`, `ZONE_RESIST_MID` `zoneResMid`), at the strategy's anchor rung
-    only, reads at each completed bar the nearest zone of the zones standing when that bar opened — so a zone first
-    found from the bar's own data is not its level, and the zone its own close fills still is; the midpoint is always
-    the zone its side's edges read. On `PSAR` a wick that
-    trades through the SAR flips it on that bar, so a rejection needs the low (high) to meet the SAR
-    exactly and a touch needs a tolerance; its flip is `dist_PSAR crossesAbove 0` / `crossesBelow 0`.
-  - **Not offered:** the naked points of control and the naked single prints (`NAKED_POC_ABOVE`,
-    `NAKED_POC_BELOW`, `NAKED_SINGLE_PRINT_ABOVE`, `NAKED_SINGLE_PRINT_BELOW`), each chosen as the nearest
-    untested level beyond the bar's own close, so a close can never pass it — read the distance to it; and
-    the same-bar Donchian rails (`DONCHIAN_UPPER`, `DONCHIAN_LOWER`), each the extreme of the window ending at the very bar it would
-    classify, which a close can never pass — read `DONCHIAN_UPPER_PRIOR` / `DONCHIAN_LOWER_PRIOR`. The same rule refuses
-    them under `distance`; the same-bar gap is `CLOSE × spread(DONCHIAN_UPPER)` (`close_donchianHi20_spread`), a
-    number that is never above 0 and so never a breakout; and
-    the Donchian break memory itself (`DONCHIAN_BROKEN_HI`, `DONCHIAN_BROKEN_LO`), which the bar's own close
-    records or clears, so the bar it is broken or recovered on has no level in force at its open — read
-    `DONCHIAN_BROKEN_HI_PRIOR` / `DONCHIAN_BROKEN_LO_PRIOR`, the memory as it stood after the bar before
-    (`value` and `distance` over the memory stay offered). A
-    price fact (`CLOSE`, `HLC3`, `MARK`) is refused: it is the price, not a level. Under `distance`, `CLOSE` and
-    `LAST` are refused at every rung: a distance is measured from the bar's own close (the last price for a bundle
-    level), so from either it is 0 on every bar.
+  - **Offered:** a candle-homed level — a band (`BB_UPPER`, `BB_LOWER`, `KC_UPPER`, `KC_LOWER`), `VWAP`, a moving
+    average (`SMA20`, `EMA20`, …), `ST_LINE`, `PSAR`, the prior-bar Donchian rails (`DONCHIAN_UPPER_PRIOR`,
+    `DONCHIAN_LOWER_PRIOR`), the Donchian break memory as of the bar before (`DONCHIAN_BROKEN_HI_PRIOR`,
+    `DONCHIAN_BROKEN_LO_PRIOR`, Pine's `brk[1]`), the Ichimoku lines, the swing levels (`SWING_FRACTAL_HIGH`,
+    `SWING_FRACTAL_LOW`), the last move's (`MOVE_VPOC`, `MOVE_VVAH`, `MOVE_VVAL`), an inverse gap's edges
+    (`INVERSE_GAP_SUPPORT_HIGH`, …) — reads its own value at each bar. A prior-UTC-day level or pivot (`PDH`, `PDL`,
+    `PDO`, `PIVOT_P`, `PRIOR_TPO_POC`, …), a previous trading-session level (`PRIOR_LONDON_HIGH`, …) and every
+    developing session level — the developing day, week, month and trading-session value area and point of control, by
+    time and by volume (`TPO_POC`, `DAY_VPOC`, `WEEK_TPO_POC`, `LONDON_VPOC`, …), the current trading sessions' highs,
+    lows and opens (`LONDON_HIGH`, `ASIA_OPEN`, …), the opening ranges, the initial balance and its extensions, and
+    today's single prints (`TPO_SINGLE_PRINT_ABOVE`/`_BELOW`) and volume nodes (`DAY_LVN_ABOVE`/`_BELOW`,
+    `DAY_HVN_ABOVE`/`_BELOW`) — reads each bar's own snapshot of the profile, kept for the newest 24 strategy bars, so
+    a clause over it can be held across them as any other clause: at 12:00 on a `1h` strategy `LONDON_HIGH` reads
+    London's high, and the bar before it read London's high as it stood then; a verb over a developing level reads it
+    as it stood when its bar opened. A structure zone's edge (`ZONE_SUPPORT_HIGH` `zoneSupHi`, `ZONE_SUPPORT_LOW`
+    `zoneSupLo`, `ZONE_RESIST_HIGH` `zoneResHi`, `ZONE_RESIST_LOW` `zoneResLo`), and its midpoint, `(high + low) / 2`
+    — the FVG split, ICT's consequent encroachment (`ZONE_SUPPORT_MID` `zoneSupMid`, `ZONE_RESIST_MID` `zoneResMid`),
+    at the column's timeframe, reads at each completed bar the nearest zone of the zones standing when that bar opened
+    — so a zone first found from the bar's own data is not its level, and the zone its own close fills still is; the
+    midpoint is always the zone its side's edges read. On `PSAR` a wick that trades through the SAR flips it on that
+    bar, so a rejection needs the low (high) to meet the SAR exactly and a touch needs a tolerance; its flip is
+    `dist_PSAR crossesAbove 0` / `crossesBelow 0`.
+  - **Not offered:** the naked points of control, the naked single prints (`NAKED_POC_ABOVE`, `NAKED_POC_BELOW`,
+    `NAKED_VPOC_ABOVE`, `NAKED_VPOC_BELOW`, `NAKED_SINGLE_PRINT_ABOVE`, `NAKED_SINGLE_PRINT_BELOW`) and the volume
+    nodes of the previous UTC day and the last move (`PRIOR_DAY_LVN_ABOVE`, `PRIOR_DAY_LVN_BELOW`,
+    `PRIOR_DAY_HVN_ABOVE`, `PRIOR_DAY_HVN_BELOW`, `MOVE_LVN_ABOVE`, `MOVE_LVN_BELOW`, `MOVE_HVN_ABOVE`,
+    `MOVE_HVN_BELOW`), each chosen as the nearest level beyond the bar's own close, so a close can never pass it —
+    read the distance to it; and the same-bar Donchian rails (`DONCHIAN_UPPER`, `DONCHIAN_LOWER`), each the extreme of
+    the window ending at the very bar it would classify, which a close can never pass — read `DONCHIAN_UPPER_PRIOR` /
+    `DONCHIAN_LOWER_PRIOR`. The same rule refuses them under `distance`; the same-bar gap is `CLOSE ×
+    spread(DONCHIAN_UPPER)` (`close_donchianHi20_spread`), a number that is never above 0 and so never a breakout; and
+    the Donchian break memory itself (`DONCHIAN_BROKEN_HI`, `DONCHIAN_BROKEN_LO`), which the bar's own close records
+    or clears, so the bar it is broken or recovered on has no level in force at its open — read
+    `DONCHIAN_BROKEN_HI_PRIOR` / `DONCHIAN_BROKEN_LO_PRIOR`, the memory as it stood after the bar before (`value` and
+    `distance` over the memory stay offered). A price fact (`CLOSE`, `HLC3`, `MARK`) is refused: it is the price, not
+    a level. Under `distance`, `CLOSE` and `LAST` are refused at every rung: a distance is measured from the bar's own
+    close (the last price for a bundle level), so from either it is 0 on every bar.
 - **A higher-rung level reads that rung's completed bar.** `bbUpper20_htf_lvl` classifies the last
   completed regime-rung bar from its own high, low and close, never the strategy bar's price — so
   compose its break on the same rung, `dist_bbUpper20_htf crossesAbove 0`.
@@ -650,7 +653,7 @@ own bars; nothing is stored, and none is ranked.
 
 **A condition over a market-structure column can hold, run an In order step and read the bar before** (`crossesAbove`,
 `enters` and their kin), inside a 200-bar look-back reserve: its `conditionHold.maxWindow` serves 199 for a value and 198
-for a `levelInteraction` at the defaults, and less at a deeper setting. The recipes below read states.
+for a `levelInteraction` at the defaults, and less at a deeper setting or below the strategy timeframe. The recipes below read states.
 
 | Key | Header | Reads |
 |---|---|---|
@@ -661,15 +664,13 @@ for a `levelInteraction` at the defaults, and less at a deeper setting. The reci
 | `EQH_LEVEL` / `EQL_LEVEL` | `eqhLvl` / `eqlLvl` | the newer pivot of the latest equal-high / equal-low pair, held until the next equal-length pivot on its side |
 | `SWING_STRUCTURE_LEVEL` | `structLvl` | the level the latest swing break crossed |
 | `LIQUIDITY_POOL_ABOVE` / `_BELOW` | `poolAbove` / `poolBelow` | the nearest intact buyside pool above price / sellside pool below it — an equal-high / equal-low pair's newer pivot, kept until a close beyond it retires it, several at once |
-| `LIQUIDITY_POOL_ABOVE_INTACT` / `LIQUIDITY_POOL_BELOW_INTACT` | `poolAboveOk` / `poolBelowOk` | false only on the bar whose close retires that pool |
-| `LIQUIDITY_POOL_ABOVE_TOUCHES` / `LIQUIDITY_POOL_BELOW_TOUCHES` | `poolAboveTouch` / `poolBelowTouch` | the bars since that pool formed whose `levelInteraction` against it is a touch or a reject — at exact contact, in practice the wick sweeps it survived |
-| `LIQUIDITY_POOL_ABOVE_AGE` / `LIQUIDITY_POOL_BELOW_AGE` | `poolAboveAge` / `poolBelowAge` | the bars that pool has stood: 0 on the bar that confirms it (`equalBars` bars after the newer pivot), restarting with whichever pool is nearest |
-| `LIQUIDITY_POOL_ABOVE_RETIRED` / `LIQUIDITY_POOL_BELOW_RETIRED` | `poolAboveRetired` / `poolBelowRetired` | the pool the previous bar's close retired, read on the next bar only — a level the level verbs take |
-| `LIQUIDITY_POOL_ABOVE_RECLAIMED` / `LIQUIDITY_POOL_BELOW_RECLAIMED` | `poolAboveRecl` / `poolBelowRecl` | true when this bar's close is back at or inside the pool the previous bar's close retired |
+| either pool × `levelState`, `levelTouches`, `levelAge` | `poolBelow_state`, `poolBelow_touches`, `poolBelow_age` | what price has done to that pool (`broken` only on the bar whose close retires it), the bars that traded to it, and the bars it has stood, 0 on the bar that confirms it (`equalBars` bars after the newer pivot) and restarting with whichever pool is nearest |
+| `LIQUIDITY_POOL_ABOVE_RETIRED` / `LIQUIDITY_POOL_BELOW_RETIRED` | `poolAboveRetired` / `poolBelowRetired` | the pool the previous bar's close retired, read on the next bar only; its `levelState` (`poolAboveRetired_state`) is `swept` when this bar's close is back at or inside it, `broken` while it is still beyond |
 | `SWING_BULL_OB_TOP` / `_BOTTOM` | `obBullHi` / `obBullLo` | the top / bottom of the newest active bullish swing order block — the newest, not the nearest — read on the bar that uses it up too |
 | `SWING_BEAR_OB_TOP` / `_BOTTOM` | `obBearHi` / `obBearLo` | the same for the newest active bearish swing order block |
-| `SWING_BULL_OB_AGE` / `SWING_BEAR_OB_AGE` | `obBullAge` / `obBearAge` | the bars since the break that formed that block, 0 on the break bar |
-| `INTERNAL_BULL_OB_TOP` … `INTERNAL_BEAR_OB_AGE` | `iObBullHi` … `iObBearAge` | the same six on the internal structure (length 5) |
+| `SWING_BULL_OB_TOP` / `SWING_BEAR_OB_BOTTOM` × `levelAge` | `obBullHi_age` / `obBearLo_age` | the bars since the break that formed that block, 0 on the break bar |
+| `INTERNAL_BULL_OB_TOP` … `INTERNAL_BEAR_OB_BOTTOM` | `iObBullHi` … `iObBearLo` | the same four levels on the internal structure (length 5), each with its own `levelAge` |
+| any of the eight with `pickNearest: true` | `obBullLo_near` | the block nearest the bar's open instead of the newest, of those formed within the last 1,000 bars; a stop or target on it picks among the blocks beyond the entry |
 
 - **A pending level reads on the bar whose close crosses it**, and nothing from the next bar until a new
   pivot is recorded. So `dist_structHi gt 0` is true on that bar alone: every close through the pending swing
@@ -694,7 +695,7 @@ for a `levelInteraction` at the defaults, and less at a deeper setting. The reci
   bar, and from the next bar `poolAbove` reads the next pool out. A pool's sweep takes two forms: on one
   candle its REJECT, and over two candles the close beyond followed by a close back, which the next bar
   reads through the retired pool — `poolAboveRetired` (the pool the last close took, on that bar only)
-  and `poolAboveRecl` (this close is back at or under it).
+  and its state, `poolAboveRetired_state is "swept"` (this close is back at or under it).
 
 ## Regime policy
 
@@ -777,30 +778,29 @@ so a schedule that omits hour 0 never admits it.
 
 ## Entry
 
-`{ trigger, levelOffsetAtrMultiple, validForBars, levels }` — the axis's keys, and the trigger decides
-which of them you send. `ON_CANDLE_CLOSE` is sent ALONE, as `{ "trigger": "ON_CANDLE_CLOSE" }`: a
-`levelOffsetAtrMultiple`, `validForBars` or `levels` beside it is refused as an unrecognized key. A level
-trigger — `STOP_THROUGH_LEVEL`, `ON_RETEST` or `EITHER_SIDE_OF_LEVEL` — sends all three, no defaults. The axis is staged
-WHOLE, so a level trigger missing one is refused rather than half-kept. It is not required on every
-CREATE: a CREATE that stages no entry takes the platform's seed entry, so stage it whenever the
-setup names one. There is no confirm-timeframe key: the bar whose close decides an entry is the
-strategy's OWN timeframe.
+`{ trigger, levelOffsetAtrMultiple, validForBars, levels }` — the axis's keys, and the trigger decides which of them
+you send. `ON_CANDLE_CLOSE` is sent ALONE, as `{ "trigger": "ON_CANDLE_CLOSE" }`: a `levelOffsetAtrMultiple`,
+`validForBars` or `levels` beside it is refused as an unrecognized key. A level trigger — `STOP_THROUGH_LEVEL`,
+`ON_RETEST` or `EITHER_SIDE_OF_LEVEL` — sends all three, no defaults. The axis is staged WHOLE, so a level trigger
+missing one is refused rather than half-kept. It is not required on every CREATE: a CREATE that stages no entry takes
+the platform's seed entry, so stage it whenever the setup names one. There is no confirm-timeframe key: the bar whose
+close decides an entry is the strategy's OWN timeframe.
 
 **A level trigger names its level, once per trade direction.** `levels` is `{ "LONG": <level>,
-"SHORT": <level> }`, each a level reference — `{ "metric": "DONCHIAN_UPPER", "timeframe": { "rel": "anchor" }, "bars": null, "offset": 0, "knobs": {}, "windowExtreme": null }` — naming a price level a section
+"SHORT": <level> }`, each a level reference — `{ "metric": "DONCHIAN_UPPER", "timeframe": { "rel": "anchor" }, "bars": null, "offset": 0, "knobs": {}, "derivation": null }` — naming a price level a section
 of the evaluated coin yields: the same levels a condition's level reference reads, at the column's own timeframe,
-`bars`, `offset` and knobs, or the extreme of a `rollingMax` / `rollingMin` window (`windowExtreme`). The two
+`bars`, `offset` and knobs, or a price derived from it (`derivation`): the extreme of a `rollingMax` / `rollingMin` window,
+the extreme of the level's sweep, or the nearest of several levels (`references/levels.md` § What price has done to a level). The two
 directions are authored separately and never mirrored, so an asymmetric strategy is native. A level the report does
 not yield is refused at save, naming `entry.levels.LONG` or `entry.levels.SHORT`; add a column that reads it, or choose
 one the report has.
 
-**Every trigger is decided at the close of the strategy's own bar — there are four, and the close
-is the only entry clock.** The newest completed bar is read on the closed basis — every one-close
-condition resolves on that bar and the gates read its close — and a reading that still qualifies
-fires at that close. A bar that does not qualify decides nothing and is not revisited. The fill lands
-at the next tick, and the platform refuses it if the market has already run past its own drift budget
-from that close. A fourth value, `AT_SIGNAL`, is readable on strategies authored before this contract
-and is REFUSED on every stage and save; there is no live-reading entry to author.
+**Every trigger is decided at the close of the strategy's own bar — there are four, and the close is the only entry
+clock.** The newest completed bar is read on the closed basis — every one-close condition resolves on that bar and the
+gates read its close — and a reading that still qualifies fires at that close. A bar that does not qualify decides
+nothing and is not revisited. The fill lands at the next tick, and the platform refuses it if the market has already
+run past its own drift budget from that close. A fourth value, `AT_SIGNAL`, is readable on strategies authored before
+this contract and is REFUSED on every stage and save; there is no live-reading entry to author.
 
 - `ON_CANDLE_CLOSE` — the entry is taken AT the qualifying close, at market.
 - `STOP_THROUGH_LEVEL` — at the qualifying close a TRIGGER order rests past the direction's level, read on that
@@ -840,14 +840,13 @@ in the position's audit history (`ENTRY_REPRICED`), and `validForBars` still cou
 platform's entry-deviation gate measures the live mark against the decided close and refuses a fill
 that drifted past the budget in either direction.
 
-`levelOffsetAtrMultiple` (0–2) is an UNSIGNED distance from the named level in ATR multiples — a
-long adds it, a short subtracts it, so a breakout stop rests past its edge and a pullback limit
-rests in front of its edge, and a signed value would invert the trigger's meaning. `validForBars`
-(1–24) denominates validity in the strategy's OWN bars rather than minutes, because a 1h setup
-waiting for a retest has not failed after fifteen minutes. The resting price must sit on the
-correct side of the mark when the order is placed — a buy stop above it, a buy limit below it, the
-mirror for a sell — or the entry is refused rather than filled at the market; there is no limit on
-how far from the mark a level may rest.
+`levelOffsetAtrMultiple` (0–2) is an UNSIGNED distance from the named level in ATR multiples — a long adds it, a short
+subtracts it, so a breakout stop rests past its edge and a pullback limit rests in front of its edge, and a signed
+value would invert the trigger's meaning. `validForBars` (1–24) denominates validity in the strategy's OWN bars rather
+than minutes, because a 1h setup waiting for a retest has not failed after fifteen minutes. The resting price must sit
+on the correct side of the mark when the order is placed — a buy stop above it, a buy limit below it, the mirror for a
+sell — or the entry is refused rather than filled at the market; there is no limit on how far from the mark a level
+may rest.
 
 **The trigger decides the shape, so there is no inert dial to leave.** Under `ON_CANDLE_CLOSE` the
 two parameters and the levels do not exist on the input — the server stores its seed values for the parameters and
@@ -920,19 +919,20 @@ that target is the **trail objective** — it places no order and only sets how 
 100% is a single take-profit.
 
 A level reference is the same shape the entry axis names, and must be a level the report yields. A nearest level — a
-structure-zone edge or midpoint, a liquidity pool, a naked POC or a single print — used as a stop or target is the
-level's own pick among those on that side of the entry: the report's level whenever that one is usable there,
-otherwise the next of its kind beyond the entry. With none of its kind beyond the entry it is refused `WRONG_SIDE`, at
-its own reading. The preview's stop row shows the reading a level stop was built from (`levelReading`). At each
-decision the platform builds each direction's one setup: it prices the stop and the plan's targets on the decided bar
-beside that stop. It builds none, and that direction does not trade on that bar, when the stop is not on the loss side
-of entry; when the stop is tighter than `minStopLossAtrMultiple` or wider than `maxStopLossAtrMultiple` (or the 5×ATR
-cap) — judged in ATR multiples, an ATR stop at its own multiple, so a stop authored on a bound (`ATR 1.5` beside a 1.5
-floor) is always kept; when the plan's targets do not run away from entry in plan order beside that stop; when the
-plan risk-reward, stated to three decimals, is under `minRiskRewardRatio`; when a level target has no reading on the
-bar; and — for an agent — when one of the plan's target legs would fall under the exchange's minimum order value at
-the smallest order the agent can place. Nothing is stretched, merged or substituted. The agent states only how likely
-the setup is to pay; the trade is placed and its size follows that probability.
+structure-zone edge or midpoint, a liquidity pool, a naked POC, a single print, a volume node, an inverse gap — used
+as a stop or target is the level's own pick among those on that side of the entry: the report's level whenever that
+one is usable there, otherwise the next of its kind beyond the entry. With none of its kind beyond the entry it is
+refused `WRONG_SIDE`, at its own reading. The preview's stop row shows the reading a level stop was built from
+(`levelReading`). At each decision the platform builds each direction's one setup: it prices the stop and the plan's
+targets on the decided bar beside that stop. It builds none, and that direction does not trade on that bar, when the
+stop is not on the loss side of entry; when the stop is tighter than `minStopLossAtrMultiple` or wider than
+`maxStopLossAtrMultiple` (or the 5×ATR cap) — judged in ATR multiples, an ATR stop at its own multiple, so a stop
+authored on a bound (`ATR 1.5` beside a 1.5 floor) is always kept; when the plan's targets do not run away from entry
+in plan order beside that stop; when the plan risk-reward, stated to three decimals, is under `minRiskRewardRatio`;
+when a level target has no reading on the bar; and — for an agent — when one of the plan's target legs would fall
+under the exchange's minimum order value at the smallest order the agent can place. Nothing is stretched, merged or
+substituted. The agent states only how likely the setup is to pay; the trade is placed and its size follows that
+probability.
 
 **R is the stop's own risk; the plan's risk-reward is share-weighted.** An `R_MULTIPLE` target sits `r × |entry −
 stop|` from entry for the bracket's stop, so 2R beside a 2×ATR stop is twice as far as 2R beside a 1×ATR stop.
@@ -1038,10 +1038,12 @@ costs nothing until you ask for it.
 | A zero-line cross of an oscillator | — | a `crossDetect` event column, read as a trigger | `references/recipes.md` § Cross detection |
 | A column to compose a thesis from | — | a column object for `columns[]` | `references/recipes.md` § Column recipes |
 | Price touched or rejected a level | — | a `levelInteraction` clause on the level | `references/levels.md` § Level recipes |
+| Swept, tested or broke a level since it formed; the nearest of several levels | — | `levelState`, `levelTouches`, `levelAge`, `sweepExtreme`, `nearestLevel` | `references/levels.md` § What price has done to a level |
 | Broke a level and held | — | a `distance` cross held, with the state held `{ n, n }` | `references/levels.md` § Confirmation recipes |
 | Swing structure, break of structure | — | `fractalLabel`; `dist_fractalHi crossesAbove 0` | `references/levels.md` § Swing structure recipes |
 | Smart-money structure levels and order blocks | — | `dist_structHi`, `structEvt`, `obBullHi_lvl` | `references/levels.md` § Market structure recipes |
-| A candle pattern at a swing; a liquidity-pool sweep | — | the swing age pinned to `rightBars` AND the pattern at that offset; the pool’s REJECT | `references/levels.md` § Candle at a swing and liquidity-pool sweeps |
+| A candle pattern at a swing; a liquidity-pool sweep; selling absorbed at a level | — | the swing age pinned to `rightBars` AND the pattern at that offset; the pool’s REJECT; `levelFlow` with the level’s `levelState` | `references/levels.md` § Candle at a swing and liquidity-pool sweeps |
+| A price a day passed quickly or stayed at; the last move’s heaviest price; an inverse fair value gap | — | `pdLvnBelow_state`, `moveVPOC_l10r10_lvl`, `igapSupHi_lvl` | `references/levels.md` § Volume nodes, the last move and inverse gaps |
 | The best and worst coins on the board | — | a `rank` column, `lte N` for the top N | `references/recipes.md` § Board-relative rank recipes |
 | Perp against spot, or venue against venue | — | a basis `spread` column | `references/recipes.md` § Cross-venue and perp/spot basis |
 | Another coin’s reading on every row, such as BTC’s | `request.security("BTC", …)` | a section with `benchmarkTicker` set | § Report sections |
@@ -1055,8 +1057,9 @@ costs nothing until you ask for it.
 | Exit a set number of bars after the event | — | an exit rule `ALL(A present, NOT(A within n))` | `references/exits.md` § Event-age exits |
 | Close N hours after the fill | `bar_index - strategy.opentrades.entry_bar_index(0) >= N` | the time exit: `timeExitAfterMinutes` N × 60, gated by `timeExitProfitGate` | § Position management |
 | A whole strategy to adapt | — | a validated playbook | `references/playbooks.md` § Playbooks (validated compositions) |
+| A whole setup after a public trader, long and short | — | the complete input of `stage_strategy_draft`: report, conditions, bracket and exits | `references/trader-setups.md` § Setups after public traders |
 | Adapting a playbook rather than copying it | — | change its thesis columns, keep its shape | `references/playbooks.md` § Using a playbook |
 | A TradingView script by name | — | its port | `references/tradingview-ports.md` § TradingView ports — familiar processes, studio vocabulary |
 
-Every rule about how a column *behaves* is in this body, not in a reference. If a reference seems to
-state one, the body is the authority.
+Every rule about how a column *behaves* is in this body, not in a reference. If a reference seems to state one, the
+body is the authority.
