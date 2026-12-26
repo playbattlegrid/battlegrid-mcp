@@ -40,9 +40,9 @@ Seeing package `31.x` alongside handshake `battlegrid@33.x` — the package **be
 
 **What this changes for you:** nothing about how you call anything. Upgrading the package no longer waits on a server deploy, and a server deploy no longer strands you on a package that names the wrong contract — reconnect and the announcement follows. **Contract breaking-change notes are no longer keyed to package versions**, since a contract move is no longer a release here; the v11-and-earlier notes below are kept as history, and the live vocabulary is always discovery.
 
-## Contract history — v263 (your strategies are compared with each other)
+## Contract history — v264 (your strategies are compared with each other)
 
-**v263 is MAJOR: a served vocabulary gains members, which a strict client cannot parse.** Nine tools are added. They set
+**v264 is MAJOR: a served vocabulary gains members, which a strict client cannot parse.** Nine tools are added. They set
 your strategies side by side, at your account or one of your teams. No tool is retired and no input an earlier contract
 accepted is refused.
 
