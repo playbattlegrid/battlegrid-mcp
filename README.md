@@ -40,6 +40,50 @@ Seeing package `31.x` alongside handshake `battlegrid@33.x` — the package **be
 
 **What this changes for you:** nothing about how you call anything. Upgrading the package no longer waits on a server deploy, and a server deploy no longer strands you on a package that names the wrong contract — reconnect and the announcement follows. **Contract breaking-change notes are no longer keyed to package versions**, since a contract move is no longer a release here; the v11-and-earlier notes below are kept as history, and the live vocabulary is always discovery.
 
+## Contract history — v264 (your strategies are compared with each other)
+
+**v264 is MAJOR: a served vocabulary gains members, which a strict client cannot parse.** Nine tools are added. They set
+your strategies side by side, at your account or one of your teams. No tool is retired and no input an earlier contract
+accepted is refused.
+
+### Widened enum — a decoder must tolerate a new member
+
+- `highlights`, on every breakdown read that was there, the per-agent and the breakdown read of each section: `subject.kind`
+  gains `STRATEGY`, with `strategyId`, `strategyName`, `strategyRevision` (`null` for every revision) and `opensStrategy`.
+  `policy` gains `STRATEGY_STANDINGS_CALLS_CLEARLY_RIGHT`, `STRATEGY_STANDINGS_FEES_SHARE_OF_LOSS` and
+  `STRATEGY_CLASHES_MOST_TURNED_AWAY`. Those reads serve none of the new members: they are served by
+  `get_strategy_standings_breakdown` and `get_strategy_clashes_breakdown` alone.
+
+### Added tools — each `mcp:read`
+
+Each takes `period`, an optional `teamId` (your account when omitted) and an optional `accountKind`, and answers one
+breakdown section with `groupBy` `null` and `members` empty.
+
+- **`get_strategy_standings_breakdown`**: what each strategy revision made, whole and by side, and whether its calls were
+  right one, four and twenty-four hours on. `revisionPairs` compares neighbouring revisions, and a copy with its original.
+- **`get_strategy_links_breakdown`** also takes a `horizon` (`H1`, `H4` or `H24`; `H4` when omitted): which strategies, and
+  which sides of them, are right on the same days.
+- **`get_strategy_pair_breakdown`** also takes that `horizon`, and `left` and `right`, two `key`s the links serve: the two
+  read closely. `pair` is `null` when either made no counted call in the period.
+- **`get_strategy_mix_breakdown`** also takes `picks`, 1 to 100 side `key`s it serves itself: what the closed trades of those
+  sides add up to. Omitted, every side is in the mix.
+- **`get_strategy_market_breakdown`**: how each strategy's calls did in each of the four markets a player may target.
+- **`get_strategy_worst_days_breakdown`** also takes a `timeZone`, which is required: the days that lost the most, split by
+  strategy.
+- **`get_strategy_exits_breakdown`**: the best price each strategy's trades reached and what they banked, per place.
+- **`get_strategy_cost_breakdown`**: fees, model calls and the result before fees for every $100 at risk.
+- **`get_strategy_clashes_breakdown`**: whose open trade kept another strategy out of a coin.
+
+### Reading them
+
+- At the account, calls and results in R are read in every place your agents decide — live, on paper wallets and in Trade
+  Arena matches — whichever `accountKind` is named. Dollars are read on the named wallets alone. Never add or average two
+  places.
+- An average needs `minSampleSize` rows and a likely range `minRangeDayCount` different days. Short of either the figure is
+  absent, which is not a zero. Only a `CLEAR_` `standing` is evidence.
+- Each read declares the configured result cap. One refused as larger names `nextAct: narrow`: ask for a shorter `period`, or
+  one team.
+
 ## Contract history — v260 (a match nobody wins can pay its own players by a War Bond lottery)
 
 **v260 is MAJOR: a served field is replaced.** When no entry of a match finishes above zero, one of BattleGrid's own arenas now
