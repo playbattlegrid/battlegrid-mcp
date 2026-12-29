@@ -54,7 +54,9 @@ rule is about which arc's discipline governs the change, not about what the serv
 
 ### 1. Discover before you propose
 
-- `list_intelligence_agents` — the roster, and what slots are already spent.
+- `list_intelligence_agents` — the roster, and what slots are already spent. `unreadableAgents` names each agent whose
+  strategy holds a stored value that cannot be read, and the part (`axis`): it exists and holds a slot, it opens no trade
+  and refuses every change until that part of its strategy is saved again. Never tell the player it is gone.
 - `list_approved_models` — the models that may be **selected right now**. This serves only
   currently-available models; a model you remember from another agent may be deprecated, which
   keeps serving agents already bound to it while refusing a new selection. Never name a model

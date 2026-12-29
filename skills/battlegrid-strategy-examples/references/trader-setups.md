@@ -236,9 +236,10 @@ names.
 bars is not counted. A higher high with no low between lengthens the move, and its new level starts untested.
 
 **The stop** is half an ATR behind the point of control, so behind the heaviest price of the move. A bar that wicked
-further than that before closing back has the stop inside it. **The target** is the nearest heavy price above that no bar
-has reached: the previous day's, week's or month's point of control, or the near edge of the previous day's next heavy
-node. With none above, nothing is traded.
+further than that before closing back has the stop inside it. **The target** is the nearest above of four prices, among
+those no bar has reached: the previous day's, week's and month's point of control, and the near edge of the previous day's
+nearest heavy node above. Only that one node is tried: once a bar has reached it, the next one out is not. With none left
+above, nothing is traded.
 
 **The previous day's level.** `PRIOR_DAY_VPOC` takes the same two clauses, `levelState` and `levelInteraction`, without
 the swing pair. It is the day's whole profile and not one move's. On the first bar of the UTC day the reading before it
