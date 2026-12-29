@@ -217,7 +217,8 @@ question you would otherwise guess — and a refusal you would otherwise earn:
   fits the lookback cap. A `depth` bound — the length of `aggregate` (the SMA), `ema`, `rma` (Wilder's
   average), `wma`, `rsi` (0–100), `cci` and `roc` (a percent), or of a statistic (`zscore`, `stddev`,
   `linregSlope`, `pctl` (the percent rank), `rollingMin`, `rollingMax`) — is the longest window whose one-value read fits the readable depth beside the lookback cap (2,436
-  for an SMA, WMA, CCI or a statistic, 2,435 for `pctl` or `roc`, 704 for an EMA, 308 for an RMA or RSI at the shipped cap);
+  for an SMA, WMA, CCI or a statistic, 2,435 for `pctl` or `roc`, 704 for an EMA, 308 for an RMA or RSI at the shipped cap;
+  a series over `FUNDING_RATE` or `OI` reads hourly samples, of which the store keeps 720: 656, 655, 188 and 83);
   `rsi` and `cci` read null over a window whose values are all equal; a longer one is refused with
   `REPORT_COLUMN_DEPTH_EXCEEDED`, and `lookback.used` counts only where the window ends: its newest bar, or a
   rolling extreme's `offset` back (the offset stays lookback-bounded, 63 at the shipped cap). For a

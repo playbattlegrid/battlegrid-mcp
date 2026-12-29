@@ -32,7 +32,8 @@ TRUE; it is not a swing pivot's age, which `fractalHiAgo` / `fractalLoAgo` count
 over it reads TRUE on a coin with no value — a listing younger than its indicator's warm-up, for one.
 Every recipe that holds a `NOT` therefore sits inside an `ALL` with a member that needs the value, so a
 recipe copied as a required gate reads FALSE, never TRUE, when the value is missing. A flow column whose
-trades a venue's feed missed is UNRESOLVED instead, and so is a `NOT` over it; the gate blocks on either.
+trades a venue's feed missed, and a day, session or market reading nobody recorded, are UNRESOLVED instead, and so is a `NOT`
+over one; the gate blocks on either.
 
 **Bars since A is under n** — RSI was oversold within the last 5 closes:
 
