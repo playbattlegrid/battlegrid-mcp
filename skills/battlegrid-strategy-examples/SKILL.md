@@ -233,9 +233,9 @@ so on a coin with no channel value `NOT [dist_donchianHiPrior20 gt -0.52]` reads
 `dist_donchianHiPrior20 lte -0.52` reads FALSE. Flip only a header that always carries a value, or choose
 which answer a missing value gives.
 
-A flow column (volume split, buy pressure, CVD, large orders, spot and perp/spot readings) with trades a feed missed
-in any bar of its window is UNRESOLVED, and so is a `NOT` over it: neither passes. CVD and spot CVD stay so until 00:00
-UTC, spot readings until the feed restarts if it never started. A clause without flow in an `ANY` still decides. No spot tape reads FALSE.
+A flow column (volume split, buy pressure, CVD, large orders, spot and perp/spot readings) is UNRESOLVED where a feed missed trades in any bar of its window: CVD and spot CVD until 00:00
+UTC, spot readings until the feed restarts if it never started. So are a level of a day, session or period nobody recorded, and a mark, funding, open interest or volume nobody published. A `NOT`
+over one does not pass either; another clause of an `ANY` still decides. Data the coin does not carry, a spot tape included, and a recorded day with no such level read FALSE.
 
 A verdict carrier may read a DEVELOPING bar. A verdict binds on the frame its decision reads, whichever bar set its
 closure — what the condition reads directly plus everything reached through `conditionRef`, transitively — reads. A

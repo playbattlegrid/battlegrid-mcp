@@ -113,7 +113,9 @@ Every request that is not withdrawn is answered exactly once, in the conversatio
   the decision and the position it placed, which is already executing; a no-trade with the reason
   and the next coins worth asking about; a refusal, `close_refused`, which names the gate that failed
   when the close did not qualify and none when it qualified and the radar's own gates stopped its
-  fire; `close_missed`, naming the bar, when its window passed with no sweep; a bar the agent's own
+  fire; `close_missed`, naming the bar, when its window passed with no sweep; `close_agent_unreadable`,
+  naming the bar and the part of the strategy, when a stored value of the agent's strategy cannot be
+  read — asking again answers the same until it is repaired; a bar the agent's own
   radar deployment decided first; or an error carrying the engine's block, with nothing entered,
   when admission refused the qualifying close's fire — `ENTRIES_PAUSED` while new entries are
   paused, an account block, a halted agent, a position already held — or `EVALUATION_FAULTED` when
