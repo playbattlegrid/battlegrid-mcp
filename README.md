@@ -40,6 +40,39 @@ Seeing package `31.x` alongside handshake `battlegrid@33.x` — the package **be
 
 **What this changes for you:** nothing about how you call anything. Upgrading the package no longer waits on a server deploy, and a server deploy no longer strands you on a package that names the wrong contract — reconnect and the announcement follows. **Contract breaking-change notes are no longer keyed to package versions**, since a contract move is no longer a release here; the v11-and-earlier notes below are kept as history, and the live vocabulary is always discovery.
 
+## Contract history — v262.1 (an agent whose strategy cannot be read no longer fails the whole answer)
+
+**v262.1 is MAJOR: strict outputs gain keys and a member, and fields that were always present can be `null`.** A strategy holds
+stored values, and an update can leave one of them unreadable. An answer that held such an agent used to fail whole. Now the
+agent is served and marked as unreadable, and the rest of the answer is as before. No input changes, and no tool is added
+or removed.
+
+The part of the strategy that cannot be read is served as `axis`, or as `unreadableAxis` in a run state. The owner repairs it
+by saving that part of the strategy again.
+
+### Fields that can now be `null` — a decoder must accept it
+
+Each is `null` only for an agent whose strategy cannot be read.
+
+- **`get_agents_hub`**: an envelope's `strategyTimeframe` and `regimeTimeframe`.
+- **`list_user_active_positions`**: a position's `strategyTimeframe` and `strategyCadence`.
+- **`get_radar_deployment`**, **`list_radar_deployments`**, **`get_radar_deployment_draft`**, **`preview_radar_resolution`** and
+  **`list_officer_reviews`**: a slot's `agentRegimeTimeframe`.
+
+### Widened union — a decoder must tolerate a new member
+
+- `agentRegimeReadings`, on the five deployment tools above, gains the kind `UNREADABLE`: `{ kind, agentId, axis }`. It is an
+  active agent that is off duty until that part of its strategy is saved again. `dutyOutcomes` holds no entry for it, as for
+  an `INACTIVE` one.
+
+### Widened output
+
+- **`get_agent_budget`** and **`reset_agent_drawdown_baseline`**: `budget.unreadableAxis`, and each **`get_agents_hub`** row's
+  `runState.unreadableAxis`. It is `null` for a readable agent. While it is set, `runStatus` is `blocked`, whatever
+  `blockedReason` says.
+- **`list_intelligence_agents`**: `unreadableAgents` stands beside `agents`, and lists `{ id, displayName, teamId, axis }` for
+  each of your agents, in the statuses asked for, whose strategy cannot be read. `agents` holds the others, so count both
+  lists to count your agents.
 ## Contract history — v264 (your strategies are compared with each other)
 
 **v264 is MAJOR: a served vocabulary gains members, which a strict client cannot parse.** Nine tools are added. They set
