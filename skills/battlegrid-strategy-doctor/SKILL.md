@@ -34,6 +34,9 @@ Three reads, and they are not interchangeable:
   while its own `AGENT_HALTED` block stands), `haltReason` (why it stopped, if it did),
   `haltResumeEligibility` (whether a resume would now succeed, and what still blocks it),
   `blockedReason` + `blockedSince` (the typed pipeline block currently standing, and since when),
+  `unreadableAxis` (the part of the agent's strategy that holds a stored value that cannot be read, or null — while it is
+  set it is the diagnosis, ahead of any `blockedReason`: saving that part of the strategy again clears it, and its open
+  positions keep their stops and exits),
   `gauges` — the two capacity meters (`dailyTrades`, `exposure`) — and `stops`, the two loss stops'
   reading. Both loss stops count closed and open results. `stops.kind` `MEASURED` carries `openPnlUsd`,
   `drawdownUsd` and `dailyPnlUsd` with the `drawdownGauge` and `dailyLossGauge` meters; `UNMEASURED`
@@ -98,6 +101,21 @@ Three reads, and they are not interchangeable:
   history on the current strategy and model, never a rate derived from a handful of forecasts, and never
   another strategy's or another model's row in its place. After a rebind the entry's `record` starts from the
   new strategy's own forecasts: a small sample there is a new record, not a lost one.
+
+- **`OPEN_POSITION_CONFLICT` has a holder.** `get_strategy_clashes_breakdown` names the strategy whose open
+  trades turned the agent's strategy away, and how often. Read it for the wallet the agent trades on (its
+  `teamId`): when the holder is another strategy of the player's, the coin is contested, and neither is broken.
+- **When the question is the strategy, not the agent**, read it over every agent that runs it:
+  `get_strategy_standings_breakdown` (did each revision make anything, were its calls right, and did the last
+  change help), `get_strategy_market_breakdown` (the markets its calls work in),
+  `get_strategy_exits_breakdown` (how much of a trade's best price its exits kept),
+  `get_strategy_cost_breakdown` (whether fees or model calls eat the result),
+  `get_strategy_worst_days_breakdown` (whether it lost on the worst days), and, for what it does beside the
+  player's others, `get_strategy_links_breakdown`, `get_strategy_pair_breakdown` and
+  `get_strategy_mix_breakdown`. Only a `standing` of `CLEAR_POSITIVE` or `CLEAR_NEGATIVE` is a finding: a
+  leaning or unclear figure, or one with too little behind it, is "not known yet". Results in R are served per
+  place — live, paper wallets, Trade Arena matches — and are never added or averaged across places. A link
+  between two strategies is a lead to test, not a proof.
 
 **Every stated cause cites the typed reason or journal entry it came from.** "It is blocked" is not
 a diagnosis; "OPEN_POSITION_CONFLICT, 14 times, most recently 2h ago" is.
