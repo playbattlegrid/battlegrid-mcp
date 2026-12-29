@@ -106,7 +106,8 @@ Name the `coinTicker` and the `teamId` on every call below, spelled the same eac
    place 1. Every listed agent whose strategy's gates hold is on duty, so the order decides only which
    agent is offered the deployment's one fire on a pass. An agent holds one slot in a deployment: a list naming an agent twice stages,
    and its commit is refused naming the agent. A Radar policy has **no timeframe**: each agent's regime
-   gate is read at its own regime timeframe, which every slot reports as `agentRegimeTimeframe`.
+   gate is read at its own regime timeframe, which every slot reports as `agentRegimeTimeframe`
+   (null while the agent's strategy cannot be read).
    Staging writes nothing live and shows the change in the player's builder as a proposal. A refusal
    naming the axis means the player changed it after your read: read again and propose against what
    they now have.
@@ -196,7 +197,9 @@ and `duty.schedulePolicy` are the policies of the rule set the agent names, as j
 `outcome.schedule` say how each stood, and are null for a policy that is off, which is not judged. `holds` is the
 judge's verdict — true exactly when every policy that is on is met — and is **not** whether the agent is on duty:
 a paused deployment's policies can hold while no agent is on duty. Read on duty from `resolvesNow.onDuty`.
-An agent that is not active has no entry. Quote an outcome as served; never judge a policy yourself.
+An agent that is not active has no entry, and neither has one whose `agentRegimeReadings` entry reads `UNREADABLE`: a
+stored value of its strategy cannot be read, `axis` names the part, and it opens no trade until that part of the strategy
+is saved again. Say so, and take the fix to `strategy-authoring`. Quote an outcome as served; never judge a policy yourself.
 
 A strategy's `TRADING_SESSION` condition answers *which session is this bar in*, over fixed UTC windows;
 a schedule policy answers *when may this agent trade* — the two are different questions, and a player

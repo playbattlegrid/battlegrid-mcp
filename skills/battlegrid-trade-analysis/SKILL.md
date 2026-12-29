@@ -1,6 +1,6 @@
 ---
 name: battlegrid-trade-analysis
-description: Read the player's own trading position — where their money actually is, whether each agent is doing the job it was given, what is open right now and how close it sits to its protections, and whether the automation is actually running. Activate whenever the player asks how they are doing, how an agent is performing, what is open, where their funds are, or why something did or did not happen.
+description: Read the player's own trading position — where their money actually is, whether each agent is doing the job it was given, what is open right now and how close it sits to its protections, and whether the automation is actually running. Activate whenever the player asks how they are doing, how an agent is performing, how their strategies compare or work together, what is open, where their funds are, or why something did or did not happen.
 ---
 
 # Trade Analysis
@@ -140,7 +140,39 @@ the platform's recorded forward marks, never from today's price.
 that went against the mandate, the streak, the position held past its thesis — say it. A player
 reading a clean report about a messy account learns nothing.
 
-## 3. Open positions, with protections and distance to trigger
+## 3. Strategies side by side
+
+For "which of my strategies works", "which work well together" or "what should I stop running", read the
+strategy comparison: the whole account, or one team by `teamId`, over the `period` the player names. Each read
+answers one question:
+
+- `get_strategy_standings_breakdown` — what each strategy revision made, whole and by its long and short side,
+  and whether its calls were right one, four and twenty-four hours on. Its `revisionPairs` say whether a new
+  revision, or a copy, is better than the one it came from.
+- `get_strategy_links_breakdown` — which strategies are right on the same days and which on opposite ones;
+  `get_strategy_pair_breakdown` reads two of them closely, by their `key`s.
+- `get_strategy_mix_breakdown` — what the closed trades of the sides the player picks add up to, and what is
+  left without each one.
+- `get_strategy_market_breakdown` — which markets each strategy's calls work in.
+- `get_strategy_worst_days_breakdown` — which strategies lost on the worst days, and which held up. A day needs
+  a `timeZone`: ask for the player's when you do not know it, and name it beside the dates.
+- `get_strategy_exits_breakdown` — how much of a trade's best price the exits kept.
+- `get_strategy_cost_breakdown` — what fees and model calls cost for every $100 at risk.
+- `get_strategy_clashes_breakdown` — which strategy's open trades kept another out of a coin.
+
+Read them as served:
+
+- **A standing short of clear is not a finding.** Call a strategy right or wrong only where the figure's
+  `standing` is `CLEAR_POSITIVE` or `CLEAR_NEGATIVE`. A leaning or unclear one, and one with too few trades,
+  calls or days behind it, is "not known yet" — never a zero, and never a ranking.
+- **Never add places together.** At the account, calls and results in R come from every place the agents
+  decide — live, on paper wallets and in Trade Arena matches. A result in R is served per place: name the place
+  beside it, and never sum or average two. Dollars are the chosen wallets' alone.
+- **Never average two revisions.** A strategy whose rules changed is another strategy, so quote the revision.
+- **A link is a lead, not a proof.** Two strategies that were right on the same days may stop, and a mix adds up
+  trades that already closed. Offer a paper wallet as the test before money follows either.
+
+## 4. Open positions, with protections and distance to trigger
 
 - `list_user_active_positions` for everything at once: it carries the live mark and P&L
   (`markPrice`, `unrealizedPnlUsd`, `roePct`) — check `pricingStatus` and `generatedAtMs` before
@@ -163,7 +195,7 @@ reading a clean report about a messy account learns nothing.
   position itself — with the position's `teamId`, since each team's deployment of a coin is its own. `list_gate_blocks` when something looks like it should
   have fired and did not.
 
-## 4. Automation health — unprompted
+## 5. Automation health — unprompted
 
 Call `get_agents_hub` and surface every agent whose `runState` says it may not open a trade now **even
 when the player did not ask about automation**. A player asking "how's my portfolio?" while an agent has silently stopped
@@ -173,7 +205,7 @@ Flag it plainly and **offer to diagnose**. The offer is yours; the diagnosis is
 `strategy-doctor`'s — activate it and let its arc run, rather than reading the gate blocks and
 reason codes from here.
 
-## 5. UNDETERMINED, never "no issue"
+## 6. UNDETERMINED, never "no issue"
 
 This is the discipline that matters most on this surface.
 
