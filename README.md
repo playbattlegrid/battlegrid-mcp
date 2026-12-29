@@ -40,6 +40,31 @@ Seeing package `31.x` alongside handshake `battlegrid@33.x` — the package **be
 
 **What this changes for you:** nothing about how you call anything. Upgrading the package no longer waits on a server deploy, and a server deploy no longer strands you on a package that names the wrong contract — reconnect and the announcement follows. **Contract breaking-change notes are no longer keyed to package versions**, since a contract move is no longer a release here; the v11-and-earlier notes below are kept as history, and the live vocabulary is always discovery.
 
+## Contract history — v267.1 (a funding or open-interest window is as long as its history)
+
+**v267.1 is MAJOR: a window an existing client could save is refused.** A `depth` window over `FUNDING_RATE` or `OI` was offered up
+to 2,436 samples, where 720 hourly samples are kept. No schema moves, and no tool is added or removed.
+
+- **The largest window is now the longest one that can be read**: 656 for an average or a statistic, 655 for `pctl` and `roc`, 188 for
+  `ema`, 83 for `rma` and `rsi`. The vocabulary serves it as `maximum`. A longer one is refused with `REPORT_COLUMN_DEPTH_EXCEEDED`,
+  whose message counts samples and whose `depth` is 720.
+- **Windows past 24 samples now have a value.** They were blank on every coin, `ema`, `rma` and `rsi` at their default lengths among
+  them. A coin listed recently stays blank until it has enough hours.
+
+It includes the PATCH v266.1.2: a condition over a reading nobody recorded answers `UNRESOLVED`, where it answered `FALSE` and its
+`NOT` answered `TRUE`. That is a level of a day, session or week that is not on the record, or a mark, funding or open interest with
+no sample. A stop, target or entry level on such a day is refused `READ_NEVER_RAN`, where it was `LEVEL_UNREAD`.
+
+## Contract history — v266.1 (a queued request on an agent that cannot be read says so)
+
+**v266.1 is MAJOR: a served union gains a member, which a strict client cannot parse.** No input changes, and no tool is added or
+removed.
+
+- **`get_trade_conversation`**: a message's card may be `close_agent_unreadable`, `{ type, requestId, barStart, axis }`. The bar was
+  judged by no sweep, because a stored value of the agent's strategy cannot be read. `axis` names the part. Nothing was decided and
+  nothing entered, and a new request on that agent is refused until the value is repaired. Such a request was answered
+  `close_missed`, which says only that the window passed. Cards already stored are served as they were.
+
 ## Contract history — v265.1 (one strategy that cannot be read no longer fails the library)
 
 **v265.1 is MAJOR: a strict output gains a required member.** A strategy holds stored values, and an update can leave one of them
