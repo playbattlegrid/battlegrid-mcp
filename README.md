@@ -40,6 +40,20 @@ Seeing package `31.x` alongside handshake `battlegrid@33.x` — the package **be
 
 **What this changes for you:** nothing about how you call anything. Upgrading the package no longer waits on a server deploy, and a server deploy no longer strands you on a package that names the wrong contract — reconnect and the announcement follows. **Contract breaking-change notes are no longer keyed to package versions**, since a contract move is no longer a release here; the v11-and-earlier notes below are kept as history, and the live vocabulary is always discovery.
 
+## Contract history — v265.1 (one strategy that cannot be read no longer fails the library)
+
+**v265.1 is MAJOR: a strict output gains a required member.** A strategy holds stored values, and an update can leave one of them
+unreadable. `list_strategies` used to fail whole when any strategy it would list was such a one, the platform's or your own. No
+input changes, and no tool is added or removed.
+
+- **`list_strategies`**: `unreadableStrategies` stands beside `strategies`, and lists `{ id, name, scope, isActive, axis }` for each
+  strategy whose stored content cannot be read. `axis` names the part. `strategies` holds the others, so read both lists to name
+  every strategy you have. An unreadable strategy can be neither opened, edited, forked nor bound until the platform repairs it,
+  and it still counts toward your quota.
+- **Every tool that needs one such strategy whole** (`get_strategy`, its draft tools, `fork_strategy` and the previews) refuses with
+  `INTERNAL_ERROR` and `retryable: false`. The strategy's owner is told the part and why. Anyone else gets the generic internal
+  error, as `get_public_strategy` answers.
+
 ## Contract history — v264 (your strategies are compared with each other)
 
 **v264 is MAJOR: a served vocabulary gains members, which a strict client cannot parse.** Nine tools are added. They set
