@@ -1,6 +1,6 @@
 {
   "name": "@battlegrid/mcp-server",
-  "version": "32.0.202",
+  "version": "32.0.203",
   "description": "BattleGrid is a platform for building AI trading agents and checking every decision they make.",
   "type": "module",
   "main": "dist/index.js",

@@ -40,39 +40,6 @@ Seeing package `31.x` alongside handshake `battlegrid@33.x` — the package **be
 
 **What this changes for you:** nothing about how you call anything. Upgrading the package no longer waits on a server deploy, and a server deploy no longer strands you on a package that names the wrong contract — reconnect and the announcement follows. **Contract breaking-change notes are no longer keyed to package versions**, since a contract move is no longer a release here; the v11-and-earlier notes below are kept as history, and the live vocabulary is always discovery.
 
-## Contract history — v262.1 (an agent whose strategy cannot be read no longer fails the whole answer)
-
-**v262.1 is MAJOR: strict outputs gain keys and a member, and fields that were always present can be `null`.** A strategy holds
-stored values, and an update can leave one of them unreadable. An answer that held such an agent used to fail whole. Now the
-agent is served and marked as unreadable, and the rest of the answer is as before. No input changes, and no tool is added
-or removed.
-
-The part of the strategy that cannot be read is served as `axis`, or as `unreadableAxis` in a run state. The owner repairs it
-by saving that part of the strategy again.
-
-### Fields that can now be `null` — a decoder must accept it
-
-Each is `null` only for an agent whose strategy cannot be read.
-
-- **`get_agents_hub`**: an envelope's `strategyTimeframe` and `regimeTimeframe`.
-- **`list_user_active_positions`**: a position's `strategyTimeframe` and `strategyCadence`.
-- **`get_radar_deployment`**, **`list_radar_deployments`**, **`get_radar_deployment_draft`**, **`preview_radar_resolution`** and
-  **`list_officer_reviews`**: a slot's `agentRegimeTimeframe`.
-
-### Widened union — a decoder must tolerate a new member
-
-- `agentRegimeReadings`, on the five deployment tools above, gains the kind `UNREADABLE`: `{ kind, agentId, axis }`. It is an
-  active agent that is off duty until that part of its strategy is saved again. `dutyOutcomes` holds no entry for it, as for
-  an `INACTIVE` one.
-
-### Widened output
-
-- **`get_agent_budget`** and **`reset_agent_drawdown_baseline`**: `budget.unreadableAxis`, and each **`get_agents_hub`** row's
-  `runState.unreadableAxis`. It is `null` for a readable agent. While it is set, `runStatus` is `blocked`, whatever
-  `blockedReason` says.
-- **`list_intelligence_agents`**: `unreadableAgents` stands beside `agents`, and lists `{ id, displayName, teamId, axis }` for
-  each of your agents, in the statuses asked for, whose strategy cannot be read. `agents` holds the others, so count both
-  lists to count your agents.
 ## Contract history — v264 (your strategies are compared with each other)
 
 **v264 is MAJOR: a served vocabulary gains members, which a strict client cannot parse.** Nine tools are added. They set
@@ -116,6 +83,69 @@ breakdown section with `groupBy` `null` and `members` empty.
   absent, which is not a zero. Only a `CLEAR_` `standing` is evidence.
 - Each read declares the configured result cap. One refused as larger names `nextAct: narrow`: ask for a shorter `period`, or
   one team.
+
+## Contract history — v263.1 (a trade's history lists its orders and fills)
+
+**v263.1 is MAJOR: six strict outputs gain keys, which a strict client cannot parse.** No input changes, and no tool is added or
+removed.
+
+- **`get_position_audit_history`** and **`get_public_agent_position_audit_history`**: `record`, beside `stopPath`, is
+  `{ orders, fills }`, each list oldest first. It holds every order of the position as it was sent and as it ended, a rejected one
+  included, and every fill. `price` is where an order rested, and is `null` for a market order, whose `limitPrice` is the worst
+  price it may take. The public tool serves `null` for every position.
+- **`get_signal_log`**: the owner's detail gains `marketAxes`, the `trend`, `momentum` and `structuralBias` of the market the signal
+  was scored in, or `null` when none was read. `pipeline.attempt.ownerView` gains `inputTokens`, `cachedInputTokens`,
+  `outputTokens` and `upstreamProvider`; the second and the last are `null` where the provider reported none.
+- **`get_signal_debrief`** and **`get_public_agent_signal_debrief`**: a `RESOLVED` row gains `closePrice`, `candleCount` and
+  `expectedCandleCount`, and `tradeExcursion` gains `bestPrice` and `worstPrice`, the prices its `mfeR` and `maeR` are measured to.
+- **`get_trade_outcome_by_decision`**: `tradeExcursion` gains the same two prices.
+
+## Contract history — v262.1 (an agent whose strategy cannot be read no longer fails the whole answer)
+
+**v262.1 is MAJOR: strict outputs gain keys and a member, and fields that were always present can be `null`.** A strategy holds
+stored values, and an update can leave one of them unreadable. An answer that held such an agent used to fail whole. Now the
+agent is served and marked as unreadable, and the rest of the answer is as before. No input changes, and no tool is added
+or removed.
+
+The part of the strategy that cannot be read is served as `axis`, or as `unreadableAxis` in a run state. The owner repairs it
+by saving that part of the strategy again.
+
+### Fields that can now be `null` — a decoder must accept it
+
+Each is `null` only for an agent whose strategy cannot be read.
+
+- **`get_agents_hub`**: an envelope's `strategyTimeframe` and `regimeTimeframe`.
+- **`list_user_active_positions`**: a position's `strategyTimeframe` and `strategyCadence`.
+- **`get_radar_deployment`**, **`list_radar_deployments`**, **`get_radar_deployment_draft`**, **`preview_radar_resolution`** and
+  **`list_officer_reviews`**: a slot's `agentRegimeTimeframe`.
+
+### Widened union — a decoder must tolerate a new member
+
+- `agentRegimeReadings`, on the five deployment tools above, gains the kind `UNREADABLE`: `{ kind, agentId, axis }`. It is an
+  active agent that is off duty until that part of its strategy is saved again. `dutyOutcomes` holds no entry for it, as for
+  an `INACTIVE` one.
+
+### Widened output
+
+- **`get_agent_budget`** and **`reset_agent_drawdown_baseline`**: `budget.unreadableAxis`, and each **`get_agents_hub`** row's
+  `runState.unreadableAxis`. It is `null` for a readable agent. While it is set, `runStatus` is `blocked`, whatever
+  `blockedReason` says.
+- **`list_intelligence_agents`**: `unreadableAgents` stands beside `agents`, and lists `{ id, displayName, teamId, axis }` for
+  each of your agents, in the statuses asked for, whose strategy cannot be read. `agents` holds the others, so count both
+  lists to count your agents.
+
+## Contract history — v261.1 (a Trade Arena fill says what priced it)
+
+**v261.1 is MAJOR: a served field is replaced.** On `get_trade_arena_my_cell`, `fills[].bar` and `events[].bar` are gone, and
+`pricedFrom` stands in their place. It is a union on `kind`:
+
+- `MINUTE_BAR`: the closed one-minute `bar` that decided the fill, with its `open`, `high`, `low` and `close`.
+- `HELD_CLOSE`: the last price before a minute that an operator recorded missing for the coin.
+- `OPERATOR_CLOSE`: an operator's close of the account.
+- `NOT_RECORDED`: a fill of a match from before bars were kept.
+
+The last three carry no bar. Every fill has a `pricedFrom`; an event's is `null` exactly when the event is no fill. The bar is
+the one the account recorded with the fill, so it is served for as long as the match is. No tool, input or score changes.
 
 ## Contract history — v260 (a match nobody wins can pay its own players by a War Bond lottery)
 
