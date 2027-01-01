@@ -1,6 +1,6 @@
 {
   "generator": "battlegrid-app/server/scripts/export-mcp-skills.mjs",
-  "contractVersion": "267.1.2",
+  "contractVersion": "272.18.3",
   "files": {
     "battlegrid-agent-management/SKILL.md": "ae6404ba2500262364ced3760c5ae7125a1fb828db7db2f349179a455fc67940",
     "battlegrid-agent-management/references/agent-stage-examples.md": "dffcc353d61dfc7b5bb6a2b3077fc6bf8c760a34c287cafb3b59b99306f24195",
@@ -10,7 +10,7 @@
     "battlegrid-onboarding/SKILL.md": "1b3788babf6ea4ba4de4e7184f9685a476a402f12e827b40f22bf9f661ba408d",
     "battlegrid-radar-deployment/SKILL.md": "1c1aaa48ad0c7606ddbce2f5a9103071e7dd79a975e53b4f16f1bb5388f7233c",
     "battlegrid-radar-deployment/references/radar-stage-examples.md": "32956c61c8c0ec453a006a990d0df5269e283c9863db4d4b1331464db50f4ca9",
-    "battlegrid-strategy-authoring/SKILL.md": "f1a28acbb70bdf808cfba97b2208bb58e2b082bea0bc206ddf5d54882fc93ba2",
+    "battlegrid-strategy-authoring/SKILL.md": "50188a97a30fa91cc7faad8e06f7c8c065b983cf95c3217743214df6f62cee84",
     "battlegrid-strategy-authoring/references/strategy-stage-examples.md": "9dbca28bc246102ba8d91f4e32a04f5a1e4e30fd4bbfea49d0ce75fc10b7126a",
     "battlegrid-strategy-doctor/SKILL.md": "f784b9ecdd5df2e5c3afb56e0c02d2b82133a792bb97ad480b0f1772f321a3db",
     "battlegrid-strategy-examples/SKILL.md": "774399705cfd03b1fb2fba5158c0ffdc9e5e8e41949113c2ca523c110ee6bd44",
@@ -22,7 +22,7 @@
     "battlegrid-strategy-examples/references/trader-setups.md": "38e5fdccefa7d770e74fcb12698049d4b651404d05403740bab957cc462035e8",
     "battlegrid-strategy-examples/references/tradingview-ports.md": "dfa8c975a290a7097eb696bf90d617f5379fa085a71b8cad2775939f1640e371",
     "battlegrid-trade-analysis/SKILL.md": "2bb2925d4eec63e6c1fb59e14d34b3e6bbbb20ce695af0ba8a45a3366d448a9c",
-    "battlegrid-trade-arena/SKILL.md": "1bcd6655fa03f6dd39ef3e89a06484edae25ce1487cc5b515dbc1c21820abdb8",
+    "battlegrid-trade-arena/SKILL.md": "434813ec1d8576fc4681606c50e29a527f02ce1c58ee1e55a1eff72eb25f2810",
     "battlegrid-trade-proposal/SKILL.md": "b74f54efbbf2fadca0ce9053c42894a3d53570eb1d25a15911efbbef2219bcb0"
   }
 }
