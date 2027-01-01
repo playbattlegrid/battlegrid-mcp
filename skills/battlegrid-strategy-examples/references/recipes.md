@@ -20,6 +20,7 @@ rather than events all live there. This document assumes them.
 - Cross-venue and perp/spot basis
 - Coin pairs
 - Market and stablecoin subjects
+- Liquidations
 - Coin selection
 - Discovery fields worth reading
 
@@ -237,6 +238,41 @@ off its peg, since a depeg moves every USDT-quoted price at once, and a rotation
     { "kind": "clause", "column": { "sectionKey": null, "header": "parDev_USDC_USDT_rel" }, "op": "lte", "value": -0.3, "hold": { "atLeast": 1, "of": 1 } },
     { "kind": "clause", "column": { "sectionKey": null, "header": "parDev_trend" }, "op": "is", "label": "falling", "hold": { "atLeast": 1, "of": 1 } } ] } }
 ```
+
+## Liquidations
+
+`liqLongVol` and `liqShortVol` are what was liquidated on the order book in a bar, longs and shorts apart. Most coins read
+zero on most bars, so the recipe compares an amount with the coin's own last 100 bars and states no size. The platform's
+`Liquidations` section template holds both columns. The recipe reads these:
+
+| Reads | Column | Header |
+|---|---|---|
+| Longs liquidated, in standard deviations from their 100-bar mean | `{ "metric": "LIQ_LONG_VOL", "transformId": "zscore", "timeframe": { "rel": "anchor" }, "window": 100 }` | `liqLongVol_z100` |
+| Shorts liquidated, the same | `{ "metric": "LIQ_SHORT_VOL", "transformId": "zscore", "timeframe": { "rel": "anchor" }, "window": 100 }` | `liqShortVol_z100` |
+
+**Wait four closes after a liquidation burst** — no entry while, on one of the last four closes, the longs or the shorts
+liquidated stood more than 5 standard deviations above their own mean. It decides no side: it refuses entries and opens none. The 5, the 100 and the 4 are a
+starting point, yours to change.
+
+```json
+{ "conditionKey": "NO_LIQUIDATION_BURST", "name": "No liquidation burst on the last four closes", "verdict": null, "required": true, "exitSide": null, "exitProfitGate": null,
+  "definition": { "kind": "group", "op": "NOT", "hold": { "atLeast": 1, "of": 1 }, "members": [
+    { "kind": "group", "op": "ANY", "hold": { "atLeast": 1, "of": 1 }, "members": [
+      { "kind": "clause", "column": { "sectionKey": null, "header": "liqLongVol_z100" }, "op": "gt", "value": 5, "hold": { "atLeast": 1, "of": 4 } },
+      { "kind": "clause", "column": { "sectionKey": null, "header": "liqShortVol_z100" }, "op": "gt", "value": 5, "hold": { "atLeast": 1, "of": 4 } } ] } ] } }
+```
+
+- **Keep it a negation.** A quiet coin's window is all zeros and has no z-score, so "below 5" reads FALSE there and refuses
+  every entry, where "not above 5" reads TRUE.
+- **A thin coin is paused by a small liquidation.** After a window of zeros any amount, however small, reads 9.95. To pause such a
+  coin only for a liquidation that is large for its trading, join each clause in an `ALL` with one on `liqLongShare` or
+  `liqShortShare`.
+- **A mean of shares is not the share over the window.** `liqLongShare` averaged over 24 bars weighs a dead hour as much as a
+  busy one.
+- **One blank bar refuses entries.** The condition reads 103 bars. While one of them holds no proven amount it is UNRESOLVED,
+  and a required condition that is UNRESOLVED refuses the entry.
+- **The record has a beginning.** No amount exists before the first day the metrics' descriptions name, a bar whose history is
+  not loaded yet has none, and the shares start later. A backtest holds neither, so it refuses a strategy that requires this condition.
 
 ## Coin selection
 

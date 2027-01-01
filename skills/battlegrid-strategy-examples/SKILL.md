@@ -41,10 +41,10 @@ Before committing a CREATE, every "no" here is a decision to state, not an omiss
 | `rank` | `<code>_rank_<hi\|lo\|far\|near>` — ordinal, `lte N` = top-N | `bbWidthPct_rank_lo` |
 | `efficiency` wN | `<code>_er` (1 straight, ~0 chop) — N changes, reading N + 1 bars | `close_ltf_er` |
 | `maxShare` wN | `<code>_maxShare` | `volBase_ltf_maxShare` |
-| `zscore` wN | `<code>_z<N>` (population σ; bands ±1, ±2) | `RSI14_z20` |
+| `zscore` wN | `<code>_z<N>` (population σ; bands ±1, ±2). No value over a window of zeros, so a clause on it is FALSE there; one amount among N−1 zeros reads √(N−1) | `RSI14_z20` |
 | `stddev` wN | `<code>_sd<N>` (population σ, the input's units) | `close_sd20` |
 | `linregSlope` wN | `<code>_slope<N>` (least-squares slope per bar) | `EMA20_slope20` |
-| `pctl` wN | `<code>_pctl<N>` (0–100 against the N prior bars) | `RSI14_pctl20` |
+| `pctl` wN | `<code>_pctl<N>` (0–100 against the N prior bars). Ties count, so a flat window reads 100 | `RSI14_pctl20` |
 | `rollingMin` / `rollingMax` wN | `<code>_min<N>` / `<code>_max<N>`; at `offset` K > 0 `<code>_o<K>_min<N>` | `low_min20`, `high_max20`, `high_o1_max55` |
 | `classifyZone` / `classifyState` | `<code>_zone` / `<code>_state` | `RSI14_zone`, `ADX14_state` |
 | `levelInteraction` | `<code>_lvl`, `<code>_lvl_b<N>` at a buffer of N bps, `<code>_lvl_a<m>` at `touchAtr` m | `bbUpper20_lvl`, `bbUpper20_lvl_b25`, `EMA20_lvl_a0.5` |
@@ -233,7 +233,7 @@ so on a coin with no channel value `NOT [dist_donchianHiPrior20 gt -0.52]` reads
 `dist_donchianHiPrior20 lte -0.52` reads FALSE. Flip only a header that always carries a value, or choose
 which answer a missing value gives.
 
-A flow column (volume split, buy pressure, CVD, large orders, spot and perp/spot readings) is UNRESOLVED where a feed missed trades in any bar of its window: CVD and spot CVD until 00:00
+A flow column (volume split, buy pressure, CVD, large orders, liquidations, spot and perp/spot readings) is UNRESOLVED where a feed missed trades in any bar of its window: CVD and spot CVD until 00:00
 UTC, spot readings until the feed restarts if it never started. So are a level of a day, session or period nobody recorded, and a mark, funding, open interest or volume nobody published. A `NOT`
 over one does not pass either; another clause of an `ANY` still decides. Data the coin does not carry, a spot tape included, and a recorded day with no such level read FALSE.
 
@@ -1013,10 +1013,9 @@ rejects an `offset`) belongs in prose above — those are permanent. A claim tha
 
 ## Index — find the construct by intent
 
-Find the intent, then the construct, then the worked material. A Pine cell is exact at the recipe's
-boundaries; `—` means the body section or reference named under **Where** states the mapping. Read a
-reference with `read_skill_reference` when you reach the work it covers: it is disclosed on demand, so it
-costs nothing until you ask for it.
+Find the intent, then the construct, then the worked material. A Pine cell is exact at the recipe's boundaries; `—` means
+the body section or reference named under **Where** states the mapping. Read a reference with `read_skill_reference` when
+you reach the work it covers: it is disclosed on demand, so it costs nothing until you ask for it.
 
 | I want to … | Pine | Construct | Where |
 |---|---|---|---|
@@ -1049,6 +1048,7 @@ costs nothing until you ask for it.
 | Another coin’s reading on every row, such as BTC’s | `request.security("BTC", …)` | a section with `benchmarkTicker` set | § Report sections |
 | One coin's price in another, such as BTC/ETH | `request.security("BTCUSDT/ETHUSDT", …)` | a section with `quoteTicker` set | `references/recipes.md` § Coin pairs |
 | A market or stablecoin gate | — | a section bound to a `marketScope` or a stablecoin pair | `references/recipes.md` § Market and stablecoin subjects |
+| Waiting after a liquidation burst | — | `NOT` over a `zscore` of `LIQ_LONG_VOL` and `LIQ_SHORT_VOL`, each held `{ 1, 4 }` | `references/recipes.md` § Liquidations |
 | Which coins a strategy sees | — | `coinSelection` | `references/recipes.md` § Coin selection |
 | Which discovery fields to read first | — | the served fields of the discovery calls | `references/recipes.md` § Discovery fields worth reading |
 | Every exit a strategy sets | `strategy.exit` | the bracket, position management and exit rules | `references/exits.md` § How a position leaves |

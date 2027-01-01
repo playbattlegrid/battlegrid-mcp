@@ -2,7 +2,7 @@
   "digestVersion": 2,
   "server": {
     "name": "battlegrid",
-    "contractVersion": "273.20.4"
+    "contractVersion": "273.23.4"
   },
   "axes": {
     "create": [
@@ -378,6 +378,12 @@
     "LIQUIDITY_POOL_ABOVE_RETIRED",
     "LIQUIDITY_POOL_BELOW",
     "LIQUIDITY_POOL_BELOW_RETIRED",
+    "LIQ_LONG_OFFBOOK_VOL",
+    "LIQ_LONG_SHARE",
+    "LIQ_LONG_VOL",
+    "LIQ_SHORT_OFFBOOK_VOL",
+    "LIQ_SHORT_SHARE",
+    "LIQ_SHORT_VOL",
     "LONDON_HIGH",
     "LONDON_LOW",
     "LONDON_OPEN",
@@ -1032,6 +1038,12 @@
     "LIQUIDITY_POOL_ABOVE_RETIRED",
     "LIQUIDITY_POOL_BELOW",
     "LIQUIDITY_POOL_BELOW_RETIRED",
+    "LIQ_LONG_OFFBOOK_VOL",
+    "LIQ_LONG_SHARE",
+    "LIQ_LONG_VOL",
+    "LIQ_SHORT_OFFBOOK_VOL",
+    "LIQ_SHORT_SHARE",
+    "LIQ_SHORT_VOL",
     "LONDON_HIGH",
     "LONDON_LOW",
     "LONDON_OPEN",
