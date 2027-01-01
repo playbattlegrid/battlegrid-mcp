@@ -326,6 +326,11 @@ write cover every lineup.
   that led to no trade with their causes, and the agents that went off duty. Name an `entryId` for one player, ask
   `tradesOnly: true` for the trades alone, and page on with `nextCursor`. A match with a host serves
   every cause as `OWNER_PRIVATE`. A signal whose reason is its owner's is left out of every match.
+- `get_trade_arena_trade({ matchId, entryId, cell })` opens one trade of any player, live or recorded, by the `entryId` and
+  the `cell` its feed row names: its plan with the stop and the targets, its steps and, once closed, its chart. Under a
+  published strategy it holds the rules, the report and the full reasoning; under a private one the cell's text stands for
+  them. Its size, dollars and model are always `null`: say its `percent` and points, and work out no amount. A match with a
+  host opens no trade. For the player's own trade read `get_trade_arena_my_cell`.
 - Report every figure as served. Never re-rank entries or recompute a score or a payout.
 
 ## 8. Stop an agent in a live match — on the player's word
