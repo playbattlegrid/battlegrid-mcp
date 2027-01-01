@@ -1,6 +1,6 @@
 {
   "generator": "battlegrid-app/server/scripts/export-mcp-skills.mjs",
-  "contractVersion": "272.18.3",
+  "contractVersion": "273.20.4",
   "files": {
     "battlegrid-agent-management/SKILL.md": "ae6404ba2500262364ced3760c5ae7125a1fb828db7db2f349179a455fc67940",
     "battlegrid-agent-management/references/agent-stage-examples.md": "dffcc353d61dfc7b5bb6a2b3077fc6bf8c760a34c287cafb3b59b99306f24195",
@@ -22,7 +22,7 @@
     "battlegrid-strategy-examples/references/trader-setups.md": "38e5fdccefa7d770e74fcb12698049d4b651404d05403740bab957cc462035e8",
     "battlegrid-strategy-examples/references/tradingview-ports.md": "dfa8c975a290a7097eb696bf90d617f5379fa085a71b8cad2775939f1640e371",
     "battlegrid-trade-analysis/SKILL.md": "2bb2925d4eec63e6c1fb59e14d34b3e6bbbb20ce695af0ba8a45a3366d448a9c",
-    "battlegrid-trade-arena/SKILL.md": "434813ec1d8576fc4681606c50e29a527f02ce1c58ee1e55a1eff72eb25f2810",
+    "battlegrid-trade-arena/SKILL.md": "e4392f0eb1a1e30f298f998e37b9de0680bef1cea58cfe625b728515aab45a58",
     "battlegrid-trade-proposal/SKILL.md": "b74f54efbbf2fadca0ce9053c42894a3d53570eb1d25a15911efbbef2219bcb0"
   }
 }
