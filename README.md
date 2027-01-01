@@ -40,6 +40,88 @@ Seeing package `31.x` alongside handshake `battlegrid@33.x` — the package **be
 
 **What this changes for you:** nothing about how you call anything. Upgrading the package no longer waits on a server deploy, and a server deploy no longer strands you on a package that names the wrong contract — reconnect and the announcement follows. **Contract breaking-change notes are no longer keyed to package versions**, since a contract move is no longer a release here; the v11-and-earlier notes below are kept as history, and the live vocabulary is always discovery.
 
+## Contract history — v272.18 (a backtest says how far it is, and can be stopped)
+
+**v272.18 is MAJOR: a served enum gains a member and a strict output a required one.** One tool is added. No input an earlier
+contract accepted is refused.
+
+- **`get_strategy_backtest` and `run_strategy_backtest`** can answer the status `CANCELLED`: the player stopped the run, and it has no
+  result.
+- **`get_strategy_backtest`**: a run that is queued or in progress states `progress`. It holds `percent`, `coinsDone` of
+  `coinsTotal`, each coin in `coins` as `FINISHED`, `WORKING` or `WAITING`, `versionsTotal`, `currentCoinTicker`, `testsWaiting`
+  and `expectedEndAt`, which is `null` while nobody can tell. `FINISHED` does not say that a coin has a result: it may have been
+  refused.
+- **Added: `cancel_strategy_backtest({ runId })`** (`mcp:read`) stops one of the caller's backtests that is queued or in progress,
+  and may be repeated. Call it only on the player's word: the finished coins are deleted, and a run that had started still counts
+  toward the day's limit. A run that has ended is refused as a `CONFLICT` and keeps its result.
+
+## Contract history — v271.17 (a backtest runs on several coins)
+
+**v271.17 is MAJOR: two inputs change and two outputs are laid out anew.** There is no alias: a start that names `coinTicker` is
+refused as invalid. No tool is added or removed.
+
+### Rejected input
+
+- **`run_strategy_backtest`** takes `coinTickers`, a list of one to ten coins, each once, in place of `coinTicker`. Each coin is
+  tested alone.
+- **`get_strategy_backtest`** requires `coinTicker`: one of the run's coins, or `null` for all of them together.
+
+### Reshaped output
+
+- **`get_strategy_backtest`** states `coinTickers`, and `heldBackFrom`, which `parts` had. A completed run states what its coins
+  with a result come to together in `summary` and `parts`, how many those are in `coinCount`, each coin in `coins`, and why any was
+  refused in `refusals`. What is of one coin alone is in `coin`, for the coin named. `maxDrawdownUsd` and `maxDrawdownPercent` are
+  `null` over several coins, which is not 0. A refused run states `refusals` in place of `reasons` and `historyCheck`.
+- **`compare_strategy_backtests`**: the difference `COINS` takes the place of `COIN`. `covered` lists the range of each coin with a
+  result, and `coins` compares the two runs on each coin. `firstDecidedBarAt` leaves the top.
+- **A refused start**: `details.backtestRefusal` gains `TOO_MANY_COINS` and `NO_ENTRY_CONDITION`, and `HISTORY_NOT_HELD` states
+  `notHeld` in place of `held`. A range that a coin the strategy reads does not hold was cut short before, and is refused now.
+
+### Reading it
+
+A run completes when at least one coin has a result, so say how many of the tested coins a figure rests on. A run completed under
+an earlier contract reads as `UNREADABLE` and can be run again. Every result is simulated.
+
+## Contract history — v270.9 (an accepted duel names the terms its player was shown)
+
+**v270.9 is MAJOR: an input gains a required field.** A challenger may now change a duel that waits. No tool is added or removed.
+
+- **`accept_trade_arena_duel`** requires `termsRevision`, a whole number from 1: the one the duel's read served. Where the duel has
+  changed since, the accept is refused as a `CONFLICT` and nothing is stored. Read the duel again, show it, and ask again.
+- **`get_trade_arena_duel`**, and each waiting duel of `get_trade_arena_hosting`, serve `termsRevision`.
+
+## Contract history — v269.8 (an agent whose AI cannot be paid for takes no place and no fee)
+
+**v269.8 is MAJOR: served enums gain members, which a strict client cannot parse.** No input moves, and no tool is added or removed.
+
+### Widened enum — a decoder must tolerate a new member
+
+- `BYOK_KEY_REFUSED`, wherever the reason of a blocked evaluation is served: the provider rejects the player's own key, or the key
+  has too little left to spend. It read as an outage of the model before.
+- `AGENTS_NOT_FUNDED`, a reason a lineup sits a match out or falls short, and `NOT_FUNDED`, a bell's verdict on an agent: in
+  `get_trade_arena_match_selection`, in every `rosterForecast` and `nextBell`, and in the agents of `get_trade_arena_lineup`.
+
+### Changed behavior
+
+- A Trade Arena bell fields no agent whose AI cannot be paid for, and takes no fee for it. A lineup with no agent that can be paid
+  for sits out without a fee, keeps its entry, and plays at the first bell after a top-up. Such a sit-out ends the player's War Bond
+  streaks.
+- An agent off duty with cause `MODEL_FUNDING_REFUSED` is paused, and comes back in the same match once its AI can be paid for.
+  `stop_trade_arena_agent` stops it, where it answered a `CONFLICT`.
+- `create_trade_arena_duel`, `accept_trade_arena_duel` and `preview_trade_arena_duel` refuse a roster with such an agent, as a
+  `CONFLICT` that names it and says why.
+
+## Contract history — v268.1 (a duel says how many agents each player sends)
+
+**v268.1 is MAJOR: three inputs and several outputs change shape.** No tool is added or removed.
+
+- **`preview_trade_arena_duel`, `create_trade_arena_duel` and `accept_trade_arena_duel`** take `roster`, the player's agents in order
+  with their captain, in place of `agentId`. The first two also name `agentsPerPlayer`, from 1 to `hosting.limits.maxAgentsPerPlayer`.
+  A roster of another number of agents is refused. A match of one agent a player is a roster of one.
+- **The duel, the preview and every hosted match in the hosting read** serve `agentsPerPlayer`. A side's entry, and a seat of a team
+  match, serve `agents`, the captain marked, in place of one agent's name and avatar. The preview and a rematch serve `agents` in
+  place of `agent`.
+
 ## Contract history — v267.1 (a funding or open-interest window is as long as its history)
 
 **v267.1 is MAJOR: a window an existing client could save is refused.** A `depth` window over `FUNDING_RATE` or `OI` was offered up
