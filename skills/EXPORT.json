@@ -1,6 +1,6 @@
 {
   "generator": "battlegrid-app/server/scripts/export-mcp-skills.mjs",
-  "contractVersion": "273.20.4",
+  "contractVersion": "273.23.4",
   "files": {
     "battlegrid-agent-management/SKILL.md": "ae6404ba2500262364ced3760c5ae7125a1fb828db7db2f349179a455fc67940",
     "battlegrid-agent-management/references/agent-stage-examples.md": "dffcc353d61dfc7b5bb6a2b3077fc6bf8c760a34c287cafb3b59b99306f24195",
@@ -13,11 +13,11 @@
     "battlegrid-strategy-authoring/SKILL.md": "50188a97a30fa91cc7faad8e06f7c8c065b983cf95c3217743214df6f62cee84",
     "battlegrid-strategy-authoring/references/strategy-stage-examples.md": "9dbca28bc246102ba8d91f4e32a04f5a1e4e30fd4bbfea49d0ce75fc10b7126a",
     "battlegrid-strategy-doctor/SKILL.md": "f784b9ecdd5df2e5c3afb56e0c02d2b82133a792bb97ad480b0f1772f321a3db",
-    "battlegrid-strategy-examples/SKILL.md": "774399705cfd03b1fb2fba5158c0ffdc9e5e8e41949113c2ca523c110ee6bd44",
+    "battlegrid-strategy-examples/SKILL.md": "9ac507c63a0bbd513672bd1fcb6f7df404c3b5904659d724fb30a7b6805aba96",
     "battlegrid-strategy-examples/references/exits.md": "11f85351218152cd2926da5408375f74b0f61b156e4d93258bb6751c5dbe6a27",
     "battlegrid-strategy-examples/references/levels.md": "451f7876fd7a64318a36b66fbea7edcc1df782accc08c07d9c83e672f3599469",
-    "battlegrid-strategy-examples/references/playbooks.md": "30a13ce63a1f0a0140e06b83aaac2487f6b2187c8f0e7460ae9c7f9fe7d7166e",
-    "battlegrid-strategy-examples/references/recipes.md": "522abcaa412b56e83a7d537dedbc965cb09c9e67405e7aed2aff80ad0220f263",
+    "battlegrid-strategy-examples/references/playbooks.md": "0e86ea20ef5397a9e57a4bad2558e4fbb3c507b1189fa930c470fc8d0ce44ff7",
+    "battlegrid-strategy-examples/references/recipes.md": "1d38c06a7df10a4ae013ef460b22dd395c303e18650683315e7c3276914224d8",
     "battlegrid-strategy-examples/references/timing.md": "9aabf9ac320b7c01dd16e856571deaed1830ee4004284407b575926b3f732403",
     "battlegrid-strategy-examples/references/trader-setups.md": "38e5fdccefa7d770e74fcb12698049d4b651404d05403740bab957cc462035e8",
     "battlegrid-strategy-examples/references/tradingview-ports.md": "dfa8c975a290a7097eb696bf90d617f5379fa085a71b8cad2775939f1640e371",

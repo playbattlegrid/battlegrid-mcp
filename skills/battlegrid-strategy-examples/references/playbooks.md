@@ -39,7 +39,8 @@ Custom `Positioning`: `FUNDING_RATE value`→`rate`, `aggregate w24`→`rate_mea
 new longs / new shorts / short covering / long liquidation), `MARK spread ORACLE`→
 `mark_oracle_spread`, `RSI14 value`, `CLOSE_CHANGE value @ {abs: 1d}`→`closeChg_1d` (Confirmed, the
 default above the strategy timeframe); plus `includeCvd`. Conditions:
-`NO_LIQUIDATION_TAPE` required NOT-veto (`NOT [oiRegime is "long liquidation"]`);
+`NO_LONG_UNWIND` required NOT-veto (`NOT [oiRegime is "long liquidation"]`; the label is inferred from price and open
+interest, and `LIQ_LONG_VOL` measures what was liquidated);
 `CROWDED_LONGS` building block (`ann gte 25` + `oiChg gte 3` + `oiRegime is "new longs"`);
 `FADE_SHORT` verdict DOWN (ref + `RSI14 gte 65` + `closeChg_1d gte 5`); mirrored `SQUEEZED_SHORTS`
 / `SQUEEZE_LONG` verdict UP (`closeChg_1d lte -5`). The confirmation is the prior completed UTC day's
