@@ -40,6 +40,63 @@ Seeing package `31.x` alongside handshake `battlegrid@33.x` — the package **be
 
 **What this changes for you:** nothing about how you call anything. Upgrading the package no longer waits on a server deploy, and a server deploy no longer strands you on a package that names the wrong contract — reconnect and the announcement follows. **Contract breaking-change notes are no longer keyed to package versions**, since a contract move is no longer a release here; the v11-and-earlier notes below are kept as history, and the live vocabulary is always discovery.
 
+## Contract history — v276.24 (any version of a full backtest can be opened)
+
+**v276.24 is MAJOR: one input gains a required member and an output is laid out anew.** There is no default: a call without
+`versionKey` is refused as invalid. One tool is added and none is removed.
+
+- **`get_strategy_backtest_splits`** requires `versionKey`: the key of a version of the run, or `null` for the strategy as it stands.
+- **`get_strategy_backtest_splits`**: each judged row states `testedVersions`. For the strategy as it stands in a full test, these
+  are the versions whose one change leaves the row's trades out, keeps to them, or lets trades into an empty row. Each has its key,
+  its stored verdict, the coins it has a result on and the close it skips besides. The list is empty where there is none, and `null`
+  for a plain backtest and for a changed version. `noRuleLetsIn` says that taking away any one rule let no trade into the row, and
+  `versionsTried` over how many versions the verdicts were reached.
+- **`get_strategy_backtest`**: the `historyCheck` of a coin with a result may be `null` by its schema.
+- **Added: `get_strategy_backtest_version_detail({ runId, versionKey, coinTicker })`** (`mcp:read`) answers one version: what it
+  changes, where it can be put (`placedIn`), its verdict with how many versions were tried, whether its trades are kept, and its
+  result over all coins, or on the coin named. `coinTicker` is required and may be `null`. It counts trades and lists none.
+
+Name a tested version with its own verdict and the number tried. Where a row has none, offer no other.
+
+## Contract history — v275.24 (a tested version can be put into a draft)
+
+**v275.24 is MAJOR: a served enum gains a member.** One tool is added. No input an earlier contract accepted is refused.
+
+- **A draft's `source`** can be `backtest`: a tested version was put there, whoever asked for it. Every tool that serves the source
+  of a draft can serve it: `get_*_draft`, `list_*_drafts` and `stage_*_draft` of agents, strategies, officers and Radar
+  deployments, and `list_officer_reviews`. Only a strategy's draft is written so.
+- **`get_strategy_backtest_versions`** states `placedIn`: a version goes into the player's draft (`DRAFT`) or into a copy of a system
+  strategy (`FORK`).
+- **Added: `place_strategy_backtest_version({ runId, versionKey })`** (`mcp:read`) puts one version of a completed test into the
+  player's draft of the strategy it ran, or into a new draft that copies a system strategy. **It saves nothing.** It answers which
+  draft holds the version, and which parts were written, which were put back as the test ran them, and which differ from what was
+  tested. `draftVersion` is `null` where the saved strategy holds the version already. Each call for a system strategy opens a copy.
+- **Its refusals**: `AXIS_HELD` with `heldAxes`, where the draft holds a change the test did not know, and `BASE_MOVED` with
+  `movedAxes`, where the saved strategy does. Nothing is written over either.
+
+Call it only when the player names the version. After `AXIS_HELD`, test the draft and put the version of the new test, or discard
+the draft and put this version again.
+
+## Contract history — v274.24 (a backtest has a kind)
+
+**v274.24 is MAJOR: one input gains a required member, and two outputs required ones.** There is no default and no alias: a start
+without `kind` is refused as invalid. One tool is added and none is removed.
+
+- **`run_strategy_backtest`** requires `kind`. `PLAIN` tests the strategy as it stands. `FULL` tests it and up to 99 changed versions
+  of it, each with one change.
+- **A refused start**: `details.backtestRefusal` gains three reasons, all of a full test. `DAILY_FULL_TEST_LIMIT_REACHED` states the
+  day's limit and when it resets. `NO_VERSIONS` states in `why` what leaves the strategy no version to test. `TEST_TOO_LARGE` states
+  the size, the `limit`, and in `longestDays` the longest range that fits on that many coins.
+- **`get_strategy_backtest`** states `kind`, and for a completed run in `versions` what its versions came to. Every other figure is
+  of the strategy as it stands. `versionsTotal` of a pending full test is `null` until its list is made, and `expectedEndAt` is also
+  `null` while a run of the other kind is pending.
+- **`compare_strategy_backtests`**: each run in `baselines` states its `kind`. A comparison is of the two strategies as they stood.
+- **Added: `get_strategy_backtest_versions({ runId })`** (`mcp:read`) answers the versions of a completed run in the order they were
+  judged: the first ten with what each changes, its figures, its verdict and its luck, and what was not tested and why.
+
+Start a full test only on the player's word. Call a version better only by its served verdict, and name how many were tried. Every
+result is simulated.
+
 ## Contract history — v272.18 (a backtest says how far it is, and can be stopped)
 
 **v272.18 is MAJOR: a served enum gains a member and a strict output a required one.** One tool is added. No input an earlier
